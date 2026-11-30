@@ -12,7 +12,7 @@ in OKLCH, and the short seed in its address holds the whole palette.
 - A gallery of palettes and collections, searched by color, mood, any words or a picture. An account keeps its likes
   and its own collections, and keeps working offline.
 - Sixteen languages, among them Arabic and Persian, which read right to left.
-- For AI agents: `llms.txt`, a Markdown version of every palette and collection, and an MCP server with an app view.
+- For AI agents: `llms.txt`, a Markdown version of every palette and collection, a search in Markdown at `/.well-known/search`, and an MCP server with an app view.
 - A monthly newsletter.
 
 ## Run it

@@ -36,6 +36,7 @@ import {
   serverFunctionPath,
   uncachedPath
 } from "./paths.ts";
+import { AGENT_SEARCH_PATH } from "./seo/agent-search.ts";
 import { countLegacy, legacyLanding, mayNameOld, readyOldIds } from "./seo/legacy.ts";
 import { fitCacheKey, fittedRedirect, oldFit } from "./seo/legacy-fit.ts";
 import { indexed, NOINDEX } from "./seo/site.ts";
@@ -205,12 +206,23 @@ async function route(
     return notAllowed();
   }
 
+  // the search for agents asked with QUERY is the GET that asks the same, answered, kept and counted as that is
+  const agentSearch = path === AGENT_SEARCH_PATH;
+  if (agentSearch && request.method === "QUERY") {
+    const { queryAsGet } = await import("./seo/agent-query.ts");
+    const asked = await queryAsGet(request);
+    return asked
+      ? route(asked, new URL(asked.url), locale, path, env, ctx, app)
+      : json({ error: "A search reads 100 characters at most." }, { status: 413 });
+  }
   if (request.method === "OPTIONS" && publicFile(path)) {
     return new Response(null, {
       status: 204,
       headers: {
         ...NO_STORE,
-        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Methods": agentSearch
+          ? "GET, HEAD, QUERY, OPTIONS"
+          : "GET, HEAD, OPTIONS",
         "Access-Control-Allow-Headers": "Accept, Content-Type, If-None-Match"
       }
     });

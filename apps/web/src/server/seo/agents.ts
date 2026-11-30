@@ -1,6 +1,7 @@
 import { LIMITS, type LimitName } from "@grabient/server/limits/config.ts";
 import { DEFAULT_FRAME, RISING_FRAMES, type RisingFrame } from "../../lib/orders.ts";
 import { DEFAULT_SEED } from "../../lib/page-meta.ts";
+import { AGENT_SEARCH_PATH } from "./agent-search.ts";
 
 /* What agents and programs read: the guide at /llms.txt in the llmstxt.org form (a title, a summary, then sections
    of links), the whole reference at /llms-full.txt, the MCP server's card, and the catalog at
@@ -68,6 +69,7 @@ Every palette route takes \`style\`, \`steps\` and \`angle\`.
 ## Find palettes
 
 - [Search as JSON](${base}/api/search.json?query=sunset&limit=24): words, hex codes or a seed. Pattern: \`${base}/api/search.json?query={query}&limit=24\`
+- [Search as Markdown](${base}${AGENT_SEARCH_PATH}?q=sunset): the same search for an agent that reads text, each palette with its title, hex colors, likes, page and picture, the best first. A QUERY request asks the same with the words as its body. Pattern: \`${base}${AGENT_SEARCH_PATH}?q={query}\`
 - [Search page](${base}/palettes?q=sunset): the same search for a person. Pattern: \`${base}/palettes?q={query}\`
 - [Search as one image](${base}/palettes/sunset.png): its sheet, the first eight palettes its page shows as rows with their hex codes. Pattern: \`${base}/palettes/{query}.png\`, or \`.svg\` for the same sheet as SVG
 - [The home page as JSON](${base}/api/hot?page=1): the Hot feed, palettes and collections in one, by what was liked lately and what is new
@@ -133,6 +135,7 @@ Unknown query parameters are ignored.
 | \`/{slug}.ase\`, \`.gpl\`, \`.grd\`, \`.tokens.json\` | A public collection's palettes in one file, each in the view it was saved in |
 | \`/api/og?seed={seed}\` | 1200 by 630 card with the wordmark and each color's hex |
 | \`/api/search.json?query={query}&limit=48&sort=popular\` | {query, items, tier, read, color}: 1 to 96 items, each with \`kseed\`, its view, \`likes\`, \`score\` and, on the palettes every \`sort\` puts first, \`lead\`, and no colors, which \`/{kseed}.json\` has. \`sort\` is popular, rising, newest or oldest |
+| \`${AGENT_SEARCH_PATH}?q={query}&limit=12\` | The same search in Markdown: what the search read of the words, then 1 to 48 palettes, 12 unless asked, the best first, each with its title, how it is drawn, its hex colors, its likes, its page and its PNG. Words past 100 characters are searched as their first 100, cut at a word, and said so; without \`q\` it says how to ask. A QUERY request asks the same with the words as its body, as plain text or as JSON \`{"q": "…"}\`. Every page's head names it in \`agent:\` meta tags |
 | \`/api/og/query?query={query}\` | A search's image as a card with the wordmark |
 | \`/api/palettes?sort=popular&page=1&limit=24\` | The gallery: {items, total, page, limit, totalPages}. \`sort\` is popular, rising, newest or oldest; with rising, \`frame\` is 1w (the default), 3m or 1y, how long a like counts |
 | \`/api/collections?q={query}&sort=popular&page=1&limit=24\` | Public collections: {items, total, page, totalPages}. \`sort=rising\` takes \`frame\` as the gallery does |

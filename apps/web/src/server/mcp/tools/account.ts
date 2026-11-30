@@ -1,7 +1,6 @@
 import { decodePalette, encodePalette } from "@grabient/engine/codec.ts";
-import { paletteTitle, readPalette } from "@grabient/engine/name.ts";
 import { colorFacts, namedColor } from "@grabient/engine/named-colors.ts";
-import { isStyle, STEPS_MAX, STEPS_MIN, STYLES, type Style } from "@grabient/engine/view.ts";
+import { isStyle, STEPS_MAX, STEPS_MIN, STYLES } from "@grabient/engine/view.ts";
 import { splitLocale } from "@grabient/i18n";
 import { queryColor } from "@grabient/search/colors.ts";
 import { QUERY_MAX } from "@grabient/search/text.ts";
@@ -70,6 +69,7 @@ import {
   type ViewGiven
 } from "../cards.ts";
 import { colorsToPalette, details, hexColor, paletteNotes, quoted } from "../colors.ts";
+import { cardsOf, titleOf } from "../listed.ts";
 import {
   ALWAYS_LOAD,
   answer,
@@ -99,41 +99,9 @@ import { viewData } from "../view.ts";
 
 const place = (c: ToolContext, path: string) => `${c.origin}/${path}`;
 const savedPage = (c: ToolContext) => place(c, "palettes/saved");
-type PaletteText = Awaited<ReturnType<typeof paletteTexts>>[number];
-/** What a palette is called: its written title where its colors bear it out, in whatever view it is drawn, or what
-    its colors call it in its view. */
-const titleOf = (s: Shown, written?: PaletteText) =>
-  writtenWords(written, s.palette)?.title ??
-  paletteTitle(readPalette(s.palette, s.style, s.steps), s.style);
 /** A palette a call named, in the view an answer draws it in. */
 const drawn = (given: PaletteGiven, held?: ViewGiven): Shown =>
   shown(given.seed, decodePalette(given.seed)!, given, held);
-
-/** Rows a list read, as its cards: each in the view it is kept in, under its title on Grabient. */
-async function cardsOf<Row extends { kseed: string; style: string; steps: number; angle: number }>(
-  c: ToolContext,
-  rows: readonly Row[],
-  more: (row: Row) => Record<string, unknown>
-) {
-  const written = new Map(
-    (
-      await paletteTexts(
-        c.env,
-        rows.map(row => row.kseed)
-      )
-    ).map(t => [t.seed, t])
-  );
-  return rows.flatMap(row => {
-    const palette = decodePalette(row.kseed);
-    if (!palette) return [];
-    const s = shown(row.kseed, palette, {
-      style: row.style as Style,
-      steps: Number(row.steps),
-      angle: Number(row.angle)
-    });
-    return [card(c.origin, s, titleOf(s, written.get(row.kseed)), more(row))];
-  });
-}
 
 const summaryOf = (c: ToolContext, s: Omit<CollectionSummary, "preview">) => ({
   slug: s.slug,

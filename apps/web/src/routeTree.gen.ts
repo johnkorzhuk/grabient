@@ -31,6 +31,7 @@ import { Route as IdRisingRouteImport } from './routes/$id/rising'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as DotwellKnownAiCatalogDotjsonRouteImport } from './routes/[.]well-known/ai-catalog[.]json'
 import { Route as DotwellKnownArdDotjsonRouteImport } from './routes/[.]well-known/ard[.]json'
+import { Route as DotwellKnownSearchRouteImport } from './routes/[.]well-known/search'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiBuildRouteImport } from './routes/api/build'
 import { Route as ApiClientErrorRouteImport } from './routes/api/client-error'
@@ -234,6 +235,11 @@ const DotwellKnownAiCatalogDotjsonRoute =
 const DotwellKnownArdDotjsonRoute = DotwellKnownArdDotjsonRouteImport.update({
   id: '/.well-known/ard.json',
   path: '/.well-known/ard.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownSearchRoute = DotwellKnownSearchRouteImport.update({
+  id: '/.well-known/search',
+  path: '/.well-known/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -761,6 +767,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/api/$': typeof ApiSplatRoute
   '/api/build': typeof ApiBuildRoute
   '/api/client-error': typeof ApiClientErrorRoute
@@ -878,6 +885,7 @@ export interface FileRoutesByTo {
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/api/$': typeof ApiSplatRoute
   '/api/build': typeof ApiBuildRoute
   '/api/client-error': typeof ApiClientErrorRoute
@@ -996,6 +1004,7 @@ export interface FileRoutesById {
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
+  '/.well-known/search': typeof DotwellKnownSearchRoute
   '/api/$': typeof ApiSplatRoute
   '/api/build': typeof ApiBuildRoute
   '/api/client-error': typeof ApiClientErrorRoute
@@ -1115,6 +1124,7 @@ export interface FileRouteTypes {
     | '/.well-known/$'
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
+    | '/.well-known/search'
     | '/api/$'
     | '/api/build'
     | '/api/client-error'
@@ -1232,6 +1242,7 @@ export interface FileRouteTypes {
     | '/.well-known/$'
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
+    | '/.well-known/search'
     | '/api/$'
     | '/api/build'
     | '/api/client-error'
@@ -1349,6 +1360,7 @@ export interface FileRouteTypes {
     | '/.well-known/$'
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
+    | '/.well-known/search'
     | '/api/$'
     | '/api/build'
     | '/api/client-error'
@@ -1467,6 +1479,7 @@ export interface RootRouteChildren {
   DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
   DotwellKnownAiCatalogDotjsonRoute: typeof DotwellKnownAiCatalogDotjsonRoute
   DotwellKnownArdDotjsonRoute: typeof DotwellKnownArdDotjsonRoute
+  DotwellKnownSearchRoute: typeof DotwellKnownSearchRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiBuildRoute: typeof ApiBuildRoute
   ApiClientErrorRoute: typeof ApiClientErrorRoute
@@ -1717,6 +1730,13 @@ declare module '@tanstack/solid-router' {
       path: '/.well-known/ard.json'
       fullPath: '/.well-known/ard.json'
       preLoaderRoute: typeof DotwellKnownArdDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/search': {
+      id: '/.well-known/search'
+      path: '/.well-known/search'
+      fullPath: '/.well-known/search'
+      preLoaderRoute: typeof DotwellKnownSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/$': {
@@ -2395,6 +2415,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   DotwellKnownAiCatalogDotjsonRoute: DotwellKnownAiCatalogDotjsonRoute,
   DotwellKnownArdDotjsonRoute: DotwellKnownArdDotjsonRoute,
+  DotwellKnownSearchRoute: DotwellKnownSearchRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiBuildRoute: ApiBuildRoute,
   ApiClientErrorRoute: ApiClientErrorRoute,
