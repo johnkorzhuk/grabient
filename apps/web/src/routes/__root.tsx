@@ -17,7 +17,8 @@ import type { SiteFacts } from "../app/site.ts";
 import { iconLinks } from "../app/tab-icon.ts";
 import { effectScript } from "../features/editor/effect-page.ts";
 import { NO_STORE } from "../lib/cache.ts";
-import { pageHead } from "../lib/page-meta.ts";
+import { pageHead, siteOrigin } from "../lib/page-meta.ts";
+import { agentSearchTags } from "../server/seo/agent-search.ts";
 import { readSite } from "../server/site/facts.ts";
 
 /** An old grabient.com id: one segment that starts with `_` or `~`. */
@@ -43,6 +44,12 @@ const tabIcons = createIsomorphicFn()
     });
   })
   .client((): ReturnType<typeof iconLinks> => []);
+
+/* Where an agent searches the site (server/seo/agent-search.ts). Only the server names it: an agent reads the document
+   as it was sent, and a reader's browser has no use for it. */
+const agentTags = createIsomorphicFn()
+  .server(() => agentSearchTags(siteOrigin()))
+  .client((): ReturnType<typeof agentSearchTags> => []);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // a deploy happened since this page loaded: the next page loads whole, with the build that serves it
@@ -75,6 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "Grabient" },
         { property: "og:locale", content: language.og },
+        ...agentTags(),
         ...lost.meta
       ],
       links: [

@@ -1,11 +1,13 @@
 /* The search's public HTTP answers, for the route files to mount:
      GET/HEAD /api/search.json, /api/palettes/search, /search/{q}.json, /palettes/{q}.json   edge-cached
      GET      /api/search/status                what this isolate answers from (never kept)
-   The tags' answer is tags.ts's, at /api/search-suggestions and at its first address, /api/popular-searches. None
+   The tags' answer is tags.ts's, at /api/search-suggestions and at its first address, /api/popular-searches. The
+   search for agents at /.well-known/search, edge-cached too, is agents.ts's, whose input and key are here. None
    reads the session, and the pipeline adds the CORS of those any site may read. An account's own search is
    account.ts. */
 import { colorFacts } from "@grabient/engine/named-colors.ts";
 import { queryColor } from "@grabient/search/colors.ts";
+import { QUERY_MAX } from "@grabient/search/text.ts";
 import { replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { sortSearch } from "../../features/gallery/sort.ts";
@@ -15,11 +17,34 @@ import { collectionsHolding } from "../collections/read.ts";
 import { canonicalPaletteSeed } from "../files/resolve.ts";
 import { askedLocale, localizeHeld } from "../mcp/admin/translations.ts";
 import { searchJsonPath } from "../paths.ts";
-import { type SearchResult, searchPalettes, searchRequestInput } from "./search.ts";
+import { AGENT_LIMIT, AGENT_LIMIT_MAX, AGENT_SEARCH_PATH } from "../seo/agent-search.ts";
+import {
+  normalizeSearchQuery,
+  type SearchResult,
+  searchPalettes,
+  searchRequestInput
+} from "./search.ts";
 import { type Background, snapshotStatus } from "./snapshot.ts";
 import { tagsKey } from "./tags.ts";
 
 const TAGS = "/api/search-suggestions";
+
+/** The search for agents' input, as its edge cache key is made too: the words of `q`, the first 100 characters of
+    longer ones, cut at a word as an MCP search cuts them (`cut`), or none it can read (`refused`); and `limit`. */
+export function agentSearchInput(params: URLSearchParams) {
+  const asked = params.get("q")?.trim() ?? "";
+  const most = Math.floor(Number(params.get("limit") || AGENT_LIMIT));
+  const limit = Number.isFinite(most) ? Math.max(1, Math.min(AGENT_LIMIT_MAX, most)) : AGENT_LIMIT;
+  const whole = asked ? normalizeSearchQuery(asked) : null;
+  if (!asked || whole !== null) return { query: whole, cut: false, refused: false, limit };
+  const shorter = [...asked]
+    .slice(0, QUERY_MAX)
+    .join("")
+    .replace(/\s+\S*$/u, "")
+    .trim();
+  const query = shorter ? normalizeSearchQuery(shorter) : null;
+  return { query, cut: query !== null, refused: query === null, limit };
+}
 
 /** The edge cache's keys for these answers: what the handlers read of the query, normalized, so junk parameters and
     spellings of one search share an entry, whichever of its addresses asked. Only a search by a palette names
@@ -45,6 +70,18 @@ export const searchKeyRules: readonly KeyRule[] = [
     match: path => path === TAGS || path === "/api/popular-searches",
     path: TAGS,
     query: tagsKey
+  },
+  {
+    match: path => path === AGENT_SEARCH_PATH,
+    query: params => {
+      const { query, cut, refused, limit } = agentSearchInput(params);
+      return new URLSearchParams({
+        q: query ?? "",
+        ...(query ? { limit: String(limit) } : {}),
+        ...(cut ? { cut: "1" } : {}),
+        ...(refused ? { refused: "1" } : {})
+      });
+    }
   }
 ];
 

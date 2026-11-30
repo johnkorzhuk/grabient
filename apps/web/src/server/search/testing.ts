@@ -28,9 +28,10 @@ export const searchFile = (name: string): Uint8Array =>
 export const fixture = <T>(name: string): T =>
   JSON.parse(readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8")) as T;
 
-type View = { style: string; steps: number; angle: number };
+type View = { style: string; steps: number; angle: number; likes_count?: number };
 
-/** A D1 that shows every palette asked of the gallery, drawn as `view` says, with no likes; every other read is empty. */
+/** A D1 that shows every palette asked of the gallery, drawn as `view` says, with the likes it gives, else none; every
+    other read is empty. */
 export function galleryDb(
   view: (seed: string) => View = () => ({ style: "linearGradient", steps: 7, angle: 90 })
 ): D1Database {
@@ -41,12 +42,12 @@ export function galleryDb(
       return {
         results: (values as string[]).map(seed => ({
           seed,
-          ...view(seed),
           created_at: 1,
           likes_count: 0,
           rising: 0,
           rising_3m: 0,
-          rising_1y: 0
+          rising_1y: 0,
+          ...view(seed)
         }))
       };
     },

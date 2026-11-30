@@ -1,5 +1,6 @@
 import { isPagePath } from "@grabient/i18n";
 import { accountPage } from "../lib/links.ts";
+import { AGENT_SEARCH_PATH } from "./seo/agent-search.ts";
 
 /* The Worker's classes of address, by path without the language. A feature adding an address that fits one of them
    adds it here. */
@@ -50,6 +51,7 @@ export const listingPath = (path: string) =>
   path === "/api/hot" ||
   path === "/api/palettes" ||
   path === "/api/collections" ||
+  path === AGENT_SEARCH_PATH ||
   searchJsonPath(path);
 
 /** The search's suggestions of words and of collections, at each of their addresses. */
@@ -94,4 +96,5 @@ const PUBLIC_API =
 export const publicFile = (path: string) =>
   /\.(png|svg|css|json|md|ase|gpl|grd)$/.test(path) ||
   path === "/mcp/server-card" ||
+  path === AGENT_SEARCH_PATH ||
   PUBLIC_API.test(path);

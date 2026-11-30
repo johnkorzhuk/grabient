@@ -303,8 +303,10 @@ const BUDGETS = {
   // vector does not look like the shader. its important there's parity there"): the same encoder and the still's
   // picture, in the Worker as in the stills' chunk, took it from 1502.8 to 1503.6 to 1504.3 to 1504.7, by the build.
   // The budget stands the builds' spread and one more over it. The ad in a palette list's first cell (27 Nov 2026),
-  // which the Worker draws in every list it answers, took it from 1506.2 to 1507.6
-  worker: 1508.5,
+  // which the Worker draws in every list it answers, took it from 1506.2 to 1507.6. The search for agents (30 Nov
+  // 2026: the palette search in Markdown at /.well-known/search, its answer loaded with its first request, and its
+  // tags in every page's head) took it from 1507.4 to 1510.3
+  worker: 1511.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -340,8 +342,10 @@ const BUDGETS = {
   // (10 Nov 2026: its kind, its facts, what moves each effect, its words and its card's drawing) took it to 242.87,
   // within that spread of 243. The aurora (11 Nov 2026: its kind, its facts, its words, its card's drawing and the
   // reader and writer of its range's path, engine/aurora-path.ts, which every address the Worker reads and redirects
-  // goes through) took it from 243.2 to 244.5
-  workerStart: 245.5,
+  // goes through) took it from 243.2 to 244.5. The search for agents (30 Nov 2026: its address, its tags and its
+  // cache key, and the montage's address split into a chunk of its own, since the answer's chunk, which loads with its
+  // first request, shares the search's routes with the start) took it from 245.4 to 246.3
+  workerStart: 246.5,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders
@@ -349,8 +353,9 @@ const BUDGETS = {
   // It stood at 176.5 at the effects' finished SVG (d5cdb607, 3 Nov 2026: every SVG's grain laid as tiles of its image,
   // since one image of the picture's size, grain-tiles.ts grainSvg, and an effect's SVG, card and addresses named by
   // its soft and grain); papercut adds nothing
-  // here, its drawing loading with the first file or card of it
-  firstRequest: 177
+  // here, its drawing loading with the first file or card of it. The search for agents' route and the head's agent
+  // tags (30 Nov 2026) took it from 177.0 to 177.1
+  firstRequest: 177.5
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

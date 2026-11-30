@@ -772,6 +772,42 @@ test("only a server route takes another method than GET and HEAD", async () => {
   expect(preflight.headers.get("Access-Control-Allow-Methods")).toBe("GET, HEAD, OPTIONS");
 });
 
+test("the search for agents answers a QUERY as the GET that asks the same, kept and counted as that is", async () => {
+  const markdown = () =>
+    new Response("# Palettes", {
+      headers: { ...PAGE, "Content-Type": "text/markdown; charset=utf-8" }
+    });
+  const query = (body: string, type = "text/plain") =>
+    get(
+      "/.well-known/search",
+      { method: "QUERY", body, headers: { "Content-Type": type } },
+      markdown
+    );
+  const first = await query("warm sunset");
+  expect([first.status, await first.text()]).toEqual([200, "# Palettes"]);
+  expect(first.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  expect(asked.map(r => [r.method, new URL(r.url).searchParams.get("q")])).toEqual([
+    ["GET", "warm sunset"]
+  ]);
+  // its GET, however its words are spelled, is the answer the edge kept
+  for (const path of [
+    "/.well-known/search?q=warm+sunset",
+    "/.well-known/search?q=warm%20%20sunset&x=1"
+  ])
+    expect((await get(path, {}, markdown)).headers.get("X-Grabient-Cache")).toBe("HIT");
+  expect(asked).toHaveLength(1);
+  await query(JSON.stringify({ q: "ocean" }), "application/json");
+  expect(new URL(asked[1].url).searchParams.get("q")).toBe("ocean");
+  // a body larger than any search's is refused before anything reads it
+  const large = await query("a".repeat(4096));
+  expect([large.status, large.headers.get("Cache-Control")]).toEqual([413, "no-store"]);
+  expect(asked).toHaveLength(2);
+  // another site's page may ask it with QUERY
+  const preflight = await get("/.well-known/search", { method: "OPTIONS" });
+  expect(preflight.status).toBe(204);
+  expect(preflight.headers.get("Access-Control-Allow-Methods")).toBe("GET, HEAD, QUERY, OPTIONS");
+});
+
 test("a page asked for without HTML in Accept is given HTML among what it accepts", async () => {
   await get("/about", { headers: { Accept: "application/json" } });
   expect(asked[0].headers.get("Accept")).toBe("application/json, */*;q=0.1");

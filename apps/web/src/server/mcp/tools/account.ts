@@ -1,6 +1,4 @@
 import { decodePalette, encodePalette } from "@grabient/engine/codec.ts";
-import { type EffectKind, effectView } from "@grabient/engine/effect.ts";
-import { paletteTitle, readPalette, writtenTitle } from "@grabient/engine/name.ts";
 import { colorFacts, namedColor } from "@grabient/engine/named-colors.ts";
 import {
   GRAIN_MAX,
@@ -8,8 +6,7 @@ import {
   SOFT_MAX,
   STEPS_MAX,
   STEPS_MIN,
-  STYLES,
-  type Style
+  STYLES
 } from "@grabient/engine/view.ts";
 import { splitLocale } from "@grabient/i18n";
 import { queryColor } from "@grabient/search/colors.ts";
@@ -29,7 +26,7 @@ import {
   validateCollection
 } from "../../../features/collections/schema.ts";
 import type { CollectionSummary } from "../../../features/collections/types.ts";
-import { keptLook, lookKind } from "../../../features/editor/look.ts";
+import { keptLook } from "../../../features/editor/look.ts";
 import type { Credit } from "../../../features/gallery/credit.ts";
 import { SHEET_MAX } from "../../../mcp-view/tiles.ts";
 import { texts as paletteTexts, writtenWords } from "../../collections/files.ts";
@@ -80,6 +77,7 @@ import {
   type ViewGiven
 } from "../cards.ts";
 import { colorsToPalette, details, hexColor, paletteNotes, quoted } from "../colors.ts";
+import { cardsOf, keptOn, titleOf } from "../listed.ts";
 import {
   ALWAYS_LOAD,
   answer,
@@ -109,63 +107,15 @@ import { viewData } from "../view.ts";
 
 const place = (c: ToolContext, path: string) => `${c.origin}/${path}`;
 const savedPage = (c: ToolContext) => place(c, "palettes/saved");
-type PaletteText = Awaited<ReturnType<typeof paletteTexts>>[number];
-/** What a palette is called: its written title where its colors bear it out, in whatever view it is drawn, or what
-    its colors call it in its view. Played as the effect a kept look plays, it is named as the effect's page names it:
-    its written title, else its colors read as that page reads them, and the effect in its style's place. */
-function titleOf(s: Shown, written?: PaletteText, effect?: EffectKind | null): string {
-  const own = writtenWords(written, s.palette)?.title;
-  if (!effect) return own ?? paletteTitle(readPalette(s.palette, s.style, s.steps), s.style);
-  const read = effectView(s.palette);
-  if (own) return writtenTitle(own, read.style, effect);
-  return paletteTitle(
-    readPalette(s.palette, read.style, read.steps),
-    read.style,
-    undefined,
-    effect
-  );
-}
 /** A palette a call named, in the view an answer draws it in. */
 const drawn = (given: PaletteGiven, held?: ViewGiven): Shown =>
   shown(given.seed, decodePalette(given.seed)!, given, held);
 
-/** A look a save kept, on its palette's card: its address plays it, and `look` says it. */
-const keptOn = (c: ToolContext, seed: string, look: string | null | undefined) =>
-  look ? { url: `${c.origin}/${seed}?${look}`, look } : {};
 /** What an answer says of looks a call gave that keep nothing, being no look or saying no more than the view. */
 const unreadLooks = (looks: readonly string[]) =>
   looks.length
     ? `${looks.map(quoted).join(", ")} ${looks.length > 1 ? "say" : "says"} no more than the palette's view, so no look is kept. A look is its address after the seed, such as style=glass&speed=2.`
     : "";
-
-/** Rows a list read, as its cards: each in the view it is kept in and any look it keeps, under its title on Grabient. */
-async function cardsOf<
-  Row extends { kseed: string; style: string; steps: number; angle: number; look?: string | null }
->(c: ToolContext, rows: readonly Row[], more: (row: Row) => Record<string, unknown>) {
-  const written = new Map(
-    (
-      await paletteTexts(
-        c.env,
-        rows.map(row => row.kseed)
-      )
-    ).map(t => [t.seed, t])
-  );
-  return rows.flatMap(row => {
-    const palette = decodePalette(row.kseed);
-    if (!palette) return [];
-    const s = shown(row.kseed, palette, {
-      style: row.style as Style,
-      steps: Number(row.steps),
-      angle: Number(row.angle)
-    });
-    return [
-      card(c.origin, s, titleOf(s, written.get(row.kseed), lookKind(row.look)), {
-        ...more(row),
-        ...keptOn(c, s.seed, row.look)
-      })
-    ];
-  });
-}
 
 const summaryOf = (c: ToolContext, s: Omit<CollectionSummary, "preview">) => ({
   slug: s.slug,
