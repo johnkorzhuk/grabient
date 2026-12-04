@@ -456,7 +456,8 @@ function say(lang: string, english: string): string {
   return catalog[english] ?? english;
 }
 /** What a list says it shows, without the marks that keep words in their own direction: the address and its words,
-    the field, the headings, the title and the first row's names. */
+    the field, the headings, the title and the names of its first three palettes: a desk's first row, after the ad in
+    its first cell, and on a phone all that a list's window draws under the ad, a screen past the viewport. */
 const shows = (page: Page) =>
   page.evaluate(() => {
     const bare = (text: string | null | undefined) =>
@@ -471,7 +472,7 @@ const shows = (page: Page) =>
         .map(h => bare(h.textContent)),
       title: bare(document.title),
       cards: [...(main?.querySelectorAll("article") ?? [])]
-        .slice(0, 4)
+        .slice(0, 3)
         .map(card => card.getAttribute("aria-label"))
     };
   });

@@ -109,7 +109,17 @@ function reported(page: Page): string[] {
 async function pressFrom(page: Page, link: Locator): Promise<number> {
   await link.evaluate(a => scrollTo(0, Math.max(0, a.getBoundingClientRect().top + scrollY - 400)));
   const depth = await page.evaluate(() => scrollY);
-  await link.evaluate(a => (a as HTMLElement).focus({ preventScroll: true }));
+  /* a scroll starts the list's window once the browser has answered it, which draws live cards in the place of the
+     still ones the server drew: a link found before that and focused after it is one the window has taken away, which
+     no focus reaches, and Enter then opens nothing. The link is focused until the focus stands on it */
+  await expect
+    .poll(() =>
+      link.evaluate(a => {
+        (a as HTMLElement).focus({ preventScroll: true });
+        return document.activeElement === a;
+      })
+    )
+    .toBe(true);
   await page.keyboard.press("Enter");
   return depth;
 }
