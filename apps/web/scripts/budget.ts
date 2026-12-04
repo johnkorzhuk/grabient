@@ -305,8 +305,9 @@ const BUDGETS = {
   // The budget stands the builds' spread and one more over it. The ad in a palette list's first cell (27 Nov 2026),
   // which the Worker draws in every list it answers, took it from 1506.2 to 1507.6. The search for agents (30 Nov
   // 2026: the palette search in Markdown at /.well-known/search, its answer loaded with its first request, and its
-  // tags in every page's head) took it from 1507.4 to 1510.3
-  worker: 1511.5,
+  // tags in every page's head) took it from 1507.4 to 1510.3. The Spanish titles of a collection of one color (3 Dec
+  // 2026: their four forms and 17 more colors' names, in every language's catalog) took it to 1513.4
+  worker: 1514.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -344,8 +345,10 @@ const BUDGETS = {
   // reader and writer of its range's path, engine/aurora-path.ts, which every address the Worker reads and redirects
   // goes through) took it from 243.2 to 244.5. The search for agents (30 Nov 2026: its address, its tags and its
   // cache key, and the montage's address split into a chunk of its own, since the answer's chunk, which loads with its
-  // first request, shares the search's routes with the start) took it from 245.4 to 246.3
-  workerStart: 246.5,
+  // first request, shares the search's routes with the start) took it from 245.4 to 246.3. The Spanish titles of a
+  // collection of one color (3 Dec 2026: the pages' metadata choosing them, their English and the colors' names) took
+  // it to 246.6
+  workerStart: 246.8,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders

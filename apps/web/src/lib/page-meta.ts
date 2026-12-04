@@ -1,4 +1,5 @@
 import { decodePalette, type Palette, sampleStops } from "@grabient/engine";
+import { COLOR_NAMES } from "@grabient/engine/colornames.data.ts";
 import {
   EFFECT_KINDS,
   EFFECT_WORDS,
@@ -19,7 +20,7 @@ import {
   titleWords,
   writtenTitle
 } from "@grabient/engine/name.ts";
-import { colorCodes, namedColor } from "@grabient/engine/named-colors.ts";
+import { colorCodes, type NamedColor, namedColor } from "@grabient/engine/named-colors.ts";
 import {
   asSaved,
   drawnView,
@@ -973,6 +974,56 @@ const FULL_WIDTH = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/g;
 const titleLinkWidth = (text: string): number =>
   linkWidth(text) + (text.match(FULL_WIDTH)?.length ?? 0) * 8.88;
 
+/* The languages whose readers ask a search for one color by their word for color and its name: Copilot sent the
+   Spanish "color rojo" and "tonos de azul" to other sites while these pages were titled "Degradados rojos". Where a
+   language asks by the collection's own words, as the Chinese "金色渐变" Copilot cites Grabient for, the title it has
+   stays. */
+const ASK_BY_COLOR_WORD: ReadonlySet<Locale> = new Set<Locale>(["es"]);
+/* the colors a collection of one color is about that the broad names have no word for */
+const MORE_COLOR_NAMES: readonly string[] = [
+  msg("bronze"),
+  msg("burgundy"),
+  msg("copper"),
+  msg("coral"),
+  msg("cream"),
+  msg("emerald"),
+  msg("gold"),
+  msg("indigo"),
+  msg("jade"),
+  msg("mint"),
+  msg("orchid"),
+  msg("rose gold"),
+  msg("sage"),
+  msg("silver"),
+  msg("terracotta"),
+  msg("turquoise"),
+  msg("violet")
+];
+/** A public collection of one color titled as its readers ask for the color, with the shades its page lists while
+    the title link has room for them: "Color dorado (#ffd700): tonos y 11 degradados". Undefined in a language that
+    asks by the collection's words, or for a color it has no name for. */
+function askedTitle(slug: string, color: NamedColor, count: number): string | undefined {
+  if (!ASK_BY_COLOR_WORD.has(locale())) return undefined;
+  if (!COLOR_NAMES.includes(color.name) && !MORE_COLOR_NAMES.includes(color.name)) return undefined;
+  const words = { name: t(color.name), hex: color.hex, count };
+  const forms = slug.endsWith("-gradients")
+    ? [
+        t(
+          "{name} color ({hex}): shades and {count, plural, one {# gradient} other {# gradients}}",
+          words
+        ),
+        t("{name} color ({hex}): {count, plural, one {# gradient} other {# gradients}}", words)
+      ]
+    : [
+        t(
+          "{name} color ({hex}): shades and {count, plural, one {# palette} other {# palettes}}",
+          words
+        ),
+        t("{name} color ({hex}): {count, plural, one {# palette} other {# palettes}}", words)
+      ];
+  return forms.map(titled).find(text => titleLinkWidth(text) <= TITLE_LINK);
+}
+
 /** A collection's page: titled with its count while that fits a result's title, described by its own words and then
     what it holds while that fits, or by its title when it has no words. */
 function collectionPage(
@@ -1025,7 +1076,9 @@ function collectionPage(
         .map(titled)
         .find(text => titleLinkWidth(text) <= TITLE_LINK)
     : undefined;
-  meta.title = withCodes ?? (count > 0 && counted.length <= 62 ? counted : listTitle(title));
+  const asked = color && listsCodes ? askedTitle(page.slug, color, count) : undefined;
+  meta.title =
+    asked ?? withCodes ?? (count > 0 && counted.length <= 62 ? counted : listTitle(title));
   /* what its page holds, said after its own words where there is room: with its hex codes, as its title says, in the
      same sentence as its gradients, so a collection of gradients goes on saying so. A collection of one
      color leads its description with the color's own codes (coded, below), which take the room */
