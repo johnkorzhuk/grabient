@@ -1,5 +1,7 @@
 import { decodePalette } from "@grabient/engine";
+import { COLOR_NAMES } from "@grabient/engine/colornames.data.ts";
 import { linkWidth, TITLE_LINK } from "@grabient/engine/name.ts";
+import { namedColor } from "@grabient/engine/named-colors.ts";
 import { parseView } from "@grabient/engine/view.ts";
 import {
   addCatalog,
@@ -518,6 +520,92 @@ describe("descriptions", () => {
     current = "zh-Hans";
     expect(title("spring", "春季渐变", 29)).toBe(
       "春季渐变：29 个配色方案（含十六进制色值） | Grabient"
+    );
+  });
+
+  test("a collection of one color is titled in Spanish as Spanish searches ask for the color, with its shades", () => {
+    const title = (slug: string, name: string, count: number, more: Record<string, unknown> = {}) =>
+      pageMeta(
+        pageOf(`/${slug}`, {
+          collection: {
+            title: name,
+            description: "",
+            tags: [],
+            count,
+            createdAt: 0,
+            updatedAt: 0,
+            ...more
+          }
+        }),
+        PRODUCTION_ORIGIN
+      ).title;
+    current = "es";
+    /* the word for color and the color's name lead, then its hex, the shades its page lists and its count, which says
+       gradients for a collection of gradients */
+    expect(title("gold-gradients", "Degradados dorados", 11)).toBe(
+      "Color dorado (#ffd700): tonos y 11 degradados | Grabient"
+    );
+    expect(title("gold-swatches", "Muestras doradas", 8)).toBe(
+      "Color dorado (#ffd700): tonos y 8 paletas | Grabient"
+    );
+    expect(title("navy", "Azul marino", 17)).toBe(
+      "Color azul marino (#000080): tonos y 17 paletas | Grabient"
+    );
+    expect(title("red-gradients", "Degradados rojos", 1)).toBe(
+      "Color rojo (#ff0000): tonos y 1 degradado | Grabient"
+    );
+    /* a long name leaves the shades no room, so the count follows the hex alone */
+    expect(title("teal-gradients", "Degradados verde azulado", 14)).toBe(
+      "Color verde azulado (#008080): 14 degradados | Grabient"
+    );
+    /* every color the site names, at any count, has the room to lead */
+    const named = [
+      ...COLOR_NAMES,
+      "bronze",
+      "burgundy",
+      "copper",
+      "coral",
+      "cream",
+      "emerald",
+      "gold",
+      "indigo",
+      "jade",
+      "mint",
+      "orchid",
+      "rose gold",
+      "sage",
+      "silver",
+      "terracotta",
+      "turquoise",
+      "violet"
+    ];
+    for (const name of named)
+      for (const kind of ["gradients", "swatches"]) {
+        const slug = `${name.replace(/ /g, "-")}-${kind}`;
+        if (namedColor(slug)?.name !== name) continue;
+        for (const count of [1, 9, 25, 100])
+          expect(title(slug, name, count), `${slug} ${count}`).toMatch(/^Color /);
+      }
+    /* a color the site has no name for, a private collection, an empty one and a collection of no one color keep the
+       titles they had */
+    expect(title("amber-gradients", "Degradados ámbar", 12)).not.toMatch(/^Color /);
+    expect(title("gold-gradients", "Degradados dorados", 11, { unlisted: true })).toBe(
+      "Degradados dorados (#ffd700): 11 paletas de colores | Grabient"
+    );
+    expect(title("gold-gradients", "Degradados dorados", 0)).toBe(
+      "Degradados dorados (#ffd700) | Grabient"
+    );
+    expect(title("gta-6-gradients", "Degradados de GTA 6", 15)).toBe(
+      "Degradados de GTA 6: 15 paletas con códigos hex | Grabient"
+    );
+    /* other languages keep the collection's own words first, as their searches ask */
+    current = "zh-Hans";
+    expect(title("gold-gradients", "金色渐变", 11)).toBe(
+      "金色渐变 (#ffd700)：11 个配色（含 HEX 色值） | Grabient"
+    );
+    current = "en";
+    expect(title("teal-gradients", "Teal gradients", 14)).toBe(
+      "Teal gradients (#008080): 14 color palettes | Grabient"
     );
   });
 
