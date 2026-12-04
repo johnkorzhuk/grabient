@@ -1181,7 +1181,8 @@ test("the palettes like this one lead with the nearest its collection holds, on 
           ).length,
       [...team]
     );
-  await expect(cards).toHaveCount(12);
+  // eleven, after the ad in the first of the twelve cells, so the rows stay whole
+  await expect(cards).toHaveCount(11);
   await expect.poll(mates).toBe(6);
   await order.getByRole("radio", { name: /^Rising/ }).click();
   await expect(order.getByRole("radio", { name: /^Rising/ })).toBeChecked();
