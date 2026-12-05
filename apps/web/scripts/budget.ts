@@ -155,7 +155,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        come with the first press; the code pane's rows for Shadertoy's tabs took it to 332.1 (3 Nov 2026), gone again
        with the Shadertoy spelling (John, 3 Nov 2026: "i think we drop shadertoy this is too much") */
     /* the ad before the sheet's similar palettes, as "/", took it from 332.6 to 334.7 on 27 Nov 2026 */
-    budget: 335
+    /* the function that chooses what a color's code says after a copy (ui/ColorCodes.tsx), 0.03 KB of the start every
+       page shares, took it from 334.95 to 335.003 on 5 Dec 2026 */
+    budget: 335.1
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
