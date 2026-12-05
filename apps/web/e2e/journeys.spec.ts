@@ -11,8 +11,8 @@ import {
 import { live } from "./live.ts";
 
 /* The palette's page as these tests meet it: a gradient. A page whose address names no style plays the reader's own
-   choice of effect, the fluted glass until they pick another, and writes it to the address as it lands; these tests
-   are the gradient's, so the reader here chose the gradient. */
+   choice of effect, the fluted glass until they pick another, over the address it came at; these tests are the
+   gradient's, so the reader here chose the gradient. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("grabient-effect", JSON.stringify({ kind: null }))

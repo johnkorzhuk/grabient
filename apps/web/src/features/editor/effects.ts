@@ -3,8 +3,10 @@
    which plays and how (engine/effect.ts), and says only that: while an effect plays it carries no steps, and while the
    gradient shows no speed. An address that names no style at all takes the reader's own choice, kept in this browser:
    the fluted glass until the reader picks another. The server draws the glass's still into such a page (Boot.tsx),
-   and effectScript hides it before the first paint where this browser chose otherwise. In the editor the blob always
-   has a shape number, so a drag that recolors the palette keeps the blob it is looking at. */
+   and effectScript hides it before the first paint where this browser chose otherwise. A choice laid over such an
+   address is no part of it: the page keeps the address it came at, and with it the title, the description and the
+   canonical the server wrote, until the reader picks a style or changes how one plays (`addressed`). In the editor
+   the blob always has a shape number, so a drag that recolors the palette keeps the blob it is looking at. */
 import {
   blobShapeOf,
   canRoam,
@@ -93,6 +95,13 @@ export interface Effects {
   shuffle: (kind: EffectKind) => void;
   /** an address landed: the effect it names, or, where it names no style, the reader's own choice */
   arrive: (effect: Effect | null, styled: boolean) => void;
+  /** The effect the page's address names: the one playing, but none while that one is the reader's own choice laid
+      over an address that named no style, with nothing picked or changed on the page since. A palette's own address
+      names no style where it was saved as a gradient, and every reader new to the site, a search engine's renderer
+      among them, plays the glass over it: written into the address, the choice renamed the page "… fluted glass
+      gradient" after it loaded and counted its colors by the glass's steps, where the server had titled and
+      described the palette as it was saved (Google reads a page's title once its scripts have run). */
+  addressed: () => Effect | null;
   /** whether the effect differs from the one the page opened with, which Reset gives back */
   changed: () => boolean;
   reset: () => void;
@@ -135,6 +144,12 @@ export function createEffects(
   };
   let opened = effectOf(now);
   const [openedAt, setOpenedAt] = createSignal(opened);
+  /* whether the effect playing is the reader's own choice laid over an address that named no style, which nothing
+     on the page has picked or changed since (`addressed`): as the page opened, for Reset to give back, and now */
+  let laidOpened = !own && !start && !styled && now.kind !== null;
+  const [laid, setLaid] = createSignal(laidOpened);
+  /** the reader picked a style or changed how one plays: the address says it from here on */
+  const theirs = () => setLaid(false);
   /* the mark on <html> that shows or hides what stands for the reader's choice where an address names no style, the
      first screen's glass and the header's button until the editor holds it (Editor.module.css, Corner.module.css),
      never a glass the editor draws, so a tile's preview of the glass shows over any effect chosen. It is set as a
@@ -170,17 +185,21 @@ export function createEffects(
     kind,
     settings: k => settings()[k],
     choose(next) {
+      theirs();
       commit({ ...now, kind: next });
     },
     set(k, part) {
+      theirs();
       commit(withSettings(k, sane(k, { ...now.settings[k], ...part })));
     },
     look(k, part) {
+      theirs();
       const s = now.settings[k];
       commit(withSettings(k, sane(k, { ...s, look: { ...s.look, ...part } })));
     },
     shuffle(k) {
       if (!takesShape(k)) return;
+      theirs();
       const s = now.settings[k];
       const was = s.look.shape ?? 0;
       let next = was;
@@ -201,9 +220,12 @@ export function createEffects(
       );
       opened = effectOf(now);
       setOpenedAt(opened);
+      laidOpened = !own && !next && !addressStyled && now.kind !== null;
+      setLaid(laidOpened);
     },
+    addressed: () => (laid() ? null : effect()),
     changed: () => !sameEffect(effect(), openedAt()),
-    /* the page as it opened, which is no choice of the reader's for the lists */
+    /* the page as it opened, which is no choice of the reader's for the lists, at the address it opened at */
     reset() {
       commit(
         opened
@@ -212,6 +234,7 @@ export function createEffects(
         true,
         false
       );
+      setLaid(laidOpened);
     }
   };
 }

@@ -1,3 +1,4 @@
+import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { EFFECT_KEY } from "./effect-page.ts";
 import { createEffects } from "./effects.ts";
@@ -171,4 +172,61 @@ test("the reader's choices are told for the lists, an address landing and Reset 
   fx.reset();
   fx.choose(null);
   expect(told).toEqual(["glass", "glass", null]);
+});
+
+test("the reader's choice laid over an address that names no style is no part of the address until they pick or change something", () => {
+  const look = { shape: null, frost: 1, bg: null, steps: null, zoom: null, path: null };
+  const glass = { kind: "glass", speed: 1, fps: 60, look } as const;
+  // a first visit, a search engine's renderer among them: the glass plays, and the address goes on naming no style
+  const fx = createEffects(null, false, () => SEED);
+  expect(fx.kind()).toBe("glass");
+  expect(fx.addressed()).toBeNull();
+  expect(fx.changed()).toBe(false);
+  // changing how it plays is the reader's own: the address says it from here on
+  fx.set("glass", { speed: 2 });
+  flush();
+  expect(fx.addressed()).toMatchObject({ kind: "glass", speed: 2 });
+  // Reset gives the page back as it opened, at the address it opened at
+  fx.reset();
+  flush();
+  expect(fx.kind()).toBe("glass");
+  expect(fx.addressed()).toBeNull();
+  // a press on the style that already plays is a pick too
+  fx.choose("glass");
+  flush();
+  expect(fx.addressed()).toMatchObject({ kind: "glass" });
+  // and so is a new shape, or another look
+  for (const change of [
+    (made: ReturnType<typeof createEffects>) => made.shuffle("glass"),
+    (made: ReturnType<typeof createEffects>) => made.look("glass", { shape: 12 })
+  ]) {
+    const made = createEffects(null, false, () => SEED);
+    change(made);
+    flush();
+    expect(made.addressed()).toMatchObject({ kind: "glass" });
+  }
+  // the gradient picked: none plays, and none is named
+  fx.choose(null);
+  flush();
+  expect(fx.addressed()).toBeNull();
+
+  // an address that names an effect, or a style, says what plays as before
+  const named = createEffects({ ...glass, kind: "blob" }, true, () => SEED);
+  expect(named.addressed()).toMatchObject({ kind: "blob" });
+  expect(createEffects(null, true, () => SEED).addressed()).toBeNull();
+  // another address lands in the same editor: one naming no style is laid over again, one naming the glass is its own
+  store.clear();
+  named.arrive(null, false);
+  flush();
+  expect(named.kind()).toBe("glass");
+  expect(named.addressed()).toBeNull();
+  named.arrive(glass, true);
+  flush();
+  expect(named.addressed()).toMatchObject({ kind: "glass" });
+
+  // a choice the reader kept before is laid the same way, whatever it is
+  store.set(EFFECT_KEY, JSON.stringify({ kind: "blob", settings: {} }));
+  const blob = createEffects(null, false, () => SEED);
+  expect(blob.kind()).toBe("blob");
+  expect(blob.addressed()).toBeNull();
 });

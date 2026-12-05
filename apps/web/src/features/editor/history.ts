@@ -25,21 +25,26 @@ interface EntryState {
   opened?: unknown;
 }
 
-const addressOf = (e: PaletteEditor) =>
-  seedAddress({
+/* The address the editor's page stands at. The effect it names is the one the reader picked or the address came
+   with, never the reader's own choice laid over an address that named no style (effects.ts `addressed`): such a page
+   stands at the address it came at, drawn as its gradient is, at the gradient's own angle. */
+const addressOf = (e: PaletteEditor) => {
+  const effect = e.effects.addressed();
+  return seedAddress({
     seed: e.seed(),
     view: {
       style: e.style(),
       steps: e.steps(),
-      angle: e.angle(),
+      angle: e.angleIn(effect?.kind ?? null),
       soft: e.soft(),
       grain: e.grain(),
       size: e.size()
     },
-    effect: e.effect(),
+    effect,
     locks: e.locks(),
     selection: e.selecting()
   });
+};
 
 /** The palette page the router's location names, or null where it names none. */
 export const pageAt = (location: ParsedLocation): SeedPage | null =>
@@ -61,8 +66,9 @@ export function followAddress(
   arrived: (page: SeedPage) => void
 ) {
   /* the address the entry shows: the editor's last write, or the address that arrived. It starts as the address the
-     page landed on, which the editor writes over where it shows more (an effect the reader chose plays on a palette
-     whose address names no style) */
+     page landed on, which stands while nothing on the page changes: an effect the reader's choice plays over an
+     address that names no style is written into none (addressOf), so the page a search engine renders keeps the
+     address, the title and the description the server gave it */
   let shown = untrack(() => {
     const page = pageAt(location());
     return page ? seedAddress(page) : addressOf(e);

@@ -11,8 +11,8 @@ test.describe.configure({ timeout: 60_000 });
 const SEED = "kS7CQ31Do6asvY-";
 
 /* The palette's page as these tests meet it: a gradient. A page whose address names no style plays the reader's own
-   choice of effect, the fluted glass until they pick another, and writes it to the address as it lands; these tests
-   are the gradient's, so the reader here chose the gradient. */
+   choice of effect, the fluted glass until they pick another, over the address it came at; these tests are the
+   gradient's, so the reader here chose the gradient. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("grabient-effect", JSON.stringify({ kind: null }))
@@ -41,6 +41,45 @@ test("the server sends the static page, and the editor takes its place", async (
   await open(page);
   await expect(page.locator(".palette-static")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "The gradient" })).toBeVisible();
+});
+
+test("a reader new to the site plays the glass over an address that names no style, which keeps the address, the title and the description the server gave it until they pick a style", async ({
+  page,
+  request
+}) => {
+  // nothing kept in this browser: the choice is the glass, as a search engine's renderer meets the page
+  await page.addInitScript(() => localStorage.removeItem("grabient-effect"));
+  const html = await (await request.get(`/${SEED}`)).text();
+  await open(page);
+  const sent = await page.evaluate(text => {
+    const doc = new DOMParser().parseFromString(text, "text/html");
+    return {
+      title: doc.title,
+      description: doc.querySelector('meta[name="description"]')?.getAttribute("content"),
+      canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute("href")
+    };
+  }, html);
+  const head = () =>
+    page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.getAttribute("content"),
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href")
+    }));
+  await expect(page.getByRole("button", { name: /^Appearance: Fluted glass/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.dataset.glass ?? null)).toBeNull();
+  // past the turn the address is written in: the page stands where it came, named as the server named it
+  await page.waitForTimeout(1000);
+  expect(here(page)).toBe(`/${SEED}`);
+  expect(await head()).toEqual(sent);
+  expect(await page.evaluate(() => localStorage.getItem("grabient-effect"))).toBeNull();
+  const before = await entries(page);
+
+  // a pick is the reader's own, the style that already plays too: the address and the title say it from here on
+  await page.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("button", { name: "Fluted glass", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/${SEED}\\?style=glass`));
+  await expect(page).toHaveTitle(/ fluted glass gradient \| Grabient$/);
+  expect(await entries(page)).toBe(before);
 });
 
 test("an image search finds the palette's PNG under the painted picture, which no reader sees and the browser never asks for", async ({
