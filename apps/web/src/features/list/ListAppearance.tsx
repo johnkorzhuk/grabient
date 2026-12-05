@@ -19,6 +19,7 @@ import {
   type ExtraTile,
   styleLabel
 } from "@grabient/ui/Appearance.tsx";
+import { afterDrawn } from "@grabient/ui/drawn.ts";
 import { BRAND_SUPPLY } from "@grabient/ui/supply.ts";
 import { useLocation, useRouter, useSearch } from "@tanstack/solid-router";
 import {
@@ -412,14 +413,17 @@ export function ListAppearance() {
         if (open()) close();
         else {
           peekStyle(null);
-          /* the effects' tiles and both stills' code, so the tiles are painted as the menu shows */
-          void import("./ListEffects.tsx").then(
-            m => m.preloadStills(),
-            () => {}
-          );
-          /* and the blur, for the Soft field */
-          void loadSoft().catch(() => {});
           setOpen(true);
+          /* once the menu is drawn, as its tiles' pictures are (Appearance.tsx): the effects' tiles and every still's
+             code, asked for together rather than each as its picture comes, and the blur, for the Soft field. Asked
+             for inside the press, each module's preload link held its answer back. */
+          afterDrawn(() => {
+            void import("./ListEffects.tsx").then(
+              m => m.preloadStills(),
+              () => {}
+            );
+            void loadSoft().catch(() => {});
+          });
         }
       }}
       menu={menu}

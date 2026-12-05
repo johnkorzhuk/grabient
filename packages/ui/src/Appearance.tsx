@@ -6,11 +6,12 @@ import {
   type Style,
   type StyleChoice
 } from "@grabient/engine/view.ts";
-import { type Element, For, onSettled, Show } from "solid-js";
+import { createSignal, type Element, For, onSettled, Show, untrack } from "solid-js";
 import styles from "./Appearance.module.css";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
 import { focusLeft, fromPanelOf, pressOutside, typingIn } from "./dismiss.ts";
+import { afterDrawn } from "./drawn.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
 import joined from "./joined.module.css";
@@ -162,7 +163,7 @@ export interface AppearanceProps {
 export interface ExtraTile {
   key: string;
   label: string;
-  /** the tile's picture, filling it */
+  /** the tile's picture, filling it; a floating menu shows it once the menu itself is drawn, read only then */
   art: Element;
   chosen: boolean;
   onChoose: () => void;
@@ -174,6 +175,10 @@ export function AppearanceMenu(props: AppearanceProps) {
   let root!: HTMLDivElement;
   const auto = () => !!props.auto;
   const off = () => props.onPeek?.(null);
+  /* the pointer or the keyboard resting on a tile previews it, and on the chosen one, which there is nothing to preview
+     of, ends any preview. The menu puts the keyboard on the chosen tile as it opens: a preview there played the
+     editor's own effect anew under the press that opened it, its plot repainted twice (3 Dec 2026) */
+  const rest = (chosen: boolean, peek?: () => void) => (chosen || !peek ? off() : peek());
   /* Escape and Close hand the keyboard back to the button that opened the menu; a press elsewhere, or the keyboard
      leaving it for the page, leaves it be */
   const button = () => document.querySelector('[aria-controls="appearance-menu"]');
@@ -187,6 +192,14 @@ export function AppearanceMenu(props: AppearanceProps) {
   };
   /* Close is found by its name in the reader's language, when Reset leaves under the focus */
   const closeLabel = t("Close");
+  /* A floating menu's extra tiles take their pictures once the frames that show the menu are drawn (drawn.ts). An
+     effect's picture asks for its code and draws or decodes a still, and the press that opened the menu waited on
+     every one: on a Pixel 7 at a quarter of its speed (3 Dec 2026) the home page's menu answered in 128 to 184 ms
+     where production's, without effects, answered in 72 to 96, and the palette page's in 248 to 528 against 64 to 104,
+     126 ms of a press there the stills' styles worked out to place the menu. A menu that is part of its page shows
+     them at once, as the server drew them. */
+  const [pictured, setPictured] = createSignal(!untrack(() => props.floating));
+  onSettled(() => (props.floating ? afterDrawn(() => setPictured(true)) : undefined));
   onSettled(() => {
     if (props.floating) placeMenu(root);
     if (!props.onClose) return;
@@ -328,9 +341,10 @@ export function AppearanceMenu(props: AppearanceProps) {
               aria-label={styleLabel(style())}
               aria-pressed={props.style === style() ? "true" : "false"}
               onPointerEnter={e => {
-                if (e.pointerType !== "touch") props.onPeek?.(style());
+                if (e.pointerType !== "touch")
+                  rest(props.style === style(), () => props.onPeek?.(style()));
               }}
-              onFocus={() => props.onPeek?.(style())}
+              onFocus={() => rest(props.style === style(), () => props.onPeek?.(style()))}
               onBlur={off}
               onClick={() => choose(style())}
             >
@@ -353,10 +367,10 @@ export function AppearanceMenu(props: AppearanceProps) {
               aria-label={extra.label}
               aria-pressed={extra.chosen ? "true" : "false"}
               onPointerEnter={e => {
-                if (e.pointerType !== "touch" && extra.onPeek) extra.onPeek();
+                if (e.pointerType !== "touch") rest(extra.chosen, extra.onPeek);
                 else off();
               }}
-              onFocus={() => (extra.onPeek ? extra.onPeek() : off())}
+              onFocus={() => rest(extra.chosen, extra.onPeek)}
               onBlur={off}
               onClick={() => {
                 off();
@@ -364,7 +378,7 @@ export function AppearanceMenu(props: AppearanceProps) {
               }}
             >
               <span class={styles.art} aria-hidden="true">
-                {extra.art}
+                <Show when={pictured()}>{extra.art}</Show>
               </span>
               <span class={styles.name} aria-hidden="true">
                 <span class={styles.label}>{extra.label}</span>

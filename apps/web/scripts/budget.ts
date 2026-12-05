@@ -99,7 +99,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      Vitals), 0.15 KB of the start every page shares, took it from 295.0 to 295.1 */
   /* the ad in the first collection's first cell (27 Nov 2026, John: "just include it as the first item in the first
      colleciton"), as "/", took it from 295.4 to 297.1 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 297.5 },
+  /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
+     KB of the start every page shares, took it from 297.38 to 297.52 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 298 },
   /* a collection's own code loads apart from its address's route, which a palette's page shares, and its document
      names it, so the browser has it before it hydrates: it is counted here (31 Oct 2026). Its cards playing the look
      each palette was saved in, an effect and its settings (features/list/appearance.ts's lookEffect and cardPlays,
@@ -157,7 +159,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the ad before the sheet's similar palettes, as "/", took it from 332.6 to 334.7 on 27 Nov 2026 */
     /* the function that chooses what a color's code says after a copy (ui/ColorCodes.tsx), 0.03 KB of the start every
        page shares, took it from 334.95 to 335.003 on 5 Dec 2026 */
-    budget: 335.1
+    /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
+       KB of the start every page shares, took it from 335.00 to 335.13 */
+    budget: 335.5
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -204,7 +208,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      Google's guides of Oct to Dec 2026 ask of every page took it from 233.45 to 233.51 on 4 Dec 2026, 0.06 KB of the
      start every page shares: the tag Search puts on a link from its AI features (googsrc) read as a campaign's, the
      word that lets a result show an indexed page's picture large, and a search that found nothing answered 404 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 233.6 },
+  /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
+     KB of the start every page shares, took it from 233.55 to 233.67 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 234 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the
@@ -217,7 +223,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* a collection's title saying its hex codes in every language (page-meta.ts, in the start every page shares: each
      language's shorter count and the width of kana, Han and Hangul) took it from 257.4 to 257.5 on 22 Nov 2026, and
      the others by 0.1 inside their budgets */
-  "/about": { route: "src/routes/about.tsx", budget: 258 }
+  /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
+     KB of the start every page shares, took it from 257.98 to 258.10 */
+  "/about": { route: "src/routes/about.tsx", budget: 258.5 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
