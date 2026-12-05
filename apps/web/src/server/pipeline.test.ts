@@ -927,6 +927,16 @@ describe("a visit", () => {
       "visit landing palettes en  desktop Safari 19 macOS   duckduckgo.com newsletter  october "
     ]);
   });
+  test("keeps the tag Google Search puts on a link from its AI features: the page answers at that address, and its visit says so", async () => {
+    const response = await get("/palettes?googsrc=ai-uk", {
+      headers: { ...navigating, Referer: "https://www.google.co.uk/" }
+    });
+    // no redirect drops the tag before the visit is counted
+    expect(response.status).toBe(200);
+    expect(visits()).toEqual([
+      "visit landing palettes en  desktop Safari 19 macOS   www.google.co.uk   googsrc=ai-uk "
+    ]);
+  });
   test("is not counted for a crawler, a fetch, a redirect or an answer that failed", async () => {
     await get("/palettes", {
       headers: { ...navigating, "User-Agent": "Mozilla/5.0 (compatible; bingbot/2.0)" }

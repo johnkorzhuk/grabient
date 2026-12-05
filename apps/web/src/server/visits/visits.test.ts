@@ -146,6 +146,28 @@ describe("a page load", () => {
       referrer: ""
     });
   });
+  test("from one of Google Search's AI features keeps the tag Google put on the link", () => {
+    const followed = arriving("/ocean-gradients?googsrc=ai-uk");
+    const visit = pageVisit(followed, "/ocean-gradients", "en", html(), "googsrc=ai-uk");
+    expect(visit).toMatchObject({
+      what: "landing",
+      referrer: "www.google.com",
+      source: "",
+      campaign: "",
+      tag: "googsrc=ai-uk"
+    });
+    // the tag alone shows a person's landing, as a campaign's link does
+    const bare = arriving("/ocean-gradients?googsrc=ai-uk", {
+      "Sec-Fetch-Site": "none",
+      Referer: ""
+    });
+    const untold = pageVisit(bare, "/ocean-gradients", "en", html(), "googsrc=ai-uk");
+    expect(untold && showsPerson(untold)).toBe(true);
+    // a value that is no word of Google's is left out
+    const junk = pageVisit(followed, "/ocean-gradients", "en", html(), "googsrc=%3Cscript%3E");
+    expect(junk).not.toHaveProperty("tag");
+    expect(pageVisit(followed, "/ocean-gradients", "en", html(), "")).not.toHaveProperty("tag");
+  });
   test("from one of the site's own pages is a load, and in another site's frame it is framed", () => {
     const reload = arriving("/about", {
       "Sec-Fetch-Site": "same-origin",

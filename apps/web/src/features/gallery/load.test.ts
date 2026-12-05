@@ -46,3 +46,30 @@ test("a list and the home hand on each palette at the address its card links, th
   if (home?.kind !== "home") throw new Error("no home");
   expect((await loadHome(new QueryClient(), home.params)).palettes).toEqual(addresses);
 });
+
+test("words that found nothing are no page: the list and the home answer 404, out of the index, kept nowhere", async () => {
+  const list = (search: string) => {
+    const place = galleryPlace("/palettes", search);
+    if (place?.kind !== "list") throw new Error("no list");
+    return loadPalettes(new QueryClient(), place);
+  };
+  const home = (search: string) => {
+    const place = galleryPlace("/", search);
+    if (place?.kind !== "home") throw new Error("no home");
+    return loadHome(new QueryClient(), place.params);
+  };
+  // words that found palettes are their list
+  expect(await list("?q=blue")).not.toHaveProperty("status");
+  expect(await home("?q=blue")).not.toHaveProperty("status");
+  const found = items.splice(0);
+  try {
+    const none = { status: 404, robots: "noindex,follow", edge: 0 };
+    expect(await list("?q=asdfqwerzxcv")).toMatchObject(none);
+    expect(await home("?q=asdfqwerzxcv")).toMatchObject(none);
+    // a list with no words is the list, whatever it holds
+    expect(await list("")).not.toHaveProperty("status");
+    expect(await home("")).not.toHaveProperty("status");
+  } finally {
+    items.push(...found);
+  }
+});

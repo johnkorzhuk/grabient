@@ -554,7 +554,8 @@ test("a crawler's search of the collections whose words were read in part is kep
     "/collections/rising?q=quetzalcoatl+marsh+zz"
   ]) {
     const answer = await request.get(path, { headers: crawler, maxRedirects: 0 });
-    expect(answer.status()).toBe(200);
+    // the part that was read finds no collection here, which is no page: 404, as every search that finds nothing
+    expect(answer.status()).toBe(404);
     expect(answer.headers()["cdn-cache-control"]).toBe("no-store");
   }
 });

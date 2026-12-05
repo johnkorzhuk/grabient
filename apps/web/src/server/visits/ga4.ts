@@ -6,7 +6,8 @@ import type { VisitKind } from "./visits.ts";
    the visitor's code as the visit's client id, a day's alone, so GA4's users are visitor-days and each day one session;
    the country and region Cloudflare places the request in, never the address; the kind of device, its system and its
    browser by name and major version, never the user agent; the page's address without its query, an account's
-   collection as /@/collection, never its owner's handle; the referring site and the link's campaign tags. Ads are
+   collection as /@/collection, never its owner's handle; the referring site and the link's campaign tags, and on a
+   landing's address the tag Google Search put there itself (googsrc). Ads are
    never personalized from it. A European visit goes to Google's European endpoint.
 
    Only production sends to the property. Staging, holding the same secret, sends each visit to the validation
@@ -30,6 +31,8 @@ export interface Ga4Hit {
   source: string;
   medium: string;
   campaign: string;
+  /** a landing's tag from Google Search's AI features (`googsrc=ai-uk`), which the page's address carries on */
+  tag?: string;
   /** the network's number (ASN), for the site's own count of what Google received; never sent to Google */
   network?: string;
 }
@@ -92,7 +95,11 @@ export function ga4Body(hit: Ga4Hit, now: number): Record<string, unknown> {
       {
         name: EVENT[hit.what],
         params: defined({
-          page_location: hit.path ? `${ORIGIN}${ga4Path(hit.path)}` : undefined,
+          /* Google's tag stays on the landing's address, where its guide says to read it: a segment of page
+             locations holding googsrc=ai-uk, with the source and medium Google Analytics takes from the referrer */
+          page_location: hit.path
+            ? `${ORIGIN}${ga4Path(hit.path)}${hit.what === "landing" && hit.tag ? `?${hit.tag}` : ""}`
+            : undefined,
           page_referrer: hit.referrer ? `https://${hit.referrer}/` : undefined,
           framed: hit.what === "framed" ? "yes" : undefined,
           ...session

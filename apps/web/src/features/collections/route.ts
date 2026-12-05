@@ -75,7 +75,7 @@ export const listPaint = (items: CollectionPage["items"], view: ListView) =>
 
 /** A public list's loader: its page, its tags and the frames Rising offers in the cache. A frame turned off leads to
     the week's, with the selection still open where the address opened it, and a page past the end renders its line and
-    answers 404. */
+    answers 404, as does a search that found no collection. */
 export async function loadList(
   client: QueryClient,
   place: ListPlace,
@@ -98,7 +98,8 @@ export async function loadList(
     paint: listPaint(page.items, place.view),
     collections: page.items.map(c => ({ slug: c.slug, title: c.title }))
   };
-  if (place.page > Math.max(1, page.totalPages))
+  // words that found no collection are no page either: 404, as the palettes' list answers words that found no palette
+  if (place.page > Math.max(1, page.totalPages) || (place.query && !page.items.length))
     return { status: 404, robots: "noindex,follow", ...listed };
   return page.unkept ? { ...listed, unkept: true } : listed;
 }

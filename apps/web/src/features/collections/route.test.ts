@@ -174,6 +174,17 @@ describe("a public list's loader", () => {
     // an empty list's first page is the list
     expect(await loadList(lists(pageOf([], 0)), place())).toEqual({ paint: [], collections: [] });
   });
+  test("answers 404, out of the index, for words that found no collection", async () => {
+    expect(await loadList(lists(pageOf([], 0)), place({ query: "asdfqwerzxcv" }))).toEqual({
+      status: 404,
+      robots: "noindex,follow",
+      paint: [],
+      collections: []
+    });
+    // words that found one are its list
+    const found = await loadList(lists(pageOf([summary("a", SEEDS)])), place({ query: "sea" }));
+    expect(found).not.toHaveProperty("status");
+  });
   test("names the collections it read in its head, from what it hands the page", async () => {
     const loaded = await loadList(lists(pageOf([summary("ocean-depths", SEEDS)])), place());
     const head = listHead(place(), loaded);

@@ -21,9 +21,12 @@ export const accountPage = (path: string) =>
   ACCOUNT_PAGES.has(path) || path.startsWith("/e/") || path.startsWith("/unsubscribe/");
 
 /** Campaign tags and click ids say where a reader came from, never what a page is: no address is read with them, no
-    cache key holds them, and every redirect carries them on to the page where analytics reads them. */
+    cache key holds them, and every redirect carries them on to the page where analytics reads them. `googsrc` is
+    Google's own: Search adds `googsrc=ai-uk` to a link a reader in the UK follows from AI Overviews, AI Mode or
+    Discover's AI features (Search Central, "Identify Google Search traffic", Nov 2026), and asks that no redirect drop
+    it before the visit is counted. */
 export const TRACKING_PARAM =
-  /^(?:utm_[a-z_]{1,20}|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|li_fat_id|igshid|mc_cid|mc_eid|_ga|_gl|ref)$/i;
+  /^(?:utm_[a-z_]{1,20}|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|li_fat_id|igshid|mc_cid|mc_eid|_ga|_gl|ref|googsrc)$/i;
 
 /** Pages whose query changes nothing the server draws. */
 export const FIXED_PAGES = new Set([

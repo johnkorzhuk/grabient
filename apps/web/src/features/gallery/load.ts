@@ -15,7 +15,8 @@ import { keptPage, pageQuery } from "./sources.ts";
 /* What a gallery page's loader does: it fills the query cache with what the page shows, so the server renders from
    the reads and the browser hydrates without asking; it says how long the page may be kept at the edge, no longer
    than its data stays fresh; and it hands the frame the palettes the page opens on, for the bar, the water and the
-   appearance control. A page past a list's end still renders, with its line saying so, and answers 404. */
+   appearance control. A page past a list's end still renders, with its line saying so, and answers 404, and so does
+   a search that found nothing. */
 
 export interface Loaded extends FramedData {
   /** seconds the edge may keep the page */
@@ -61,6 +62,13 @@ export async function loadPalettes(
   }
   if (page.limited) return { edge: 0, robots: "noindex,follow", status: 429, paint };
   if (page.tier === "unavailable") return { edge: 0, robots: "noindex,follow", status: 503 };
+  /* words that found nothing are no page: the list says so on screen and answers 404, as a page past the end does.
+     An empty list that answered 200 is what Google calls a soft 404 (Search Central, "Troubleshoot crawling errors":
+     "an empty internal search result page"; "Managing crawling of faceted navigation URLs": 404 where a filter
+     returns no results), which it goes on crawling where a 404 tells it to stop. */
+  if (place.params.words && !page.items.length) {
+    return { edge: 0, robots: "noindex,follow", status: 404 };
+  }
   const ttl = place.order === "rising" ? RISING_EDGE : PUBLIC_EDGE;
   /* words the search cannot read as what they mean are no page of their own for an index */
   const unread = !!place.params.words && !page.indexable;
@@ -85,7 +93,11 @@ export async function loadHome(client: QueryClient, params: ListParams): Promise
   if (answered.limited || answered.tier === "unavailable") {
     return { edge: 0, robots: "noindex,follow", status: answered.limited ? 429 : 503, paint };
   }
-  if (params.page > Math.max(1, collections.totalPages)) {
+  // words that found neither a palette nor a collection are no page either, as the palettes' list answers them
+  if (
+    params.page > Math.max(1, collections.totalPages) ||
+    (params.words && !answered.palettes.length && !collections.items.length)
+  ) {
     return { edge: 0, robots: "noindex,follow", status: 404, paint };
   }
   return {
