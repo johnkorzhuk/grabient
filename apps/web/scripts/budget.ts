@@ -50,6 +50,9 @@ const BUDGETS = {
   // what Google's guides of Oct to Dec 2026 ask of every page took the first request from 164.9 KiB to 165.05 on
   // 4 Dec 2026: the tag Search puts on a link from its AI features (googsrc) read as a campaign's and kept with the
   // visit, a palette nobody published told apart for the index, and a search that found nothing answered 404
+  // a press drawn before the page it asks for is begun (app/after-press.ts) rides in navigation.ts's chunk, which the
+  // Worker bundles though only a browser runs it: 126 bytes took the first request from 165.04 KiB to 165.16 on
+  // 5 Dec 2026
   firstRequest: 165.5
 };
 
