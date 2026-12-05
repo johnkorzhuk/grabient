@@ -47,6 +47,8 @@ export interface Visit {
   source?: string;
   medium?: string;
   campaign?: string;
+  /** the tag Google Search put on the link a landing followed from one of its AI features: `googsrc=ai-uk` */
+  tag?: string;
 }
 
 const MINUTE = 60_000;
@@ -199,6 +201,9 @@ function navigated(request: Request): boolean {
   return !PREFETCH.test(purpose) && !automated(request);
 }
 
+/** A value Google Search writes in `googsrc`: `ai-uk` today, a short word like it for whatever follows. */
+const GOOGLE_TAG = /^[a-z0-9][a-z0-9-]{0,23}$/i;
+
 /** The visit a page's answer is, or null. `request` is the one the browser sent, campaign tags and all, `path` the
     page's without its language, and `tracking` the campaign tags the pipeline took off the address. A landing is a
     page reached from elsewhere: another site, a typed address, a bookmark, an app; a load is a page loaded whole from
@@ -230,13 +235,15 @@ export function pageVisit(
     (!!from && SIGN_IN.has(from.hostname));
   if (inside) return { what: "load", ...at };
   const tags = new URLSearchParams(tracking);
+  const google = tags.get("googsrc") ?? "";
   return {
     what: "landing",
     ...at,
     referrer: from?.hostname ?? "",
     source: tags.get("utm_source") ?? "",
     medium: tags.get("utm_medium") ?? "",
-    campaign: tags.get("utm_campaign") ?? ""
+    campaign: tags.get("utm_campaign") ?? "",
+    ...(GOOGLE_TAG.test(google) ? { tag: `googsrc=${google.toLowerCase()}` } : {})
   };
 }
 
@@ -245,7 +252,8 @@ export function pageVisit(
     typed, bookmarked or a program's, shows nothing: on 21 Oct 2026 every visit of a scraper passing for browsers on
     residential addresses was one, thousands a minute, with no page after it and nothing used. */
 export const showsPerson = (visit: Visit): boolean =>
-  visit.what !== "landing" || !!(visit.referrer || visit.source || visit.medium || visit.campaign);
+  visit.what !== "landing" ||
+  !!(visit.referrer || visit.source || visit.medium || visit.campaign || visit.tag);
 
 /** The gallery's own pages, which a program walks from link to link: its lists and their searches, a palette's page
     and a collection's. */
@@ -380,7 +388,8 @@ export async function countVisit(
     visit.referrer ?? "",
     visit.source ?? "",
     visit.medium ?? "",
-    visit.campaign ?? "",
+    /* a link from Google's AI features carries its tag and no campaign: the tag stands in the campaign's place */
+    visit.campaign || visit.tag || "",
     visitor
   );
   /* on to Google Analytics, a person's visit alone: a code, nothing a program's request says, none of the large
@@ -410,6 +419,7 @@ export async function countVisit(
     source: visit.source ?? "",
     medium: visit.medium ?? "",
     campaign: visit.campaign ?? "",
+    ...(visit.tag ? { tag: visit.tag } : {}),
     network
   };
   const origin = new URL(request.url).origin;

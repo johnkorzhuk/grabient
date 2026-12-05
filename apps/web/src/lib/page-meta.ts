@@ -1144,7 +1144,10 @@ export function pageMeta(page: Page, origin = siteOrigin()): PageMeta {
     title: t(LISTS.home.title),
     description: t(LISTS.home.description),
     canonical: "",
-    robots: "index,follow",
+    /* a page the index keeps also says a result may show its picture large: without the word Search draws a preview
+       at its default size, and Discover asks for it before it shows a large one (Search Central, "Robots meta tag
+       specifications" and "Get on Discover"). A palette's and a collection's page is its picture. */
+    robots: "index,follow,max-image-preview:large",
     image: absolute("/grabient.png", origin),
     imageAlt: t("Grabient gradient palette generator"),
     structuredData: []

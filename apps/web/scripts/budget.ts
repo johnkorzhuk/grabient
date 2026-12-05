@@ -198,8 +198,11 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      "/collections", to 230.7 */
   /* the dimple (10 Nov 2026), as "/", took it to 230.94 */
   /* the aurora, as "/", took it from 231.2 to 232.3 on 11 Nov 2026 */
-  /* the press drawn before its page is begun, as "/collections", took it from 232.9 to 233.1 on 17 Nov 2026 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 233.5 },
+  /* the press drawn before its page is begun, as "/collections", took it from 232.9 to 233.1 on 17 Nov 2026. What
+     Google's guides of Oct to Dec 2026 ask of every page took it from 233.45 to 233.51 on 4 Dec 2026, 0.06 KB of the
+     start every page shares: the tag Search puts on a link from its AI features (googsrc) read as a campaign's, the
+     word that lets a result show an indexed page's picture large, and a search that found nothing answered 404 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 233.6 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the

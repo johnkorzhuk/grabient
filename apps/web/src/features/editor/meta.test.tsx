@@ -1,6 +1,12 @@
 import { decodePalette } from "@grabient/engine";
 import { expect, test } from "vitest";
-import { PRODUCTION_ORIGIN, pageMeta, paletteAddress, paletteFile } from "../../lib/page-meta.ts";
+import {
+  headOf,
+  PRODUCTION_ORIGIN,
+  pageMeta,
+  paletteAddress,
+  paletteFile
+} from "../../lib/page-meta.ts";
 import { NO_LOCKS, readSeedPage, type SeedPage } from "./address.ts";
 import { metaPage } from "./StaticPalette.tsx";
 
@@ -58,4 +64,25 @@ test("the picture a palette's page lays under its paint is the one its sitemap e
   expect(paletteFile(SEED, { ...saved, size: { width: 1080, height: 1350 } }, "svg")).toBe(
     `/${SEED}.svg?style=linearSwatches&steps=9&angle=45&w=1080&h=1350`
   );
+});
+
+test("an indexed page's robots tag lets a result show its picture large, and a palette nobody published is out of the index", () => {
+  const tag = (facts: Parameters<typeof metaPage>[1]) =>
+    headOf(pageMeta(metaPage(page, facts), PRODUCTION_ORIGIN)).meta.find(
+      entry => "name" in entry && entry.name === "robots"
+    );
+  const large = { name: "robots", content: "index,follow,max-image-preview:large" };
+  const saved = { style: "linearSwatches", steps: 9, angle: 45 } as const;
+  // the gallery's, or a public collection's
+  expect(tag({ saved, heldBy: [] })).toEqual(large);
+  expect(
+    tag({ heldBy: [{ slug: "ocean-gradients", title: "Ocean gradients", colors: [] }] })
+  ).toEqual(large);
+  // any seed has a page: one an editor, an app or an old link made, which the server's facts say nobody published
+  expect(tag({ heldBy: [], likes: 0, unpublished: true })).toEqual({
+    name: "robots",
+    content: "noindex,follow"
+  });
+  // facts that could not be read say nothing: the page is kept nowhere, and the next read decides
+  expect(tag(null)).toEqual(large);
 });

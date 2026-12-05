@@ -259,6 +259,28 @@ describe("a palette's facts", () => {
     const unheld = decodePalette("kSyQDAzZa8zgZxS")!;
     expect((await paletteFacts("kSyQDAzZa8zgZxS", unheld, "en", env)).likes).toBe(0);
   });
+
+  it("says nobody published a palette neither the gallery nor a public collection holds, whose page an index leaves out", async () => {
+    // any seed has a page: one an editor, an app or an old link made
+    const made = "kER86X3HolofLp3BfS47A";
+    const facts = (seed: string) => paletteFacts(seed, decodePalette(seed)!, "en", env);
+    expect(await facts(made)).toMatchObject({ unpublished: true, heldBy: [], likes: 0 });
+    // a collection kept private publishes nothing, Grabient's own included, though its view is the palette's saved one
+    await holding(env, unique("Kept private"), [made], "private");
+    const kept = await facts(made);
+    expect(kept?.saved).toBeDefined();
+    expect(kept?.unpublished).toBe(true);
+    // a public collection's palette is published
+    await holding(env, unique("Shown to all"), [made], "public");
+    expect(await facts(made)).not.toHaveProperty("unpublished");
+    // and so is the gallery's, whatever its likes
+    const liked = "kEdnw_2j1f8YPJ9Bj5PgA";
+    expect((await facts(liked))?.unpublished).toBe(true);
+    await gallery(env, liked);
+    expect(await facts(liked)).not.toHaveProperty("unpublished");
+    // the browser is told with the rest, by the facts' own schema
+    expect(v.parse(PaletteFacts, kept)).toMatchObject({ unpublished: true });
+  });
 });
 
 /** A title naming a color the palette has none of: the first of these its own colors contradict. */

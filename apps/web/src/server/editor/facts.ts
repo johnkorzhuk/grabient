@@ -38,7 +38,16 @@ interface HeldRow {
   seeds: string | null;
 }
 
-/** A palette's facts, or null when a read failed. */
+/** A palette's facts, or null when a read failed. Among them, whether the reads say nobody published it: the gallery
+    holds no row of it and no public collection holds it. Such a palette is its maker's link to share, one of as many
+    pages as there are palettes, and its page tells an index to leave it out: every seed has a page, whoever made it
+    and however (the editor, an app through the MCP server, an old grabient.com link), where the index's are the
+    palettes the gallery or a public collection holds. Google asks this of pages made to be shared by their link
+    (Search Central, "Prevent user-generated spam", Oct 2026: only index content meant for Search), and of the 357
+    English palette pages in its sample of pages it had crawled and left out on 4 Dec 2026, 338 were palettes the
+    gallery does not hold, while palettes the sitemap lists waited to be crawled. A collection kept private publishes
+    nothing, Grabient's own included, though its view is the palette's saved one; a count that could not be read
+    leaves the word out, and the next read decides. */
 export async function paletteFacts(
   seed: string,
   palette: Palette,
@@ -59,7 +68,7 @@ export async function paletteFacts(
       return null;
     }),
     all<{ n: number }>(db, "SELECT likes_count AS n FROM k_palettes WHERE seed = ?", seed).then(
-      rows => Math.max(0, Number(rows[0]?.n) || 0),
+      rows => ({ held: rows.length > 0, likes: Math.max(0, Number(rows[0]?.n) || 0) }),
       (error: unknown) => void console.error("Palette likes unread", String(error))
     )
   ]);
@@ -92,7 +101,8 @@ export async function paletteFacts(
         colors: colorsOf(row.seeds)
       };
     }),
-    ...(counted === undefined ? {} : { likes: counted }),
+    ...(counted === undefined ? {} : { likes: counted.likes }),
+    ...(counted && !counted.held && !held.length ? { unpublished: true as const } : {}),
     readAt: Date.now()
   };
 }

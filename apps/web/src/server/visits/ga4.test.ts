@@ -87,3 +87,32 @@ test("a palette used is an event of its own, and a page in a partner's frame say
   const framed = ga4Body({ ...hit, what: "framed" }, 0);
   expect((framed.events as { params: Record<string, unknown> }[])[0]!.params.framed).toBe("yes");
 });
+
+test("a landing from Google Search's AI features keeps Google's tag on its address, and makes no campaign of it", () => {
+  const hit = {
+    visitor: "0123456789abcdef",
+    what: "landing" as const,
+    path: "/ocean-gradients",
+    country: "GB",
+    region: "",
+    european: true,
+    device: "mobile",
+    browser: "Chrome 155",
+    system: "Android",
+    language: "en-GB",
+    referrer: "www.google.co.uk",
+    source: "",
+    medium: "",
+    campaign: "",
+    tag: "googsrc=ai-uk"
+  };
+  const events = ga4Body(hit, 0).events as { name: string; params: Record<string, unknown> }[];
+  expect(events.map(event => event.name)).toEqual(["page_view"]);
+  expect(events[0]!.params).toMatchObject({
+    page_location: "https://grabient.com/ocean-gradients?googsrc=ai-uk",
+    page_referrer: "https://www.google.co.uk/"
+  });
+  // a later page of the same visit is the page alone
+  const load = ga4Body({ ...hit, what: "load" }, 0).events as { params: Record<string, unknown> }[];
+  expect(load[0]!.params.page_location).toBe("https://grabient.com/ocean-gradients");
+});

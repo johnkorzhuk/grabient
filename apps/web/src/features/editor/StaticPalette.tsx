@@ -17,7 +17,8 @@ import { BOOT_MARK, BOOT_SCRIPT, bootOnce } from "./boot.ts";
 import type { PaletteFacts } from "./facts.ts";
 import type { PaletteData } from "./page.ts";
 
-/** The page as its metadata reads it. */
+/** The page as its metadata reads it. A palette nobody published is out of the index (server/editor/facts.ts): the
+    server's head says so, and the browser's keeps saying it as the editor rewrites the page's address. */
 export const metaPage = (
   page: SeedPage,
   facts: PaletteFacts | null
@@ -29,7 +30,8 @@ export const metaPage = (
   ...(page.effect ? { effect: page.effect } : {}),
   ...(facts?.saved ? { saved: facts.saved } : {}),
   ...(facts?.written ? { written: facts.written } : {}),
-  heldBy: facts?.heldBy ?? []
+  heldBy: facts?.heldBy ?? [],
+  ...(facts?.unpublished ? { robots: "noindex,follow" } : {})
 });
 
 /** The static page's styles, in its head: only a palette's page draws it, and a stylesheet of its own would hold the

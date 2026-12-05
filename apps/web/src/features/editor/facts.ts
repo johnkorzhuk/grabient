@@ -30,6 +30,9 @@ export const PaletteFacts = v.object({
   ),
   /** how many like it: 0 for a palette the gallery does not hold, none when the count could not be read */
   likes: v.optional(v.number()),
+  /** nobody published it: the gallery holds no row of it and no public collection holds it. Its page tells an index
+      to leave it out (StaticPalette.tsx's metaPage). None where either read failed, which says nothing either way */
+  unpublished: v.optional(v.literal(true)),
   /** when the database was read, which a count kept since is weighed against; none in an answer kept from before the
       count was read with the facts */
   readAt: v.optional(v.number())

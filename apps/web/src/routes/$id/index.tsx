@@ -127,8 +127,12 @@ export const Route = createFileRoute("/$id/")({
     throw notFound();
   },
   headers: ({ loaderData }) => {
-    // the server reads a palette's facts with its page, and has none only where the read failed: no cache keeps that
-    if (loaderData?.palette) return loaderData.palette.facts ? PALETTE_PAGE : NO_STORE;
+    /* the server reads a palette's facts with its page, and has none only where the read failed: no cache keeps that.
+       A palette nobody published tells an index to leave its page out, and stops saying so once somebody likes or
+       collects it: its page is kept five minutes, as a list's is, so a palette new to the gallery is not held out of
+       an index for the day its page would have been kept */
+    const facts = loaderData?.palette?.facts;
+    if (loaderData?.palette) return facts ? (facts.unpublished ? PAGE : PALETTE_PAGE) : NO_STORE;
     return loaderData?.collection && !loaderData.collection.status ? PAGE : NO_STORE;
   },
   head: ({ match, params, loaderData }) => {
