@@ -18,6 +18,7 @@ import {
   bodyOf,
   cookiesOf,
   get,
+  handle,
   makeAccount,
   makeAdmin,
   ORIGIN,
@@ -670,7 +671,7 @@ describe("the profile", () => {
     const env = testEnv();
     const ada = await makeAccount(env);
     const bob = await makeAccount(env);
-    const name = unique("Ada").replaceAll("-", "").slice(0, 20);
+    const name = handle("Ada");
     const saved = await saveUsername(
       post("/api/settings/username", { username: name }, { cookie: ada.cookie }),
       env
@@ -732,7 +733,7 @@ describe("the profile", () => {
         }
       ]
     });
-    const name = `moss${crypto.randomUUID().slice(0, 8)}`;
+    const name = handle("moss");
     await saveUsername(
       post("/api/settings/username", { username: name }, { cookie: ada.cookie }),
       env
