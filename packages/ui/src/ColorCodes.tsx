@@ -26,6 +26,8 @@ export function ColorCodes(props: {
       announce(t("Copied"));
     } else announce(t("Couldn't copy. Select the text and copy it."));
   };
+  /* Copied on the code a press just copied, and nothing on any other */
+  const said = (text: string) => (copied() === text ? t("Copied") : undefined);
   return (
     <Show when={code()}>
       {text => (
@@ -34,7 +36,7 @@ export function ColorCodes(props: {
             type="button"
             class={chip.chip}
             style={{ "--c": props.hex, "--copied": JSON.stringify(t("Copied")) }}
-            data-said={copied() === text() ? t("Copied") : undefined}
+            data-said={said(text())}
             aria-label={t("Copy {hex}", { hex: text() })}
             onClick={() => void copy(text())}
           >
