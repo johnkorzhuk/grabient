@@ -1,7 +1,15 @@
 /* The model reading words the vocabulary cannot: one Workers AI embedding per distinct text, kept in the isolate and at
    the edge for a month, so a text is bought once per data center however often it is searched. It is bought only
    within the payer's allowance and the day's ceiling, never for a HEAD request, a crawler or a text with no word left,
-   and never while an admin has turned search by meaning off. The answer is always read from the snapshot. */
+   and never while an admin has turned search by meaning off. The answer is always read from the snapshot.
+
+   Visitors have two days. A search one of the site's own pages asked for, which is how a reader searches, counts
+   against the readers'; one that came from anywhere else (an address typed or kept, another site's link, an agent, a
+   program) against a day of its own, so no stream of those leaves a reader waiting. On 5 Dec 2026 they shared one
+   day, and programs passing for browsers spent it in sixteen hours: about 250,000 search pages loaded by their
+   addresses, from 65,000 addresses and in 163 data centers, 97 in 100 of the embeddings bought a tag that a
+   collection's page shows in another language. A reader's search of new words was then refused for nearly eight
+   hours. */
 import { msg } from "@grabient/i18n";
 import { normalizeQuery } from "@grabient/search/text.ts";
 import { type Tower, textSide } from "@grabient/search/tower.ts";
@@ -39,7 +47,23 @@ class Limited extends Error {
   }
 }
 
-/* The address by the minute and the day, then the visitors' day. An app's account counts in place of the address its
+/** Whether one of the site's own pages asked: its script's read, or a link followed within the site. The browser says
+    so itself (Sec-Fetch-Site), a word no page's script can write; one that sends none is taken by its Referer. An
+    address typed or kept, another site's link and a program's fetch are none of them: the browser that lands on a
+    search so runs its page, which reads again what an allowance refused (lib/query.ts `freshFor`), and that read is
+    the page's own. */
+function askedBySite(request: Request): boolean {
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site) return site === "same-origin";
+  try {
+    return new URL(request.headers.get("Referer") ?? "").origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+/* The address by the minute and the day, then the visitors' day: the readers' for a search one of the site's pages
+   asked for, else the day of searches that came from nowhere. An app's account counts in place of the address its
    people share, under the apps' own day; a signed-in account under its own allowance and the site's day of account
    searches. */
 function allowances(
@@ -65,14 +89,18 @@ function allowances(
     };
   }
   const address = request ? clientAddress(request) : null;
+  const [identifier, day] =
+    request && askedBySite(request)
+      ? (["search-model-budget", "searchModelBudget"] as const)
+      : (["search-model-nowhere", "searchModelNowhere"] as const);
   return {
     checks: [
       ...(address
         ? [[`search-model:${address}`, ["searchModel", "searchModelDaily"]] as const]
         : []),
-      ["search-model-budget", "searchModelBudget"]
+      [identifier, day]
     ],
-    day: "searchModelBudget"
+    day
   };
 }
 

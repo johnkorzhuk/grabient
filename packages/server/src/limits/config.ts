@@ -62,10 +62,16 @@ export const LIMITS = {
   searchAccountDaily: { requests: 1000, window: 86400 },
   searchBudget: { requests: 20000, window: 86400, site: true, lease: 20 },
   // Search words the vocabulary does not know cost an embedding each, per address (per account for an app) and for
-  // the day; apps have a day of their own, so they never spend the visitors'.
+  // the day; apps have a day of their own, so they never spend the visitors'. Nor do the searches none of the site's
+  // pages asked for spend the readers' (apps/web/src/server/search/model.ts): programs loading the search's addresses
+  // spend theirs, about 16,000 embeddings on 5 Dec 2026, where the site's pages asked for 1,000 to 5,000 searches a
+  // day, the words the vocabulary reads among them. An embedding is under a hundredth of a Workers AI neuron (0.0086
+  // measured), and counting an address's first of the day costs about fifteen times that, so either day spent whole
+  // is about 170 of the 10,000 neurons a day the plan includes and under three cents of the limiter.
   searchModel: { requests: 20, window: 60, local: true },
   searchModelDaily: { requests: 300, window: 86400, lease: 4 },
   searchModelBudget: { requests: 20000, window: 86400, site: true, lease: 20 },
+  searchModelNowhere: { requests: 20000, window: 86400, site: true, lease: 20 },
   searchModelApps: { requests: 10000, window: 86400, site: true, lease: 20 },
   // A picture no cache held, per address and for the site's day; a large one costs several times as much.
   imageRender: { requests: 60, window: 60, local: true },

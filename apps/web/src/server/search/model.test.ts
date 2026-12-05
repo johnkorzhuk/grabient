@@ -1,13 +1,47 @@
+import { checkLimits } from "@grabient/server/limits/check.ts";
+import { LIMITS } from "@grabient/server/limits/config.ts";
+import { RateLimiter } from "@grabient/server/limits/rate-limiter.ts";
 import { describe, expect, test } from "vitest";
 import { modelQuery } from "./model.ts";
 import { searchPalettes } from "./search.ts";
 import { fakeAi, galleryDb, refusing, searchEnv } from "./testing.ts";
 
+/* a search's address fetched with nothing said of where from, as a program fetches it */
 const visitor = (ip = "203.0.113.5", init: RequestInit = {}) =>
   new Request("https://grabient.test/palettes?q=x", {
     ...init,
     headers: { "CF-Connecting-IP": ip, ...init.headers }
   });
+
+/* the search one of the site's own pages asks for, as a reader's browser says it */
+const reader = (ip = "203.0.113.5", headers: Record<string, string> = {}) =>
+  visitor(ip, { headers: { "Sec-Fetch-Site": "same-origin", ...headers } });
+
+/* RateLimiter objects over memory, as the platform runs them: the limits' own numbers, where `refusing` allows one */
+function limiter(): DurableObjectNamespace {
+  const live = new Map<string, RateLimiter>();
+  const state = () => {
+    const data = new Map<string, unknown>();
+    const storage = {
+      get: async (keys: string[]) =>
+        new Map(keys.flatMap(key => (data.has(key) ? [[key, data.get(key)]] : []))),
+      put: async (entries: Record<string, unknown>) => {
+        for (const [key, value] of Object.entries(entries)) data.set(key, value);
+      }
+    };
+    return { storage } as unknown as DurableObjectState;
+  };
+  return {
+    idFromName: (name: string) => name,
+    get: (id: string) => ({
+      fetch: async (url: URL) => {
+        const object = live.get(id) ?? new RateLimiter(state());
+        live.set(id, object);
+        return object.fetch(new Request(url));
+      }
+    })
+  } as unknown as DurableObjectNamespace;
+}
 
 /* a database whose flags say these features are off */
 function flagsOff(...names: string[]): D1Database {
@@ -28,13 +62,101 @@ function flagsOff(...names: string[]): D1Database {
 }
 
 describe("a model read is bought only within its allowances", () => {
-  test("the address by the minute and the day, then the visitors' day, in that order", async () => {
+  test("the address by the minute and the day, then the readers' day, in that order", async () => {
     const asked: string[] = [];
     const calls: { model: string; texts: string[] }[] = [];
     const env = searchEnv({ AI: fakeAi(calls), RATE_LIMITER: refusing([], asked) });
-    expect(await modelQuery(env, "zxqvyk wqrkk", { request: visitor() })).toHaveProperty("vector");
+    expect(await modelQuery(env, "zxqvyk wqrkk", { request: reader() })).toHaveProperty("vector");
     expect(asked).toEqual(["searchModelDaily", "searchModelBudget"]);
     expect(calls).toHaveLength(1);
+  });
+
+  test("a search none of the site's pages asked for counts against a day of its own", async () => {
+    const elsewhere: Record<string, Record<string, string>> = {
+      "nothing said": {},
+      "an address typed or kept": { "Sec-Fetch-Site": "none" },
+      "another site's link": { "Sec-Fetch-Site": "cross-site", Referer: "https://www.google.com/" },
+      "another host of the site's": {
+        "Sec-Fetch-Site": "same-site",
+        Referer: "https://staging.grabient.test/palettes"
+      },
+      // a browser's own word stands over a Referer anyone can write
+      "the site's Referer on an address typed": {
+        "Sec-Fetch-Site": "none",
+        Referer: "https://grabient.test"
+      }
+    };
+    for (const [how, headers] of Object.entries(elsewhere)) {
+      const asked: string[] = [];
+      const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
+      expect(
+        await modelQuery(env, "zxqvyk wqrkk", { request: visitor("203.0.113.5", { headers }) }),
+        how
+      ).toHaveProperty("vector");
+      expect(asked, how).toEqual(["searchModelDaily", "searchModelNowhere"]);
+    }
+    // no request at all: the site's own work, which no reader waits on
+    const asked: string[] = [];
+    const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
+    expect(await modelQuery(env, "zxqvyk wqrkk")).toHaveProperty("vector");
+    expect(asked).toEqual(["searchModelNowhere"]);
+  });
+
+  test("a browser that says nothing of where it asks from is taken by its Referer", async () => {
+    const day = async (referer: string) => {
+      const asked: string[] = [];
+      const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
+      await modelQuery(env, "zxqvyk wqrkk", {
+        request: visitor("203.0.113.5", { headers: { Referer: referer } })
+      });
+      return asked.at(-1);
+    };
+    expect(await day("https://grabient.test/ja/palettes")).toBe("searchModelBudget");
+    expect(await day("https://www.google.com/")).toBe("searchModelNowhere");
+    expect(await day("https://grabient.test.example/palettes")).toBe("searchModelNowhere");
+    expect(await day("grabient.test")).toBe("searchModelNowhere");
+  });
+
+  test("a page refused from nowhere is answered when its reader's browser asks again", async () => {
+    const calls: { model: string; texts: string[] }[] = [];
+    const env = searchEnv({ AI: fakeAi(calls), RATE_LIMITER: limiter() });
+    // programs spend the whole day of searches from nowhere
+    const spent = await checkLimits(env, [
+      ["search-model-nowhere", "searchModelNowhere", LIMITS.searchModelNowhere.requests]
+    ]);
+    expect(spent?.success).toBe(true);
+    // a reader opens a kept search: the page the server draws is refused its words, and buys nothing
+    expect(await modelQuery(env, "zxqvyk", { request: visitor() })).toMatchObject({
+      limited: true,
+      message: "Search is busy. Try again later."
+    });
+    expect(calls).toHaveLength(0);
+    // the page reads the same words again from the same address, and is answered from the readers' day
+    expect(await modelQuery(env, "zxqvyk", { request: reader() })).toHaveProperty("vector");
+    expect(calls).toHaveLength(1);
+    // what a reader bought is read by whoever comes after, from anywhere, with nothing counted
+    expect(await modelQuery(env, "zxqvyk", { request: visitor("203.0.113.6") })).toHaveProperty(
+      "vector"
+    );
+    expect(calls).toHaveLength(1);
+    // and the readers' day holds that one read alone: the rest of it is there to take, and no more
+    const rest = LIMITS.searchModelBudget.requests - 1;
+    const budget = (n: number) =>
+      checkLimits(env, [["search-model-budget", "searchModelBudget", n]]);
+    expect((await budget(rest))?.success).toBe(true);
+    expect((await budget(1))?.success).toBe(false);
+  });
+
+  test("the readers' day spent refuses a reader, and no search from nowhere", async () => {
+    const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelBudget"]) });
+    expect(await modelQuery(env, "zxqvyk", { request: reader() })).toMatchObject({
+      limited: true,
+      message: "Search is busy. Try again later."
+    });
+    // from another address: this limiter allows each one read
+    expect(await modelQuery(env, "wqrkk", { request: visitor("203.0.113.6") })).toHaveProperty(
+      "vector"
+    );
   });
 
   test("a vector kept is read again with nothing counted", async () => {
@@ -59,7 +181,10 @@ describe("a model read is bought only within its allowances", () => {
 
   test("a signed-in account pays from its own allowance and the site's day of account searches", async () => {
     const asked: string[] = [];
-    const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelBudget"], asked) });
+    const env = searchEnv({
+      AI: fakeAi(),
+      RATE_LIMITER: refusing(["searchModelBudget", "searchModelNowhere"], asked)
+    });
     const result = await searchPalettes(env, "zxqvyk wqrkk", {
       request: visitor(),
       payer: { account: "user-2" }
