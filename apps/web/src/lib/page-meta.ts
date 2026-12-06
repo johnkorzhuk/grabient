@@ -341,9 +341,9 @@ export const aboutCard = (now = Date.now()) =>
 const FIXED = {
   about: {
     path: "/about",
-    title: msg("About Grabient"),
+    title: msg("How Grabient makes smooth OKLCH gradients and color palettes"),
     description: msg(
-      "How Grabient makes gradients from 2 to 8 keyframes in OKLCH: the formula, steps, hue past 360°, colors a screen can't show and the seed in each URL."
+      "How Grabient's OKLCH gradient generator works: 2 to 8 color stops, smooth curves of lightness, chroma, and hue, hue shift past 360°, and colors out of gamut."
     ),
     named: true,
     /* the day's card: a palette Random drew beside its Color space scene (scripts/build-icons.ts) */

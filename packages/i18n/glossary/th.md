@@ -143,3 +143,19 @@ A generated palette name ("Pale yellow to pink") uses the bare color words, whic
 | brown, tan, beige | น้ำตาล, น้ำตาลอ่อน, เบจ |
 | black, white, off-white, gray, dark gray | ดำ, ขาว, ขาวนวล, เทา, เทาเข้ม |
 | {start} to {end} | {start}ถึง{end} |
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | ค่าน้ำหนัก, with value in brackets once; the painters' three are ค่าน้ำหนัก ความจัดของสี และสีแท้ |
+| saturation (a color picker's S) | ความอิ่มตัว |
+| Curves adjustment | เครื่องมือ Curves, as Photoshop's English menus say it |
+| corner (in a graph's line) | มุมหัก |
+| color ramp / color scale | color ramp / สเกลสี |
+| hue shift, hue shifting | การเลื่อนเฉดสี; hue shifting beside it once |
+| out of gamut | นอกขอบเขตสี |
+| tints and shades / grayscale / rainbow | สีอ่อนและสีเข้ม / เกรย์สเกล / สายรุ้ง |
+| pixel art / design system | พิกเซลอาร์ต / design system |

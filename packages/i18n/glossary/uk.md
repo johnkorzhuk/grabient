@@ -116,3 +116,19 @@ agree. Put a noun in front of it instead: "Added to {title}." is Додано д
   few 2 палітри, many 5 палітр, other 1,5 палітри. After до, не більше and similar words every form is genitive.
 - Numbers in prose use the decimal comma (0,86), as Intl writes them on the same pages; units: 5 МБ, px.
 - і / й and у / в follow the euphony rule where it reads naturally (кроки й кут, кут і стиль).
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | світлість, in the art schools' triad «світлість, насиченість і колірний тон» |
+| saturation (a color picker's S) | насиченість |
+| Curves adjustment | корекція «Криві» |
+| corner (in a graph's line) | злам; a line with corners is «ламана лінія» |
+| color ramp / color scale | колірна рампа / колірна шкала |
+| hue shift, hue shifting | зсув тону; hue shifting beside it once |
+| out of gamut | поза охопленням |
+| tints and shades / grayscale / rainbow | світлі й темні відтінки / відтінки сірого / веселка |
+| pixel art / design system | піксель-арт / дизайн-система |

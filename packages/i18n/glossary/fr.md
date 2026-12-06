@@ -105,3 +105,20 @@ MCP, URL, hex codes.
   sentence says *en anglais*.
 - Labels stay short: the layout was drawn for the English lengths. *Vider*, *Tout voir (24)*, *Retour en haut*,
   *Défiler vers le bas*; "Press again to delete" is *Confirmer la suppression*, the usual French second step.
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| color stop (Figma's, Photoshop's, CSS's) | arrêt de couleur |
+| value (the painters' word for lightness) | valeur |
+| saturation (a color picker's S) | saturation |
+| Curves adjustment | réglage Courbes |
+| corner (in a graph's line) | angle |
+| color ramp / color scale | rampe de couleurs / échelle de couleurs |
+| hue shift, hue shifting | décalage de teinte; hue shifting beside it once |
+| out of gamut | hors gamut; Photoshop's own warning is « Couleurs non imprimables » |
+| tints and shades / grayscale / rainbow | nuances claires et foncées (not *teintes*, which is hue) / niveaux de gris / arc-en-ciel |
+| pixel art / design system | pixel art / design system |

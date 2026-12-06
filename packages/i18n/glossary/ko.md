@@ -111,3 +111,19 @@ Light is 연- and dark is 진-: 연노랑, 진파랑, 연회색, 진회색. The 
 - Formats, standards and names stay as they are: OKLCH, OKLab, sRGB, CSS, SVG, PNG, JSON, hex, Figma, Google.
 - A parenthesis sits against the word before it: 이유(선택), {name}(에이전트), RGB(위).
 - No em dashes except the home page title, which carries the brand's own "Grabient —".
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | 명도, said within 색의 3속성(명도, 채도, 색조): Korean has one word for value and lightness |
+| saturation (a color picker's S) | 색상 피커의 채도(S) |
+| Curves adjustment | 곡선 조정 |
+| corner (in a graph's line) | 꺾인 곳 |
+| color ramp / color scale | 컬러 램프 / 컬러 스케일 |
+| hue shift, hue shifting | 색조 이동(hue shifting) |
+| out of gamut | 색역 밖 |
+| tints and shades / grayscale / rainbow | 틴트와 셰이드 / 그레이스케일 / 무지개 |
+| pixel art / design system | 픽셀 아트 / 디자인 시스템 |

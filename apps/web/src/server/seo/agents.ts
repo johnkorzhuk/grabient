@@ -100,7 +100,7 @@ Every palette route takes \`style\`, \`steps\` and \`angle\`.
 ## Optional
 
 - [Full reference](${base}/llms-full.txt): the palette model, what the routes take and return, the tools, limits and redirects
-- [About Grabient](${base}/about): how the palettes are made
+- [About Grabient](${base}/about): how Grabient makes smooth OKLCH gradients: keyframes as color stops, a curve each for lightness, chroma and hue, steps, hue shift past 360°, colors out of gamut and the seed
 - [Sitemap](${base}/sitemap.xml): pages, searches, collections and palettes
 `;
 }

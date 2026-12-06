@@ -145,3 +145,19 @@ around it: يتراوح عدد أحرفه بين 1 و{max}، ما لا يزيد 
 | Privacy (the Settings section) | الخصوصية | One word, as in the footer's link. In running text a switch that is on is مفعّلة and off is معطّلة; turn on / off is فعّل / أوقف. A sentence that names a section, switch or button sets the label in «» (اختر «حذف الحساب»). |
 | cookie | ملف تعريف الارتباط، pl. ملفات تعريف الارتباط | |
 | sign-in link / sign-in code | رابط تسجيل الدخول / رمز تسجيل الدخول | Send link / Send code: أرسل الرابط / أرسل الرمز. A code the reader types is الرمز; program code is الكود (انسخ الكود، كود Shader). |
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | القيمة |
+| saturation (a color picker's S) | التشبع |
+| Curves adjustment | ضبط المنحنيات (Curves) |
+| corner (in a graph's line) | زاوية |
+| color ramp / color scale | سلّم لوني (color ramp) / مقياس ألوان |
+| hue shift, hue shifting | إزاحة الصبغة; hue shifting beside it once |
+| out of gamut | خارج النطاق |
+| tints and shades / grayscale / rainbow | درجات فاتحة وداكنة / درجات الرمادي / قوس قزح |
+| pixel art / design system | فن البكسل / نظام تصميم |

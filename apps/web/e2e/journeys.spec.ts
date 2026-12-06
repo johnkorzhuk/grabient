@@ -945,7 +945,7 @@ for (const width of WIDTHS)
 
       await fromMenu(page, "About", width);
       await expect(page).toHaveURL(/\/about$/);
-      await expect(page.locator("main h1")).toHaveText("About Grabient");
+      await expect(page.locator("main h1")).toHaveText("How Grabient makes smooth gradients");
       await press(
         page
           .getByRole("navigation", { name: "About and account" })

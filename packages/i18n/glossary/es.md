@@ -110,3 +110,20 @@ built around it: "{name} en {style}" ("De amarillo claro a rosa en degradado lin
   (2048, 5000). Units take a space: 5 MB, 100 %.
 - Page titles and descriptions use what Spanish searchers type: "generador de degradados", "degradado CSS",
   "paleta de colores". The home title is "Grabient: generador de degradados CSS y paletas de colores".
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| color stop (Figma's, Photoshop's, CSS's) | parada de color |
+| value (the painters' word for lightness) | valor |
+| saturation (a color picker's S) | saturación |
+| Curves adjustment | ajuste de Curvas |
+| corner (in a graph's line) | ángulo |
+| color ramp / color scale | rampa de color / escala de color |
+| hue shift, hue shifting | desplazamiento de tono; hue shifting beside it once |
+| out of gamut | fuera de gama |
+| tints and shades / grayscale / rainbow | tintes y sombras / escala de grises / arcoíris |
+| pixel art / design system | pixel art / sistema de diseño |

@@ -109,3 +109,19 @@ Resend).
 - Don't end a Persian sentence with a Latin word followed by brackets: write `oklch`, not `oklch()`.
 - The code isolates every value set into a sentence (a hex code, a size, a name), so a value displays in its own direction and translators need not reorder it.
 - No bidi control characters: the page and the design system isolate what reads left to right.
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | ارزش, with والور beside it once |
+| saturation (a color picker's S) | اشباع |
+| Curves adjustment | ابزار Curves, as Photoshop's English menus say it |
+| corner (in a graph's line) | گوشه |
+| color ramp / color scale | رمپ رنگ (color ramp) / مقیاس رنگ |
+| hue shift, hue shifting | جابه‌جایی فام; hue shifting beside it once |
+| out of gamut | بیرون از گاموت |
+| tints and shades / grayscale / rainbow | روشن‌ها و تیره‌ها / طیف خاکستری / رنگین‌کمان |
+| pixel art / design system | پیکسل آرت / دیزاین سیستم |

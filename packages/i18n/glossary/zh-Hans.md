@@ -109,3 +109,19 @@ MCP, URL, hex codes, key names.
   signed-out reader who types the Chinese gets nothing.
 - `{name}` in a palette's title is a translated color phrase (浅黄色到粉色), so `{name}{style}` is written with no space:
   浅黄色到粉色线性渐变.
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | 明度, said within 色彩三要素（明度、纯度和色相）: 纯度 is the art schools' word for chroma, glossed once beside 彩度 |
+| saturation (a color picker's S) | 饱和度 |
+| Curves adjustment | “曲线”调整 |
+| corner (in a graph's line) | 拐角; a line with corners is 折线 |
+| color ramp / color scale | 色阶, with color ramp and color scale in brackets; not 色带 |
+| hue shift, hue shifting | 色相偏移（hue shifting） |
+| out of gamut | 超出色域 |
+| tints and shades / grayscale / rainbow | 同色深浅 / 灰度 / 彩虹 |
+| pixel art / design system | 像素画 / 设计系统 |
