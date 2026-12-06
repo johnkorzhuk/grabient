@@ -378,8 +378,11 @@ const BUDGETS = {
   // since one image of the picture's size, grain-tiles.ts grainSvg, and an effect's SVG, card and addresses named by
   // its soft and grain); papercut adds nothing
   // here, its drawing loading with the first file or card of it. The search for agents' route and the head's agent
-  // tags (30 Nov 2026) took it from 177.0 to 177.1
-  firstRequest: 177.5
+  // tags (30 Nov 2026) took it from 177.0 to 177.1. An answer that is never fresh read again as its page starts,
+  // whatever the clocks say (6 Dec 2026: lib/query.ts, which the server's render carries with the browser's), took it
+  // from 177.38 to 177.44 here, and Workers Builds' own build may stand up to 0.07 over a build here (86 of its 301
+  // chunks differ), which this was raised 0.1 for
+  firstRequest: 177.6
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

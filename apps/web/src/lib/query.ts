@@ -17,6 +17,11 @@ export const createQueryClient = () =>
         refetchOnReconnect: false,
         // what the server read is fresh when the page starts; each query says how long it stays so
         staleTime: 60_000,
+        /* an answer that is never fresh is read again as its page starts, whatever the clocks say. Its stale time of
+           zero counts from the server's clock: a browser whose own ran behind it took the answer for fresh and never
+           asked again, so a search the server was refused stayed refused on the page (6 Dec 2026, a clock two
+           seconds slow). */
+        refetchOnMount: query => (neverFresh(query.state.data) ? "always" : true),
         // a page left behind is kept half an hour, so Back shows it as it was
         gcTime: 30 * 60_000
       }
@@ -64,15 +69,21 @@ export type Failed = { failed: string; status?: number };
 export const failed = (data: unknown): data is Failed =>
   typeof data === "object" && data !== null && "failed" in data;
 
-/** Fresh for `ttl` from the database read that made the answer. A failure is never fresh, nor an answer an allowance
-    cut short or whose words were read in part, nor a list's summary shown while the whole is read. */
+/** What an answer says of its own keeping. */
+type Kept = { fetchedAt?: number; limited?: boolean; unkept?: boolean; provisional?: boolean };
+
+/** An answer that is never fresh: a failure, one an allowance cut short or whose words were read in part, or a list's
+    summary shown while the whole is read. */
+export const neverFresh = (data: unknown): boolean =>
+  failed(data) ||
+  !!((data as Kept)?.limited || (data as Kept)?.unkept || (data as Kept)?.provisional);
+
+/** Fresh for `ttl` from the database read that made the answer, and an answer that is never fresh for none. */
 export const freshFor =
   (ttl: number) =>
   (query: { state: { data?: unknown; dataUpdatedAt: number } }): number => {
-    const data = query.state.data as
-      | { fetchedAt?: number; limited?: boolean; unkept?: boolean; provisional?: boolean }
-      | undefined;
-    if (!data || failed(data) || data.limited || data.unkept || data.provisional) return 0;
+    const data = query.state.data as Kept | undefined;
+    if (!data || neverFresh(data)) return 0;
     const at = query.state.dataUpdatedAt;
     return Math.max(0, ttl - (at - Math.min(data.fetchedAt ?? at, at)));
   };
