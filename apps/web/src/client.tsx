@@ -7,10 +7,13 @@ import { installErrorReports, reportCaught } from "./app/error-report.ts";
 import { forgetOldAnalytics } from "./app/forget-analytics.ts";
 import { framed } from "./app/framed.ts";
 import { guardNavigation } from "./app/navigation.ts";
+import { installSlowPress, pressesLive, pressesThrough } from "./app/slow-press.ts";
 import { loadAccount } from "./features/account/session.ts";
 
 /* before anything can fail: an error while the page loads its language or hydrates is reported too */
 installErrorReports();
+/* before the app starts: a press that waits on the start is the one a visit's count most needs */
+installSlowPress();
 /* before the router takes the history's methods, and before anything can stop the page */
 guardNavigation();
 
@@ -35,8 +38,12 @@ async function start() {
 
   watchBuild();
   const router = await hydrateStart();
+  /* a move to another page within the app, for the presses told as following one */
+  pressesThrough(router);
   /* a page's boundary showing its fallback is the one failure the window never hears of: it is reported from here */
   hydrate(() => <StartClient router={router} />, document, { onError: reportCaught });
+  /* once the task that made the frame live has ended: a press begun before then waited on the start */
+  setTimeout(pressesLive);
   /* the account loads after the page has drawn its public form: no page waits on it */
   void loadAccount();
   forgetOldAnalytics();

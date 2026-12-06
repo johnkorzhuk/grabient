@@ -2,7 +2,7 @@ import { isPagePath, type Locale, splitLocale } from "@grabient/i18n";
 import type { Env } from "@grabient/server/env.ts";
 import { clientAddress } from "@grabient/server/limits/address.ts";
 import { countUsageUnder } from "@grabient/server/usage/count.ts";
-import { isSeed } from "../../features/editor/address.ts";
+import { pageKind } from "../../lib/page-kind.ts";
 import { isCrawler } from "../crawlers.ts";
 import { type Ga4Hit, sendToGa4 } from "./ga4.ts";
 import { dayOf, hex, keyName, leadName } from "./keys.ts";
@@ -64,48 +64,11 @@ const RELOAD = /max-age=0|no-cache/i;
 const SIGN_IN = new Set(["accounts.google.com"]);
 
 /** A program that names itself, a crawler, or a bot Cloudflare verified. */
-function automated(request: Request): boolean {
+export function automated(request: Request): boolean {
   const agent = request.headers.get("User-Agent") ?? "";
   if (!agent || PROGRAM.test(agent) || isCrawler(request)) return true;
   const cf = (request as { cf?: { botManagement?: { verifiedBot?: unknown } } }).cf;
   return cf?.botManagement?.verifiedBot === true;
-}
-
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** The pages named by their first segment. */
-const NAMED = new Set([
-  "about",
-  "bindings",
-  "connect",
-  "contact",
-  "login",
-  "mcp-server",
-  "newsletter",
-  "privacy",
-  "settings",
-  "terms",
-  "unsubscribe"
-]);
-
-/** A page by its kind: a list, a search, a palette, a collection, the editor, or a page by its own name. `path` is
-    without its language. */
-export function pageKind(path: string, query: URLSearchParams): string {
-  const [first = "", second = "", ...more] = path.slice(1).split("/");
-  const list = !first || first === "palettes" || first === "collections";
-  if (list && query.has("q")) return "search";
-  if (!first) return "home";
-  if (first === "palettes" || first === "collections") {
-    if (second === "saved") return "saved";
-    if (first === "palettes") return second === "rising" ? "rising" : "palettes";
-    return "collections";
-  }
-  if (NAMED.has(first)) return first;
-  if (first.startsWith("@")) return "collection";
-  if (more.length) return "other";
-  if (second === "edit") return "editor";
-  if (second && second !== "rising") return "other";
-  // a collection may be named like a seed (/kingfisher-blue): a seed is one that decodes
-  return isSeed(first) ? "palette" : SLUG.test(first) ? "collection" : "other";
 }
 
 /** The device by the browser's own hint, else its user agent. An iPad that asks for the desktop site is a desktop. */

@@ -20,14 +20,19 @@ const KIB = 1024;
 const PAGES: Record<string, { route: string; also?: string[]; budget: number }> = {
   "/": { route: "src/routes/index.tsx", budget: 285 },
   "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 290 },
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 285 },
-  "a collection": { route: "src/routes/$id/index.tsx", budget: 280 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
+     start is told, 2.48 KB of the start every page shares, took it from 282.47 KB to 284.95 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 286 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
+     start is told, 2.49 KB of the start every page shares, took it from 278.76 KB to 281.25 */
+  "a collection": { route: "src/routes/$id/index.tsx", budget: 282 },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
-     beside the page or once the first screen stands on a phone */
+     beside the page or once the first screen stands on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026),
+     2.48 KB of the start every page shares, took it from 349.53 KB to 352.01 */
   "a palette": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
-    budget: 350
+    budget: 352.5
   },
   "/newsletter": { route: "src/routes/newsletter.tsx", budget: 225 },
   "/about": { route: "src/routes/about.tsx", budget: 250 }

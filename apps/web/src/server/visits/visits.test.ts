@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { pageKind } from "../../lib/page-kind.ts";
 import { countPage } from "./count.ts";
 import { leadName, makeVisitKeys, makeVisitLead } from "./keys.ts";
 import {
@@ -8,7 +9,6 @@ import {
   countVisit,
   deviceOf,
   goesOnceRan,
-  pageKind,
   pageVisit,
   showsPerson,
   signalsOf,

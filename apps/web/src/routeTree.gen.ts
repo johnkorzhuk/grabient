@@ -50,6 +50,7 @@ import { Route as ApiSavedRouteImport } from './routes/api/saved'
 import { Route as ApiSearchSuggestionsRouteImport } from './routes/api/search-suggestions'
 import { Route as ApiSearchDotjsonRouteImport } from './routes/api/search[.]json'
 import { Route as ApiSearchedRouteImport } from './routes/api/searched'
+import { Route as ApiSlowPressRouteImport } from './routes/api/slow-press'
 import { Route as ApiUsedRouteImport } from './routes/api/used'
 import { Route as CollectionsSavedRouteImport } from './routes/collections/saved'
 import { Route as FaviconChar123weekChar125DotsvgRouteImport } from './routes/favicon/{$week}[.]svg'
@@ -330,6 +331,11 @@ const ApiSearchDotjsonRoute = ApiSearchDotjsonRouteImport.update({
 const ApiSearchedRoute = ApiSearchedRouteImport.update({
   id: '/api/searched',
   path: '/api/searched',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSlowPressRoute = ApiSlowPressRouteImport.update({
+  id: '/api/slow-press',
+  path: '/api/slow-press',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUsedRoute = ApiUsedRouteImport.update({
@@ -786,6 +792,7 @@ export interface FileRoutesByFullPath {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
   '/favicon/{$week}.svg': typeof FaviconChar123weekChar125DotsvgRoute
@@ -904,6 +911,7 @@ export interface FileRoutesByTo {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
   '/favicon/{$week}.svg': typeof FaviconChar123weekChar125DotsvgRoute
@@ -1023,6 +1031,7 @@ export interface FileRoutesById {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
   '/favicon/{$week}.svg': typeof FaviconChar123weekChar125DotsvgRoute
@@ -1143,6 +1152,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/used'
     | '/collections/saved'
     | '/favicon/{$week}.svg'
@@ -1261,6 +1271,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/used'
     | '/collections/saved'
     | '/favicon/{$week}.svg'
@@ -1379,6 +1390,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/used'
     | '/collections/saved'
     | '/favicon/{$week}.svg'
@@ -1498,6 +1510,7 @@ export interface RootRouteChildren {
   ApiSearchSuggestionsRoute: typeof ApiSearchSuggestionsRoute
   ApiSearchDotjsonRoute: typeof ApiSearchDotjsonRoute
   ApiSearchedRoute: typeof ApiSearchedRoute
+  ApiSlowPressRoute: typeof ApiSlowPressRoute
   ApiUsedRoute: typeof ApiUsedRoute
   CollectionsSavedRoute: typeof CollectionsSavedRoute
   FaviconChar123weekChar125DotsvgRoute: typeof FaviconChar123weekChar125DotsvgRoute
@@ -1863,6 +1876,13 @@ declare module '@tanstack/solid-router' {
       path: '/api/searched'
       fullPath: '/api/searched'
       preLoaderRoute: typeof ApiSearchedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/slow-press': {
+      id: '/api/slow-press'
+      path: '/api/slow-press'
+      fullPath: '/api/slow-press'
+      preLoaderRoute: typeof ApiSlowPressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/used': {
@@ -2434,6 +2454,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSearchSuggestionsRoute: ApiSearchSuggestionsRoute,
   ApiSearchDotjsonRoute: ApiSearchDotjsonRoute,
   ApiSearchedRoute: ApiSearchedRoute,
+  ApiSlowPressRoute: ApiSlowPressRoute,
   ApiUsedRoute: ApiUsedRoute,
   CollectionsSavedRoute: CollectionsSavedRoute,
   FaviconChar123weekChar125DotsvgRoute: FaviconChar123weekChar125DotsvgRoute,
