@@ -57,7 +57,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      line, the pixel eye drawn live over the drawing and the pointer it follows, 1.9 KB gzipped alone, took it from
      294.4 to 296.5; the drawing itself is two pictures the page asks for as it draws them (39 KB, 12.5 gzipped, kept a
      year as every asset is) */
-  "/": { route: "src/routes/index.tsx", budget: 297 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+     waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+     it from 296.67 to 298.89 */
+  "/": { route: "src/routes/index.tsx", budget: 299 },
   /* the same took it from 288.9 to 290.7; soft and grain over the effects (their pictures blurred over the gradient,
      the menu's fields beside an effect's, the summary naming them) and the editor's glass after a move (e3636f12) to
      291.2 on 3 Nov 2026 */
@@ -72,7 +75,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the aurora, as "/", and a list's address and history keeping its path (features/list/appearance.ts), took it
      from 295.7 to 296.9 on 11 Nov 2026 */
   /* the ad, as "/", took it from 297.8 to 300.0 on 27 Nov 2026 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 300.5 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+     waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+     it from 300.14 to 302.36 */
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 302.5 },
   /* the list window's answer to a first move and its reach (ui/window.ts), 0.3 KB on every list's start, took this one
      to 285.3 on 2 Nov 2026, with the glass and the blob already in it */
   /* the silk and the rosette as effects (their names and settings, as every page) took it from 285.4 to 286.0 on
@@ -101,7 +107,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      colleciton"), as "/", took it from 295.4 to 297.1 */
   /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
      KB of the start every page shares, took it from 297.38 to 297.52 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 298 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+     waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+     it from 297.51 to 299.74 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 300 },
   /* a collection's own code loads apart from its address's route, which a palette's page shares, and its document
      names it, so the browser has it before it hydrates: it is counted here (31 Oct 2026). Its cards playing the look
      each palette was saved in, an effect and its settings (features/list/appearance.ts's lookEffect and cardPlays,
@@ -125,7 +134,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        pilot on staging for John to look at, took it from 290.9 to 291.4 on 22 Nov 2026: if it stays, its code goes
        to a chunk of its own, loaded by the pages of one color alone */
     /* the ad in its cards' first cell, as "/", took it from 291.5 to 293.5 on 27 Nov 2026 */
-    budget: 294
+    /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+       waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+       it from 293.75 to 295.97 */
+    budget: 296.5
   },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone. The effects (the fluted glass and the blob as styles:
@@ -161,7 +173,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        page shares, took it from 334.95 to 335.003 on 5 Dec 2026 */
     /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
        KB of the start every page shares, took it from 335.00 to 335.13 */
-    budget: 335.5
+    /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+       waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+       it from 335.12 to 337.35 */
+    budget: 337.5
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -195,7 +210,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        it left on 10 Nov 2026, they took it from 291.2 to 296.8; it stood at 299.4 with two more field effects'
        definitions the same day, and with the sandstone's alone it stands at 295.3, from 296.9 (10 Nov 2026) */
     also: ["src/features/examples/hero.ts", "../../packages/engine/src/kit/colors.ts"],
-    budget: 302
+    /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+       waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+       it from 300.71 to 302.92 */
+    budget: 303
   },
   /* the silk and the rosette as effects took it from 224.7 to 225.1 on 2 Nov 2026, as every page; soft and grain (the
      view's parts in every address, the header's swatch) from 225.2 to 226.6 */
@@ -210,7 +228,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      word that lets a result show an indexed page's picture large, and a search that found nothing answered 404 */
   /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
      KB of the start every page shares, took it from 233.55 to 233.67 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 234 },
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+     waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+     it from 233.70 to 235.91 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 236 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the
@@ -228,7 +249,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the page's own words, said again in design tools' and art schools' terms with a sixth recipe (5 Dec 2026, John:
      "this copy is terrible. Edit it."), took it from 258.10 to 258.9: the English is the messages' key, so the route
      ships every sentence of it */
-  "/about": { route: "src/routes/about.tsx", budget: 259 }
+  /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
+     waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
+     it from 258.93 to 261.15 */
+  "/about": { route: "src/routes/about.tsx", budget: 261.5 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -325,8 +349,10 @@ const BUDGETS = {
   // 2026: their four forms and 17 more colors' names, in every language's catalog) took it to 1513.4. The About
   // page's own words (5 Dec 2026, John: "this copy is terrible. Edit it."), which the Worker renders: said again in
   // design tools' and art schools' terms, with a sixth recipe and what llms.txt says of the page, they took it from
-  // 1513.0 to 1513.1 to 1513.9 to 1514.6, by the build. The budget stands the builds' spread over it
-  worker: 1516,
+  // 1513.0 to 1513.1 to 1513.9 to 1514.6, by the build. The budget stands the builds' spread over it. The slow-press
+  // report (6 Dec 2026: its route, its reader, its count and the privacy notice's speed reports) took it from 1514.21
+  // to 1516.59
+  worker: 1517,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -368,8 +394,9 @@ const BUDGETS = {
   // collection of one color (3 Dec 2026: the pages' metadata choosing them, their English and the colors' names) took
   // it to 246.6. The readers' own day of searches by the model (6 Dec 2026: its limit, and the search's choice
   // between the two days by who asked) took it from 246.62 to 246.72, and it stands at 246.73 with the About page's
-  // words of the same day
-  workerStart: 246.8,
+  // words of the same day. The slow-press report (6 Dec 2026: its route, its limits and its count, its reader loading
+  // with the first report) took it from 246.73 to 246.82
+  workerStart: 247,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders

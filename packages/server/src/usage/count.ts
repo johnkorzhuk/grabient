@@ -21,6 +21,12 @@ import type { Env } from "../env.ts";
      render        what (page, data), lane (anyone, verified, signed-in, http3, preview), answer (drawn, watch,
                    stand-in, unmetered), the kind of page or of data: work no cache held, as the site's ceilings met it
                    (apps/web/src/server/ceiling.ts), one answer in twenty, weighted 20 in its double
+     press         the slowest press of a page's visit (apps/web/src/server/slow-press): page, phase (start, moved,
+                   settled), kind (pointer, keyboard), what was pressed, how long it took as a band, device, browser,
+                   system, country, memory, cores, the script of the longest frame it waited on, and how many presses
+                   the visit held and how far into it the slowest came, as bands. Its measures follow the count
+                   (double2 on): the press's milliseconds, its wait, its work and its drawing, the frame's, the
+                   presses, the pages moved to within the app, and the seconds into the visit
    Each point rides on a request that is already limited, so the counts need no limit of their own. */
 
 export type UsageEvent =
@@ -34,6 +40,7 @@ export type UsageEvent =
   | "file"
   | "failure"
   | "visit"
+  | "press"
   | "ga4"
   | "render";
 
@@ -52,11 +59,32 @@ export function countUsageUnder(
   event: UsageEvent,
   ...labels: string[]
 ): void {
+  write(env, index, event, labels, []);
+}
+
+/** A point that carries measures beside its count: they follow the count as double2 on, for a reader to sum, average
+    or take a share of. The count stays double1, as every reader sums it. */
+export function countMeasured(
+  env: Pick<Env, "USAGE">,
+  event: UsageEvent,
+  labels: readonly string[],
+  measures: readonly number[]
+): void {
+  write(env, event, event, labels, measures);
+}
+
+function write(
+  env: Pick<Env, "USAGE">,
+  index: string,
+  event: UsageEvent,
+  labels: readonly string[],
+  measures: readonly number[]
+): void {
   try {
     env.USAGE?.writeDataPoint({
       indexes: [index.slice(0, BLOB_MAX)],
       blobs: [event, ...labels.map(label => label.slice(0, BLOB_MAX))],
-      doubles: [1]
+      doubles: [1, ...measures]
     });
   } catch {
     // Counting never fails a request.

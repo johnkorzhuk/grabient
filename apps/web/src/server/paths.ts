@@ -6,7 +6,7 @@ import { AGENT_SEARCH_PATH } from "./seo/agent-search.ts";
    adds it here. */
 
 const PRIVATE_API =
-  /^\/api\/(auth(\/|$)|settings\/|likes(\/|$)|like-info$|like-counts$|saved$|contact$|me\/|search\/layers$|searched$|used$|client-error$)/;
+  /^\/api\/(auth(\/|$)|settings\/|likes(\/|$)|like-info$|like-counts$|saved$|contact$|me\/|search\/layers$|searched$|used$|client-error$|slow-press$)/;
 const within = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /** Start's server functions, of which the app has none: Start answers any id there with a 500 and a logged error. */

@@ -52,6 +52,7 @@ import { Route as ApiSavedRouteImport } from './routes/api/saved'
 import { Route as ApiSearchSuggestionsRouteImport } from './routes/api/search-suggestions'
 import { Route as ApiSearchDotjsonRouteImport } from './routes/api/search[.]json'
 import { Route as ApiSearchedRouteImport } from './routes/api/searched'
+import { Route as ApiSlowPressRouteImport } from './routes/api/slow-press'
 import { Route as ApiStillRouteImport } from './routes/api/still'
 import { Route as ApiUsedRouteImport } from './routes/api/used'
 import { Route as CollectionsSavedRouteImport } from './routes/collections/saved'
@@ -345,6 +346,11 @@ const ApiSearchDotjsonRoute = ApiSearchDotjsonRouteImport.update({
 const ApiSearchedRoute = ApiSearchedRouteImport.update({
   id: '/api/searched',
   path: '/api/searched',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSlowPressRoute = ApiSlowPressRouteImport.update({
+  id: '/api/slow-press',
+  path: '/api/slow-press',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStillRoute = ApiStillRouteImport.update({
@@ -820,6 +826,7 @@ export interface FileRoutesByFullPath {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/still': typeof ApiStillRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
@@ -943,6 +950,7 @@ export interface FileRoutesByTo {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/still': typeof ApiStillRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
@@ -1067,6 +1075,7 @@ export interface FileRoutesById {
   '/api/search-suggestions': typeof ApiSearchSuggestionsRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
   '/api/searched': typeof ApiSearchedRoute
+  '/api/slow-press': typeof ApiSlowPressRoute
   '/api/still': typeof ApiStillRoute
   '/api/used': typeof ApiUsedRoute
   '/collections/saved': typeof CollectionsSavedRoute
@@ -1192,6 +1201,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/still'
     | '/api/used'
     | '/collections/saved'
@@ -1315,6 +1325,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/still'
     | '/api/used'
     | '/collections/saved'
@@ -1438,6 +1449,7 @@ export interface FileRouteTypes {
     | '/api/search-suggestions'
     | '/api/search.json'
     | '/api/searched'
+    | '/api/slow-press'
     | '/api/still'
     | '/api/used'
     | '/collections/saved'
@@ -1562,6 +1574,7 @@ export interface RootRouteChildren {
   ApiSearchSuggestionsRoute: typeof ApiSearchSuggestionsRoute
   ApiSearchDotjsonRoute: typeof ApiSearchDotjsonRoute
   ApiSearchedRoute: typeof ApiSearchedRoute
+  ApiSlowPressRoute: typeof ApiSlowPressRoute
   ApiStillRoute: typeof ApiStillRoute
   ApiUsedRoute: typeof ApiUsedRoute
   CollectionsSavedRoute: typeof CollectionsSavedRoute
@@ -1944,6 +1957,13 @@ declare module '@tanstack/solid-router' {
       path: '/api/searched'
       fullPath: '/api/searched'
       preLoaderRoute: typeof ApiSearchedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/slow-press': {
+      id: '/api/slow-press'
+      path: '/api/slow-press'
+      fullPath: '/api/slow-press'
+      preLoaderRoute: typeof ApiSlowPressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/still': {
@@ -2538,6 +2558,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSearchSuggestionsRoute: ApiSearchSuggestionsRoute,
   ApiSearchDotjsonRoute: ApiSearchDotjsonRoute,
   ApiSearchedRoute: ApiSearchedRoute,
+  ApiSlowPressRoute: ApiSlowPressRoute,
   ApiStillRoute: ApiStillRoute,
   ApiUsedRoute: ApiUsedRoute,
   CollectionsSavedRoute: CollectionsSavedRoute,

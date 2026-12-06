@@ -172,6 +172,9 @@ export const LIMITS = {
   // An error a page reports from the reader's browser, logged.
   clientError: { requests: 20, window: 3600, local: true },
   clientErrorDaily: { requests: 5000, window: 86400, site: true, lease: 10 },
+  // The slowest press of a page's visit, which a page reports once as it is hidden.
+  slowPress: { requests: 60, window: 3600, local: true },
+  slowPressDaily: { requests: 30000, window: 86400, site: true, lease: 30 },
   // A public list or search the edge cache did not hold: each reads the database.
   listMiss: { requests: 60, window: 60, local: true },
   /* Work no cache holds, for the whole site (apps/web/src/server/ceiling.ts): an address's minute in this isolate for

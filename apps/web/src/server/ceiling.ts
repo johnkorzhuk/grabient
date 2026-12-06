@@ -562,7 +562,7 @@ function tally(a: Asked, what: What, lane: Lane, answer: Answer): void {
   );
 }
 
-/** The kind of page (visits.ts) or of data, as the router reads its address, whatever its case: an API by its path, the
+/** The kind of page (lib/page-kind.ts, as visits name it) or of data, as the router reads its address, whatever its case: an API by its path, the
     search's JSON at any of its addresses, any of its pictures, and any other address of a list, whose words stay out of
     the counts. */
 async function kindOf(a: Asked, what: What): Promise<string> {
@@ -572,6 +572,6 @@ async function kindOf(a: Asked, what: What): Promise<string> {
     if (a.reads.searchPicturePath(path, a.url.searchParams)) return "picture";
     return path.startsWith("/api/") ? path.slice(1) : "list";
   }
-  const { pageKind } = await import("./visits/visits.ts");
+  const { pageKind } = await import("../lib/page-kind.ts");
   return pageKind(a.path, a.url.searchParams);
 }
