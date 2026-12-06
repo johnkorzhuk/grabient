@@ -366,8 +366,9 @@ const BUDGETS = {
   // cache key, and the montage's address split into a chunk of its own, since the answer's chunk, which loads with its
   // first request, shares the search's routes with the start) took it from 245.4 to 246.3. The Spanish titles of a
   // collection of one color (3 Dec 2026: the pages' metadata choosing them, their English and the colors' names) took
-  // it to 246.6. The visitors' second day of searches by the model (5 Dec 2026: its limit, and the search's choice
-  // between the two days by who asked) took it from 246.62 to 246.72
+  // it to 246.6. The readers' own day of searches by the model (6 Dec 2026: its limit, and the search's choice
+  // between the two days by who asked) took it from 246.62 to 246.72, and it stands at 246.73 with the About page's
+  // words of the same day
   workerStart: 246.8,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and

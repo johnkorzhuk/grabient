@@ -13,9 +13,22 @@ const visitor = (ip = "203.0.113.5", init: RequestInit = {}) =>
     headers: { "CF-Connecting-IP": ip, ...init.headers }
   });
 
-/* the search one of the site's own pages asks for, as a reader's browser says it */
+/* the search a page of the site's own asks for by its script, as a reader's browser says it */
 const reader = (ip = "203.0.113.5", headers: Record<string, string> = {}) =>
-  visitor(ip, { headers: { "Sec-Fetch-Site": "same-origin", ...headers } });
+  visitor(ip, {
+    headers: { "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors", ...headers }
+  });
+
+/* a page loaded that says it came from within the site, as a link followed there says it, and as the program of
+   October 2026 said of every page it loaded */
+const SAID_WITHIN = {
+  "Sec-Fetch-Site": "same-origin",
+  "Sec-Fetch-Mode": "navigate",
+  "Sec-Fetch-Dest": "document",
+  "Sec-Fetch-User": "?1",
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  Referer: "https://grabient.test/ja/palettes/rising"
+};
 
 /* RateLimiter objects over memory, as the platform runs them: the limits' own numbers, where `refusing` allows one */
 function limiter(): DurableObjectNamespace {
@@ -67,71 +80,110 @@ describe("a model read is bought only within its allowances", () => {
     const calls: { model: string; texts: string[] }[] = [];
     const env = searchEnv({ AI: fakeAi(calls), RATE_LIMITER: refusing([], asked) });
     expect(await modelQuery(env, "zxqvyk wqrkk", { request: reader() })).toHaveProperty("vector");
-    expect(asked).toEqual(["searchModelDaily", "searchModelBudget"]);
+    expect(asked).toEqual(["searchModelDaily", "searchModelReaders"]);
     expect(calls).toHaveLength(1);
   });
 
-  test("a search none of the site's pages asked for counts against a day of its own", async () => {
-    const elsewhere: Record<string, Record<string, string>> = {
+  test("a script's read counts as a reader's in each mode a script reads in", async () => {
+    for (const mode of ["cors", "same-origin", "no-cors"]) {
+      const asked: string[] = [];
+      const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
+      await modelQuery(env, "zxqvyk wqrkk", {
+        request: reader("203.0.113.5", { "Sec-Fetch-Mode": mode })
+      });
+      expect(asked.at(-1), mode).toBe("searchModelReaders");
+    }
+  });
+
+  test("a search no page's script asked for counts against the visitors' day, a page loaded among them", async () => {
+    const others: Record<string, Record<string, string>> = {
       "nothing said": {},
-      "an address typed or kept": { "Sec-Fetch-Site": "none" },
-      "another site's link": { "Sec-Fetch-Site": "cross-site", Referer: "https://www.google.com/" },
+      "an address typed or kept": { "Sec-Fetch-Site": "none", "Sec-Fetch-Mode": "navigate" },
+      "another site's link": {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        Referer: "https://www.google.com/"
+      },
+      "another site's script": {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "cors",
+        Referer: "https://example.com/"
+      },
       "another host of the site's": {
         "Sec-Fetch-Site": "same-site",
+        "Sec-Fetch-Mode": "cors",
         Referer: "https://staging.grabient.test/palettes"
       },
+      "a page loaded from within the site": SAID_WITHIN,
+      "a page loaded again": { "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "navigate" },
+      // half of what a browser says: one header a program adds
+      "same-origin alone": { "Sec-Fetch-Site": "same-origin" },
+      "same-origin in a mode no script reads in": {
+        "Sec-Fetch-Site": "same-origin",
+        "Sec-Fetch-Mode": "websocket"
+      },
+      "same-origin in no mode": { "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "" },
+      "a script's mode alone": { "Sec-Fetch-Mode": "cors", Referer: "https://grabient.test/" },
       // a browser's own word stands over a Referer anyone can write
       "the site's Referer on an address typed": {
         "Sec-Fetch-Site": "none",
+        "Sec-Fetch-Mode": "navigate",
         Referer: "https://grabient.test"
       }
     };
-    for (const [how, headers] of Object.entries(elsewhere)) {
+    for (const [how, headers] of Object.entries(others)) {
       const asked: string[] = [];
       const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
       expect(
         await modelQuery(env, "zxqvyk wqrkk", { request: visitor("203.0.113.5", { headers }) }),
         how
       ).toHaveProperty("vector");
-      expect(asked, how).toEqual(["searchModelDaily", "searchModelNowhere"]);
+      expect(asked, how).toEqual(["searchModelDaily", "searchModelBudget"]);
     }
     // no request at all: the site's own work, which no reader waits on
     const asked: string[] = [];
     const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
     expect(await modelQuery(env, "zxqvyk wqrkk")).toHaveProperty("vector");
-    expect(asked).toEqual(["searchModelNowhere"]);
+    expect(asked).toEqual(["searchModelBudget"]);
   });
 
-  test("a browser that says nothing of where it asks from is taken by its Referer", async () => {
-    const day = async (referer: string) => {
+  test("a browser that says neither header counts with the visitors, whatever its Referer", async () => {
+    const day = async (headers: Record<string, string>) => {
       const asked: string[] = [];
       const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing([], asked) });
-      await modelQuery(env, "zxqvyk wqrkk", {
-        request: visitor("203.0.113.5", { headers: { Referer: referer } })
-      });
+      await modelQuery(env, "zxqvyk wqrkk", { request: visitor("203.0.113.5", { headers }) });
       return asked.at(-1);
     };
-    expect(await day("https://grabient.test/ja/palettes")).toBe("searchModelBudget");
-    expect(await day("https://www.google.com/")).toBe("searchModelNowhere");
-    expect(await day("https://grabient.test.example/palettes")).toBe("searchModelNowhere");
-    expect(await day("grabient.test")).toBe("searchModelNowhere");
+    const within = "https://grabient.test/ja/palettes";
+    const said: Record<string, string>[] = [
+      { Referer: within, Accept: "*/*" },
+      { Referer: within },
+      { Referer: within, Accept: "text/html,application/xhtml+xml" },
+      { Referer: "https://www.google.com/", Accept: "*/*" },
+      // the site's origin with no path after it, which no browser sends and a program's did
+      { Referer: "https://grabient.test" }
+    ];
+    for (const headers of said)
+      expect(await day(headers), JSON.stringify(headers)).toBe("searchModelBudget");
   });
 
-  test("a page refused from nowhere is answered when its reader's browser asks again", async () => {
+  test("a page refused the visitors' day is answered when its script asks, from a day programs spent none of", async () => {
     const calls: { model: string; texts: string[] }[] = [];
     const env = searchEnv({ AI: fakeAi(calls), RATE_LIMITER: limiter() });
-    // programs spend the whole day of searches from nowhere
+    // programs spend the whole of the visitors' day
     const spent = await checkLimits(env, [
-      ["search-model-nowhere", "searchModelNowhere", LIMITS.searchModelNowhere.requests]
+      ["search-model-budget", "searchModelBudget", LIMITS.searchModelBudget.requests]
     ]);
     expect(spent?.success).toBe(true);
     // a reader opens a kept search: the page the server draws is refused its words, and buys nothing
-    expect(await modelQuery(env, "zxqvyk", { request: visitor() })).toMatchObject({
-      limited: true,
-      message: "Search is busy. Try again later."
-    });
+    const busy = { limited: true, message: "Search is busy. Try again later." };
+    expect(await modelQuery(env, "zxqvyk", { request: visitor() })).toMatchObject(busy);
+    // nor is a page that says it was loaded from within the site, as a program's can
+    expect(
+      await modelQuery(env, "zxqvyk", { request: visitor("203.0.113.5", { headers: SAID_WITHIN }) })
+    ).toMatchObject(busy);
     expect(calls).toHaveLength(0);
-    // the page reads the same words again from the same address, and is answered from the readers' day
+    // the page's script reads the same words from the same address, and is answered from the readers' day
     expect(await modelQuery(env, "zxqvyk", { request: reader() })).toHaveProperty("vector");
     expect(calls).toHaveLength(1);
     // what a reader bought is read by whoever comes after, from anywhere, with nothing counted
@@ -140,15 +192,15 @@ describe("a model read is bought only within its allowances", () => {
     );
     expect(calls).toHaveLength(1);
     // and the readers' day holds that one read alone: the rest of it is there to take, and no more
-    const rest = LIMITS.searchModelBudget.requests - 1;
-    const budget = (n: number) =>
-      checkLimits(env, [["search-model-budget", "searchModelBudget", n]]);
-    expect((await budget(rest))?.success).toBe(true);
-    expect((await budget(1))?.success).toBe(false);
+    const rest = LIMITS.searchModelReaders.requests - 1;
+    const readers = (n: number) =>
+      checkLimits(env, [["search-model-readers", "searchModelReaders", n]]);
+    expect((await readers(rest))?.success).toBe(true);
+    expect((await readers(1))?.success).toBe(false);
   });
 
-  test("the readers' day spent refuses a reader, and no search from nowhere", async () => {
-    const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelBudget"]) });
+  test("the readers' day spent refuses a reader, and no other search", async () => {
+    const env = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelReaders"]) });
     expect(await modelQuery(env, "zxqvyk", { request: reader() })).toMatchObject({
       limited: true,
       message: "Search is busy. Try again later."
@@ -183,7 +235,7 @@ describe("a model read is bought only within its allowances", () => {
     const asked: string[] = [];
     const env = searchEnv({
       AI: fakeAi(),
-      RATE_LIMITER: refusing(["searchModelBudget", "searchModelNowhere"], asked)
+      RATE_LIMITER: refusing(["searchModelBudget", "searchModelReaders"], asked)
     });
     const result = await searchPalettes(env, "zxqvyk wqrkk", {
       request: visitor(),

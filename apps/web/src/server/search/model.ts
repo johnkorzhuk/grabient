@@ -3,13 +3,15 @@
    within the payer's allowance and the day's ceiling, never for a HEAD request, a crawler or a text with no word left,
    and never while an admin has turned search by meaning off. The answer is always read from the snapshot.
 
-   Visitors have two days. A search one of the site's own pages asked for, which is how a reader searches, counts
-   against the readers'; one that came from anywhere else (an address typed or kept, another site's link, an agent, a
-   program) against a day of its own, so no stream of those leaves a reader waiting. On 5 Dec 2026 they shared one
-   day, and programs passing for browsers spent it in sixteen hours: about 250,000 search pages loaded by their
-   addresses, from 65,000 addresses and in 163 data centers, 97 in 100 of the embeddings bought a tag that a
-   collection's page shows in another language. A reader's search of new words was then refused for nearly eight
-   hours. */
+   Visitors have two days. A search a page of the site's own asks for by its script, which is how a reader's search
+   reaches the server, counts against the readers' (searchModelReaders). Every other (a page loaded, wherever it says
+   it came from, an agent's read, a program's) counts against the visitors' day that all of them shared before
+   (searchModelBudget), so no stream of those leaves a reader waiting. Programs passing for browsers spent the shared
+   day on five days of October 2026 (19 to 24), and again on 5 Dec in sixteen hours: about 250,000 search pages
+   loaded by their addresses, from 65,000 addresses and in 163 data centers, 97 in 100 of the embeddings bought a tag
+   that a collection's page shows in another language. A reader's search of new words was then refused for nearly
+   eight hours. What a request says of itself a program can say too: this keeps the readers' day from the programs
+   that load pages, as each of those did, and from no program that takes the trouble to pass for a page's script. */
 import { msg } from "@grabient/i18n";
 import { normalizeQuery } from "@grabient/search/text.ts";
 import { type Tower, textSide } from "@grabient/search/tower.ts";
@@ -47,25 +49,22 @@ class Limited extends Error {
   }
 }
 
-/** Whether one of the site's own pages asked: its script's read, or a link followed within the site. The browser says
-    so itself (Sec-Fetch-Site), a word no page's script can write; one that sends none is taken by its Referer. An
-    address typed or kept, another site's link and a program's fetch are none of them: the browser that lands on a
-    search so runs its page, which reads again what an allowance refused (lib/query.ts `freshFor`), and that read is
-    the page's own. */
-function askedBySite(request: Request): boolean {
-  const site = request.headers.get("Sec-Fetch-Site");
-  if (site) return site === "same-origin";
-  try {
-    return new URL(request.headers.get("Referer") ?? "").origin === new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-}
+/** Whether a page of the site's own asked, by its script: the browser says the read came from the same origin and was
+    a script's (Sec-Fetch-Site, and a Sec-Fetch-Mode no navigation has), as a search made on a page does
+    (features/gallery/queries.ts). A page loaded is no reader's search, whatever it says of where it came from: the
+    program of October 2026 loaded up to 590,000 search pages a day that each said same-origin, with a Referer of the
+    site's. The page a browser was given reads again a search an allowance refused as it starts (lib/query.ts), and
+    that read is its script's. A browser that says neither header (Safari before 16.4) counts with the visitors,
+    whatever its Referer: a Referer is anyone's to write. */
+const askedByPage = ({ headers }: Request): boolean =>
+  headers.get("Sec-Fetch-Site") === "same-origin" &&
+  /^(?:cors|no-cors|same-origin)$/.test(headers.get("Sec-Fetch-Mode") ?? "");
 
-/* The address by the minute and the day, then the visitors' day: the readers' for a search one of the site's pages
-   asked for, else the day of searches that came from nowhere. An app's account counts in place of the address its
-   people share, under the apps' own day; a signed-in account under its own allowance and the site's day of account
-   searches. */
+/* The address by the minute and the day, then the visitors' day: the readers' for a search a page of the site's asked
+   for by its script, else the day every visitor shared before. The readers' is the newer counter, so it starts whole
+   wherever this arrives, however much of the older programs have spent. An app's account counts in place of the
+   address its people share, under the apps' own day; a signed-in account under its own allowance and the site's day
+   of account searches. */
 function allowances(
   payer: Payer | undefined,
   request?: Request
@@ -90,9 +89,9 @@ function allowances(
   }
   const address = request ? clientAddress(request) : null;
   const [identifier, day] =
-    request && askedBySite(request)
-      ? (["search-model-budget", "searchModelBudget"] as const)
-      : (["search-model-nowhere", "searchModelNowhere"] as const);
+    request && askedByPage(request)
+      ? (["search-model-readers", "searchModelReaders"] as const)
+      : (["search-model-budget", "searchModelBudget"] as const);
   return {
     checks: [
       ...(address
