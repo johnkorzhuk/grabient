@@ -7,6 +7,8 @@
      and in the names descriptions write, in one of them or across a palette's own
    Words neither of those reads whole that are a collection's tag as the site says it in another of its languages are
    read as that tag, by the same two tiers.
+   Words of form alone (gradients, color palette), which no tier reads, are every palette's: the most liked answer,
+   drawn in the form the words name, as a vocabulary answer with no phrase.
    - model: words new to the vocabulary, read by one embedding within the payer's allowance (model.ts)
    - account: nothing here could read the words; a signed-in account's own allowance may (routes.ts)
    - unavailable: the search files are missing or of two model versions
@@ -23,6 +25,7 @@ import { listWords, looksLikeLink, paletteId } from "../../lib/words.ts";
 import type { AssetsEnv } from "../assets.ts";
 import { isCrawler } from "../crawlers.ts";
 import { canonicalPaletteSeed } from "../files/resolve.ts";
+import { listPalettes } from "../gallery/list.ts";
 import { mayBeOld, readyOldIds } from "../seo/legacy.ts";
 import { digest, sharedRead } from "../shared-reads.ts";
 import {
@@ -54,6 +57,7 @@ import {
 } from "./rank.ts";
 import {
   excludedWords,
+  formAlone,
   hexLiterals,
   hexQuery,
   knownQuery,
@@ -142,6 +146,11 @@ export function normalizeSearchQuery(raw: string): string | null {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are what is refused
   return query && query.length <= QUERY_MAX && !/[\u0000-\u001f\u007f]/u.test(query) ? query : null;
 }
+
+/** Whether an answer is the most liked palettes, given to words of form alone: the vocabulary's tier with no phrase.
+    What tells an app of an answer says so, since these palettes answer no word. */
+export const likedAnswer = (result: Pick<SearchResult, "tier" | "read" | "items">): boolean =>
+  result.tier === "vocabulary" && !result.read.phrases.length && result.items.length > 0;
 
 /** An old palette id no map knows: only the browser can read it, by fitting it, and it is never words for the model. */
 export const unreadPalette = (query: string): boolean =>
@@ -435,6 +444,27 @@ export async function searchPalettes(
     !!named ||
     (!!known && subject.length > 0 && kindAt(vocabulary, known.rows[0]) === "collection");
 
+  /* Words of form alone name no color, mood or thing, and a collection's tags are often such words (swatches,
+     gradients): they ask for what every palette here is, so the most liked answer, drawn in the form the words name.
+     The public search shares that list in its data center as it shares its palettes. */
+  if (!known && !named && formAlone(text)) {
+    const most = async () =>
+      (await listPalettes(env, { limit: SEARCH_ANSWER, count: false })).items.map(
+        item => item.kseed
+      );
+    // a list that cannot be read is no failed search: the answer is the one these words had without it
+    const liked = await (shared
+      ? sharedRead("search-liked", 300, most).then(kept => kept.value)
+      : most()
+    ).catch((): string[] => []);
+    if (liked.length)
+      return answer(
+        "vocabulary",
+        liked.map((kseed, at) => ({ seed: kseed, score: 1 - at / liked.length })),
+        read
+      );
+  }
+
   /* The model reads what the vocabulary and the names could not. Read whole, the answer is its own; refused or
      unavailable, the part that was read still answers, and words nobody here read wait for an account's search. */
   const buys = !named && !known?.whole;
@@ -530,9 +560,11 @@ export async function searchOwnSeeds(
     };
   }
   if (unreadPalette(query)) return { tier: "similar", found: [] };
-  /* words the vocabulary reads none of may be a collection's tag as another language says it: read as the tag */
+  /* words the vocabulary reads none of may be a collection's tag as another language says it: read as the tag, unless
+     the tag is words of form alone, which are no text for this search */
   const own = knownQuery(vocabulary, query);
-  const text = own ? query : (tagSaid(snapshot, query) ?? query);
+  const tag = own ? null : tagSaid(snapshot, query);
+  const text = tag && !formAlone(tag) ? tag : query;
   const known = own ?? (text === query ? null : knownQuery(vocabulary, text));
   if (known) {
     return {

@@ -883,6 +883,16 @@ describe("the tools", () => {
     expect(
       (await call(env, token, "search_palettes", { query: "ocean", limit: 1 })).value
     ).not.toHaveProperty("note");
+    // words of form alone answer the palettes people like most, and say so
+    const form = (await call(env, token, "search_palettes", { query: "gradients", limit: 2 }))
+      .value;
+    expect(form).toMatchObject({
+      total: 96,
+      note: "These words name no color, mood or theme, so these are the palettes people like most, drawn in the form the words name."
+    });
+    // no word was read, so the answer names none
+    expect(form).not.toHaveProperty("read");
+    expect(form.palettes).toHaveLength(2);
   });
 
   it("search the gallery as the site's own search does, and count a person's words once a day", async () => {

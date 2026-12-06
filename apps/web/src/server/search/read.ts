@@ -42,6 +42,11 @@ const meaningful = (word: string) => !FORM_WORDS.has(word) && !FUNCTION_WORDS.ha
 /** The words of a query that say what is wanted: normalized, split in every script, without form and grammar. */
 export const queryWords = (text: string): string[] => queryTokens(text).filter(meaningful);
 
+/** Whether a text holds words and none that says what is wanted: only the form palettes come in, or what pads a search
+    (gradients, color palette, free css gradient generator). Every palette of the site answers it. */
+export const formAlone = (text: string): boolean =>
+  queryTokens(text).length > 0 && !queryWords(text).length;
+
 /** The same words of a text read to its end: what a title, a collection's title and tags or a description's name call
     a palette. */
 export const nameWords = (text: string): string[] => textTokens(text).filter(meaningful);

@@ -10,7 +10,7 @@ import { AGENT_LIMIT, AGENT_LIMIT_MAX, AGENT_SEARCH_PATH } from "../seo/agent-se
 import { AGENT_DATA } from "../seo/agents.ts";
 import { publicOrigin } from "../seo/site.ts";
 import { agentSearchInput, statusOf, waitOf } from "./routes.ts";
-import { type SearchItem, type SearchResult, searchPalettes } from "./search.ts";
+import { likedAnswer, type SearchItem, type SearchResult, searchPalettes } from "./search.ts";
 import type { Background } from "./snapshot.ts";
 
 /* The search for agents at /.well-known/search (seo/agent-search.ts): the public search, run as the search JSON runs
@@ -53,11 +53,12 @@ function answerText(
   const { phrases, unread, excluded } = result.read;
   const items = new Map(result.items.map(item => [item.kseed, item]));
   const more = result.total > cards.length && limit < AGENT_LIMIT_MAX;
+  const liked = likedAnswer(result);
   return `# Palettes for "${plain(query)}"
 
 ${
   cards.length
-    ? `The ${cards.length === 1 ? "palette" : `${cards.length} palettes`} on Grabient ${result.tier === "similar" ? "most like this one" : `that best ${cards.length === 1 ? "answers" : "answer"} these words`}, of ${result.total} found. Each title links to the palette's page, which opens it in the editor. Its colors are hex codes: the ones a gradient blends between, or a palette's bands.`
+    ? `${liked ? "These words name no color, mood or theme, so these are the" : "The"} ${cards.length === 1 ? "palette" : `${cards.length} palettes`} on Grabient ${result.tier === "similar" ? "most like this one" : liked ? "that people like most" : `that best ${cards.length === 1 ? "answers" : "answer"} these words`}, of ${result.total} found. Each title links to the palette's page, which opens it in the editor. Its colors are hex codes: the ones a gradient blends between, or a palette's bands.`
     : nothing(result)
 }
 ${cut ? `\nThe words were cut to their first ${QUERY_MAX} characters, as many as a search reads.\n` : ""}${

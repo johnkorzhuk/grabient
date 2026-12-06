@@ -53,7 +53,12 @@ import {
 import { galleryItems, listPalettes } from "../../gallery/list.ts";
 import { countSearch } from "../../search/counts.ts";
 import { searchableItems } from "../../search/items.ts";
-import { type SearchResult, searchPalettes, unreadPalette } from "../../search/search.ts";
+import {
+  likedAnswer,
+  type SearchResult,
+  searchPalettes,
+  unreadPalette
+} from "../../search/search.ts";
 import { adjustPalette, readChange } from "../adjust.ts";
 import { paletteNamed } from "../args.ts";
 import {
@@ -186,6 +191,10 @@ async function searchNote(c: ToolContext, result: SearchResult, total: number): 
     );
   if (result.tier === "model" && total && result.read.unread.length)
     said.push(guessed(result.read.unread, "palettes"));
+  if (likedAnswer(result))
+    said.push(
+      "These words name no color, mood or theme, so these are the palettes people like most, drawn in the form the words name."
+    );
   if (result.far) said.push(`No palette here comes close to ${result.far.join(" or ")}.`);
   if (!total) {
     if (result.tier === "unavailable")
