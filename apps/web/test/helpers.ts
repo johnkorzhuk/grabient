@@ -66,6 +66,12 @@ export const seedOf = (...hexes: string[]) => encodePalette(anchorsFromHexes(hex
 /** A name no other test uses: an account, an inbox, a limit's key. */
 export const unique = (stem: string) => `${stem}-${crypto.randomUUID().slice(0, 13)}`;
 
+/** A username no other test holds, its tail from consonants alone. A tail of hex, whose digits the list reads as
+    letters (4 as a, 9 as g), spelled a word it refuses once in about 4,200 names (f49 and fa9, and the code 1488),
+    and that name failed its run (src/server/account/screen.ts `refusedName`). */
+export const handle = (stem: string) =>
+  `${stem}${Array.from(crypto.getRandomValues(new Uint8Array(10)), b => "bcdfghjmnpqrvwxz"[b % 16]).join("")}`;
+
 /** A client address no other test uses (an IPv6 /64 of its own), so per-address limits start empty. */
 export const address = () => {
   const [a, b] = crypto.getRandomValues(new Uint16Array(2));

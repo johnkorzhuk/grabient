@@ -9,7 +9,17 @@ import { checkUsername, saveUsername } from "../src/server/account/profile.ts";
 import { clefState, fitToShow, refusedName } from "../src/server/account/screen.ts";
 import { creditsOf, paletteCreditResponse } from "../src/server/gallery/credit.ts";
 import { likeInput, setLike } from "../src/server/gallery/likes.ts";
-import { bodyOf, get, makeAccount, makeAdmin, ORIGIN, post, testEnv, unique } from "./helpers.ts";
+import {
+  bodyOf,
+  get,
+  handle,
+  makeAccount,
+  makeAdmin,
+  ORIGIN,
+  post,
+  testEnv,
+  unique
+} from "./helpers.ts";
 
 /* A palette's credit over the real migrations: who brought it to Grabient, the username an account turns on for the
    palettes it liked first, and the checks a name passes as it is saved and before it shows. Llama and Clef are
@@ -41,8 +51,6 @@ function models(judge: (name: string, model: string) => boolean | Error = () => 
   return { ai, read };
 }
 const fresh = () => encodePalette(randomPalette());
-/** A username no other test holds. */
-const handle = (stem: string) => `${stem}${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
 
 /** A JSON request with any method, from the site's own page. */
 function json(method: string, path: string, body: unknown, cookie?: string) {
