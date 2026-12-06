@@ -6,12 +6,18 @@ import { fakeEmbedding } from "../../../../../packages/search/test/fake-embeddin
 
 const PUBLIC = new URL("../../../public/search/", import.meta.url);
 
-/** The ASSETS binding over public/search; `missing` files answer 404. Each call is a new binding, with caches of its own. */
-export function assets(missing: readonly string[] = []): Fetcher {
+/** The ASSETS binding over public/search; `missing` files answer 404, and a file `given` answers those bytes in the
+    shipped one's place. Each call is a new binding, with caches of its own. */
+export function assets(
+  missing: readonly string[] = [],
+  given: Readonly<Record<string, Uint8Array>> = {}
+): Fetcher {
   const fetch = async (input: RequestInfo | URL) => {
     const name =
       new URL(input instanceof Request ? input.url : String(input)).pathname.split("/").pop() ?? "";
     if (missing.includes(name)) return new Response(null, { status: 404 });
+    // a copy, which is bytes of its own buffer as a response's body is typed
+    if (given[name]) return new Response(given[name].slice());
     try {
       return new Response(readFileSync(new URL(name, PUBLIC)));
     } catch {

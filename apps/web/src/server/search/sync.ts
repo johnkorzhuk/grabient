@@ -9,6 +9,7 @@ import {
   SNAPSHOT_FORMAT,
   snapshotHead
 } from "@grabient/search/snapshot.ts";
+import { normalizeQuery } from "@grabient/search/text.ts";
 import { all, type Db, first } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
@@ -16,22 +17,23 @@ import { fitOf } from "../collections/fit.ts";
 import { WORDS_PUBLIC } from "../collections/read.ts";
 import { loadModel, searchAsset } from "./files.ts";
 import { embeddings } from "./model.ts";
-import { describedNames } from "./read.ts";
+import { describedNames, queryWords } from "./read.ts";
 import { latestSnapshot, storedMark, storeSnapshot } from "./snapshot.ts";
 
-/** Four tables, each read once as counts and latest times: a row added, changed or removed anywhere the snapshot reads
+/** Five tables, each read once as counts and latest times: a row added, changed or removed anywhere the snapshot reads
     moves one of them. The newest rowid as well, since an admin's edit puts one palette in another's place, keeping the
     count and the date. And the public collections whose words anyone may read, as their rowids summed: an owner's role
     decides that, and a role change moves nothing else. */
 export const MARK_SQL = `SELECT p.n AS palettes, p.t AS palettes_at, p.r AS palettes_row, c.n AS collections,
   c.t AS collections_at, c.i AS items, v.n AS votes, v.t AS votes_at, v.s AS votes_sum, x.n AS titles, x.t AS titles_at,
-  c.w AS worded FROM
+  c.w AS worded, s.n AS said, s.t AS said_at FROM
   (SELECT COUNT(*) AS n, COALESCE(MAX(created_at), 0) AS t, COALESCE(MAX(rowid), 0) AS r FROM k_palettes) p,
   (SELECT COUNT(*) AS n, COALESCE(MAX(c.updated_at), 0) AS t, COALESCE(SUM(c.item_count), 0) AS i,
      COALESCE(SUM(CASE WHEN ${WORDS_PUBLIC} THEN c.rowid END), 0) AS w
    FROM k_collections c WHERE c.visibility = 'public') c,
   (SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS t, COALESCE(SUM(vote), 0) AS s FROM k_collection_votes) v,
-  (SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS t FROM k_palette_texts) x`;
+  (SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS t FROM k_palette_texts) x,
+  (SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS t FROM k_translations WHERE kind = 'tag') s`;
 const MARK_ORDER = [
   "palettes",
   "palettes_at",
@@ -44,6 +46,8 @@ const MARK_ORDER = [
   "votes_sum",
   "titles",
   "titles_at",
+  "said",
+  "said_at",
   "worded"
 ] as const;
 type MarkRow = Record<(typeof MARK_ORDER)[number], number>;
@@ -70,6 +74,8 @@ export interface SiteRows {
     description: string | null;
   }[];
   votes: { collection_id: string; seed: string; up: number; down: number; admin_down: number }[];
+  /** a tag (`key`) as the site says it in another language (`title`) */
+  said?: { key: string; title: string }[];
 }
 
 function tagsOf(raw: string | null): string[] {
@@ -84,7 +90,8 @@ function tagsOf(raw: string | null): string[] {
 }
 
 /** Rows as the site a build reads: public collections with their palettes in order, without the ones voted out, and
-    without collections left with none; each palette's titles, and the names its descriptions write. */
+    without collections left with none; each palette's titles, the names its descriptions write, and what the site
+    calls the collections' tags in its other languages. */
 export function siteOf(rows: SiteRows, mark: string): Site {
   const collections = new Map(
     rows.collections.map(c => [
@@ -125,11 +132,30 @@ export function siteOf(rows: SiteRows, mark: string): Site {
     give(titles, item.seed, item.title);
     give(descriptions, item.seed, item.description);
   }
+  const held = [...collections.values()].filter(c => c.seeds.length);
+  /* What the site calls these collections' tags in its other languages, read as a query is and each once. The most
+     carried tag comes first, so a word two tags share leads to the one more collections carry; a language's word
+     that reads as the tag itself says nothing new, and a word for a tag no public collection carries stays out. So
+     does a tag that is words of form alone (gradient, backgrounds): it is no search, and another language's word for
+     it may be one. */
+  const words = new Map<string, string[]>();
+  for (const row of rows.said ?? []) give(words, row.key, normalizeQuery(row.title));
+  const carried = new Map<string, number>();
+  for (const c of held)
+    for (const tag of new Set(c.tags)) carried.set(tag, (carried.get(tag) ?? 0) + 1);
+  const said = [...carried]
+    .sort(([a, an], [b, bn]) => bn - an || (a < b ? -1 : a > b ? 1 : 0))
+    .flatMap(([tag]) => {
+      const own = normalizeQuery(tag);
+      const list = (words.get(tag) ?? []).filter(word => word !== own);
+      return list.length && queryWords(tag).length ? [[tag, ...list]] : [];
+    });
   return {
     seeds: rows.palettes.map(p => p.seed),
-    collections: [...collections.values()].filter(c => c.seeds.length),
+    collections: held,
     titles: new Map([...titles].map(([seed, all]) => [seed, all.join("\n")])),
     described: describedNames(descriptions),
+    said,
     mark
   };
 }
@@ -160,7 +186,7 @@ export async function readMark(db: Db, version: string): Promise<string> {
 }
 
 export async function readSite(db: Db, mark: string): Promise<Site> {
-  const [palettes, titles, collections, items, votes] = await Promise.all([
+  const [palettes, titles, collections, items, votes, said] = await Promise.all([
     byRowid<{ r: number; seed: string }>(
       db,
       "SELECT rowid AS r, seed FROM k_palettes WHERE rowid > ? ORDER BY rowid LIMIT ?"
@@ -186,9 +212,13 @@ export async function readSite(db: Db, mark: string): Promise<Site> {
          SUM(CASE WHEN kv.vote = -1 THEN 1 ELSE 0 END) AS down,
          SUM(CASE WHEN kv.vote = -1 AND u.role = 'admin' THEN 1 ELSE 0 END) AS admin_down
        FROM k_collection_votes kv LEFT JOIN auth_user u ON u.id = kv.user_id GROUP BY kv.collection_id, kv.seed`
+    ),
+    byOffset<{ key: string; title: string }>(
+      db,
+      "SELECT key, title FROM k_translations WHERE kind = 'tag' ORDER BY key, locale LIMIT ? OFFSET ?"
     )
   ]);
-  return siteOf({ palettes, titles, collections, items, votes }, mark);
+  return siteOf({ palettes, titles, collections, items, votes, said }, mark);
 }
 
 /* The start of the shipped copy, as far as its leading fields: its builtAt says whether the stored copy is the newer.

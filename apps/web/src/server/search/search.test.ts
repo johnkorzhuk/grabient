@@ -1,4 +1,4 @@
-import { decodeSnapshot } from "@grabient/search/snapshot.ts";
+import { decodeSnapshot, encodeSnapshot } from "@grabient/search/snapshot.ts";
 import { describe, expect, test } from "vitest";
 import { canonicalRedirect } from "../canonical.ts";
 import {
@@ -174,6 +174,139 @@ test("names are read whole: a piece of a cut word names nothing, and a tag past 
     expect((await searchPalettes(env, piece)).tier, piece).toBe("account");
   const tagged = await searchPalettes(env, "visualization");
   expect([tagged.tier, tagged.items[0]?.tags]).toEqual(["named", ["sequential data", "heatmap"]]);
+});
+
+describe("a collection's tag as another of the site's languages says it", () => {
+  const shipped = decodeSnapshot(searchFile("snapshot.bin"));
+  /* the shipped copy with what the site calls six tags elsewhere: one the names answer (crisp), three the vocabulary
+     reads (medical imaging, sequential data, and black swatches, which names a form), and two it reads in part or not
+     at all, which are the model's. Spanish says two of them with one word. Sunset is a word the vocabulary reads by
+     itself, visualization one the names read, and of retro médica the vocabulary reads retro. */
+  const said = encodeSnapshot({
+    ...shipped,
+    said: [
+      ["crisp", "knackig", "tono compartido", "sunset"],
+      [
+        "medical imaging",
+        "imagen médica",
+        "医用画像",
+        "tono compartido",
+        "visualization",
+        "retro médica"
+      ],
+      ["sequential data", "datos secuenciales"],
+      ["black swatches", "muestras negras"],
+      ["zqunheard tag", "etiqueta inaudita"],
+      ["zqunheard triadic no blue", "etiqueta tríada sin azul"]
+    ]
+  });
+  const saying = (values: Parameters<typeof searchEnv>[0] = {}) =>
+    searchEnv({ ASSETS: assets([], { "snapshot.bin": said }), ...values });
+  const answered = ({ tier, read, total, items }: SearchResult) => ({ tier, read, total, items });
+
+  test.each([
+    ["knackig", "crisp", "named"],
+    ["Knackig!", "crisp", "named"],
+    ["imagen médica", "medical imaging", "vocabulary"],
+    ["IMAGEN  MÉDICA", "medical imaging", "vocabulary"],
+    ["医用画像", "medical imaging", "vocabulary"],
+    ["datos secuenciales", "sequential data", "vocabulary"],
+    ["muestras negras", "black swatches", "vocabulary"]
+  ])("%s is read as %s, by the same tier, and buys nothing", async (words, tag, tier) => {
+    const calls: { model: string; texts: string[] }[] = [];
+    const env = saying({ AI: fakeAi(calls) });
+    const [found, english] = [
+      await searchPalettes(env, words, { limit: 24 }),
+      await searchPalettes(env, tag, { limit: 24 })
+    ];
+    expect(answered(found)).toEqual(answered(english));
+    expect([found.tier, found.items.length > 0, found.query, found.indexable]).toEqual([
+      tier,
+      true,
+      words.normalize("NFKC").replace(/\s+/gu, " "),
+      false
+    ]);
+    expect(calls).toEqual([]);
+  });
+
+  test("without the site's words for it the same search is the model's to read, or nobody's", async () => {
+    const calls: { model: string; texts: string[] }[] = [];
+    expect((await searchPalettes(searchEnv({ AI: fakeAi(calls) }), "imagen médica")).tier).toBe(
+      "model"
+    );
+    expect(calls.map(call => call.texts)).toEqual([["imagen médica"]]);
+    expect((await searchPalettes(searchEnv(), "knackig")).tier).toBe("account");
+  });
+
+  test("its cards are drawn in the form the tag names", async () => {
+    const found = await searchPalettes(saying(), "muestras negras", { limit: 24 });
+    expect(found.items.length).toBeGreaterThan(0);
+    expect(found.items.every(item => item.style.endsWith("Swatches"))).toBe(true);
+  });
+
+  test("a word two tags share is the one more collections carry, and a word the vocabulary or the names read stays its own", async () => {
+    const env = saying();
+    const [shared, crisp] = [
+      await searchPalettes(env, "tono compartido"),
+      await searchPalettes(env, "crisp")
+    ];
+    expect(answered(shared)).toEqual(answered(crisp));
+    for (const [own, tier] of [
+      ["sunset", "vocabulary"],
+      ["visualization", "named"]
+    ]) {
+      const found = await searchPalettes(env, own);
+      expect([own, found.tier]).toEqual([own, tier]);
+      expect(answered(found)).toEqual(answered(await searchPalettes(searchEnv(), own)));
+    }
+  });
+
+  test("a tag nothing free reads is bought once as the tag, whichever language asks", async () => {
+    const calls: { model: string; texts: string[] }[] = [];
+    const env = saying({ AI: fakeAi(calls) });
+    const [found, english] = [
+      await searchPalettes(env, "etiqueta inaudita", { limit: 24 }),
+      await searchPalettes(env, "zqunheard tag", { limit: 24 })
+    ];
+    expect(found.tier).toBe("model");
+    expect(answered(found)).toEqual(answered(english));
+    expect(calls.map(call => call.texts)).toEqual([["zqunheard tag"]]);
+  });
+
+  test("the model's answer keeps the relationship the tag names and says what the tag leaves out", async () => {
+    const env = saying({ AI: fakeAi() });
+    const [found, english, unkept] = [
+      await searchPalettes(env, "etiqueta tríada sin azul", { limit: 24 }),
+      await searchPalettes(env, "zqunheard triadic no blue", { limit: 24 }),
+      await searchPalettes(searchEnv({ AI: fakeAi() }), "etiqueta tríada sin azul", { limit: 24 })
+    ];
+    expect([found.tier, found.read.excluded]).toEqual(["model", ["blue"]]);
+    expect(answered(found)).toEqual(answered(english));
+    // read by its own words the same search keeps every relationship and leaves out another word
+    expect(unkept.read.excluded).toEqual(["azul"]);
+    expect(unkept.items).not.toEqual(found.items);
+  });
+
+  test("a list someone holds answers it as the tag too", async () => {
+    const held = shipped.seeds.slice(0, 200);
+    const calls: { model: string; texts: string[] }[] = [];
+    const env = saying({ AI: fakeAi(calls) });
+    const found = await searchOwnSeeds(env, "imagen médica", held);
+    expect(found.tier).toBe("vocabulary");
+    expect(found.found.length).toBeGreaterThan(0);
+    expect(found).toEqual(await searchOwnSeeds(env, "medical imaging", held));
+    expect(calls).toEqual([]);
+    // words the vocabulary reads any of keep that reading there, as they always did
+    const partly = await searchOwnSeeds(env, "retro médica", held);
+    expect(partly).toEqual(await searchOwnSeeds(searchEnv(), "retro médica", held));
+    expect(partly).not.toEqual(found);
+    expect(calls).toEqual([]);
+    // and a tag the model must read is bought as the tag's own text
+    const bought = await searchOwnSeeds(env, "etiqueta inaudita", held);
+    expect(bought.tier).toBe("model");
+    expect(bought).toEqual(await searchOwnSeeds(env, "zqunheard tag", held));
+    expect(calls.map(call => call.texts)).toEqual([["zqunheard tag"]]);
+  });
 });
 
 test("without the search files a search is unavailable", async () => {

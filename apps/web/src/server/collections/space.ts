@@ -13,9 +13,16 @@ import {
   hexQueryVector,
   paletteScores,
   seedQueryVector,
-  snapshotCollections
+  snapshotCollections,
+  tagSaid
 } from "../search/rank.ts";
-import { hexLiterals, knownQuery, queryWords, titleNames } from "../search/read.ts";
+import {
+  hexLiterals,
+  type KnownQuery,
+  knownQuery,
+  queryWords,
+  titleNames
+} from "../search/read.ts";
 import { type Background, loadSnapshot, type SnapshotEnv } from "../search/snapshot.ts";
 import { legacySeed, mayBeOld, readyOldIds } from "../seo/legacy.ts";
 import type { Reading, SearchSpace, Standing } from "./meaning.ts";
@@ -103,7 +110,7 @@ export async function searchSpace(
       // an old id no map knows: only the browser can read it, by fitting it
       if (paletteId(query)) return { reading: null };
       const known = knownQuery(vocabulary, query);
-      const ofVocabulary = (): Reading | null =>
+      const ofVocabulary = (known: KnownQuery | null): Reading | null =>
         known && {
           vector: known.vector,
           names: known.rows.map(row => phraseVector(vocabulary, row)),
@@ -113,9 +120,16 @@ export async function searchSpace(
             ? { phrase: known.phrases[0] }
             : {})
         };
-      if (known?.whole || !options.model) return { reading: ofVocabulary() };
+      if (known?.whole) return { reading: ofVocabulary(known) };
+      /* words the vocabulary does not read whole may be a collection's tag as another of the site's languages says
+         it: they are read as the tag is, and where the model reads them it is the tag's own text it is given */
+      const tag = tagSaid(snapshot, query);
+      const said = tag ? knownQuery(vocabulary, tag) : null;
+      if (said?.whole) return { reading: ofVocabulary(said) };
+      if (!options.model) return { reading: ofVocabulary(known) };
+      const text = tag ?? query;
       const payer = options.who ? { app: options.who } : undefined;
-      const read = await modelQuery(bound, query, {
+      const read = await modelQuery(bound, text, {
         request: options.request,
         ctx: options.ctx,
         payer
@@ -126,13 +140,13 @@ export async function searchSpace(
             vector: read.vector,
             names: [read.vector],
             unread: [],
-            filter: harmonyFilter(normalizeQuery(query))
+            filter: harmonyFilter(normalizeQuery(text))
           },
           guessed: known?.unknown ?? queryWords(query)
         };
       /* an allowance spent, or a crawler, which is never sold the model: a reader would have been given more */
       const unkept = !!read || (!payer && !!options.request && isCrawler(options.request));
-      return { reading: ofVocabulary(), ...(unkept ? { unkept: true } : {}) };
+      return { reading: ofVocabulary(known), ...(unkept ? { unkept: true } : {}) };
     },
     names: words => namesIn(vocabulary, words),
     place: row => phraseVector(vocabulary, row),

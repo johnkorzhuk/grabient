@@ -60,6 +60,7 @@ interface Exported {
   seeds: string[];
   titles: [string, string][];
   described?: [string, string][];
+  said?: string[][];
   collections: {
     slug: string;
     title: string;
@@ -86,6 +87,7 @@ async function exportSite(local: boolean, mode: "staging" | "production") {
     seeds: site.seeds,
     titles: [...site.titles],
     described: [...(site.described ?? [])],
+    said: site.said,
     collections: site.collections
   };
   writeFileSync(EXPORT, JSON.stringify(exported));
