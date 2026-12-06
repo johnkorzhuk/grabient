@@ -36,26 +36,28 @@ export const fixture = <T>(name: string): T =>
 
 type View = { style: string; steps: number; angle: number; likes_count?: number };
 
-/** A D1 that shows every palette asked of the gallery, drawn as `view` says, with the likes it gives, else none; every
-    other read is empty. */
+/** A D1 that shows every palette asked of the gallery, drawn as `view` says, with the likes it gives, else none, and
+    lists `liked` as the gallery's most liked, the first the most; every other read is empty. */
 export function galleryDb(
-  view: (seed: string) => View = () => ({ style: "linearGradient", steps: 7, angle: 90 })
+  view: (seed: string) => View = () => ({ style: "linearGradient", steps: 7, angle: 90 }),
+  liked: readonly string[] = []
 ): D1Database {
+  const row = (seed: string) => ({
+    seed,
+    created_at: 1,
+    likes_count: liked.includes(seed) ? liked.length - liked.indexOf(seed) : 0,
+    rising: 0,
+    rising_3m: 0,
+    rising_1y: 0,
+    ...view(seed)
+  });
   const statement = (sql: string, values: unknown[] = []) => ({
     bind: (...bound: unknown[]) => statement(sql, bound),
     async all() {
+      if (/FROM k_palettes ORDER BY likes_count DESC/.test(sql))
+        return { results: liked.slice(0, Number(values[0])).map(row) };
       if (!/FROM k_palettes\s+WHERE seed IN/.test(sql)) return { results: [] };
-      return {
-        results: (values as string[]).map(seed => ({
-          seed,
-          created_at: 1,
-          likes_count: 0,
-          rising: 0,
-          rising_3m: 0,
-          rising_1y: 0,
-          ...view(seed)
-        }))
-      };
+      return { results: (values as string[]).map(row) };
     },
     async first() {
       return null;

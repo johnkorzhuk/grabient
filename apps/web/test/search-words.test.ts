@@ -262,6 +262,44 @@ describe("a collection's tag as another of the site's languages says it", () => 
   });
 });
 
+describe("a tag that is words of form alone", () => {
+  it("answers the gallery's most liked palettes drawn in its form, as the site's word for it in another language does", async () => {
+    const env = testEnv();
+    const seeds = [
+      seedOf("#102a43", "#f0b429", "#829ab1"),
+      seedOf("#243b53", "#de911d", "#9fb3c8"),
+      seedOf("#334e68", "#cb6e17", "#bcccdc")
+    ];
+    await gallery(env, seeds);
+    // liked past every other palette of the gallery, the last the most
+    for (const [at, seed] of seeds.entries())
+      await run(
+        env.DB,
+        "UPDATE k_palettes SET likes_count = ? WHERE seed = ?",
+        1_000_000 + at,
+        seed
+      );
+    const id = await collection(env, GRABIENT, "public", unique("Words"), [seeds[0]]);
+    await run(
+      env.DB,
+      "UPDATE k_collections SET tags = ? WHERE id = ?",
+      JSON.stringify(["swatches"]),
+      id
+    );
+    const spanish = word("m");
+    await keepTranslations(env, "es", [], [{ tag: "swatches", word: spanish, note: "" }]);
+    await built(env);
+
+    const isolate = freshIsolate(env);
+    const english = await searchPalettes(isolate, "swatches");
+    expect([english.tier, english.items.slice(0, 3).map(item => [item.kseed, item.style])]).toEqual(
+      ["vocabulary", [...seeds].reverse().map(seed => [seed, "linearSwatches"])]
+    );
+    const found = await searchPalettes(isolate, spanish);
+    expect([found.tier, found.query, found.items]).toEqual(["vocabulary", spanish, english.items]);
+  });
+});
+
 describe("a palette's collection-mates", () => {
   it("lead the palettes like it from the built copy, and a palette an admin voted out of the collection is no mate and takes its words with it", async () => {
     const env = testEnv();
@@ -324,8 +362,8 @@ describe("the mark the schedule compares", () => {
       run(env.DB, "UPDATE auth_user SET role = ? WHERE id = ?", to, owner.id);
     expect(await syncSnapshot(env)).toMatchObject({ status: "built" });
     const before = await readMark(env.DB, "v1");
-    // the model's version, the file's format and fourteen numbers
-    expect(before.split(":")).toHaveLength(16);
+    // the model's version, the file's format, the build's rule and fourteen numbers
+    expect(before.split(":")).toHaveLength(17);
 
     await role("user");
     const demoted = await readMark(env.DB, "v1");

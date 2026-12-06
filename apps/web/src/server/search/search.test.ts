@@ -2,6 +2,7 @@ import { decodeSnapshot, encodeSnapshot } from "@grabient/search/snapshot.ts";
 import { describe, expect, test } from "vitest";
 import { canonicalRedirect } from "../canonical.ts";
 import {
+  likedAnswer,
   type SearchOptions,
   type SearchResult,
   searchOwnSeeds,
@@ -201,6 +202,75 @@ test("names are read whole: a piece of a cut word names nothing, and a tag past 
   expect([tagged.tier, tagged.items[0]?.tags]).toEqual(["named", ["sequential data", "heatmap"]]);
 });
 
+describe("words of form alone", () => {
+  const shipped = decodeSnapshot(searchFile("snapshot.bin"));
+  /* thirty palettes the gallery likes most, the first the most */
+  const liked = shipped.seeds.slice(100, 130);
+  const env = () => searchEnv({ DB: galleryDb(undefined, liked), AI: fakeAi(calls) });
+  const calls: { model: string; texts: string[] }[] = [];
+
+  test.each([
+    ["gradients", "linearGradient"],
+    ["Free CSS gradient generator", "linearGradient"],
+    ["swatches", "linearSwatches"],
+    ["color palettes", "linearSwatches"],
+    ["conic palette", "angularSwatches"],
+    ["the of", "linearGradient"]
+  ])("%s answers the most liked palettes, drawn in the form it names", async (words, style) => {
+    const found = await searchPalettes(env(), words, { limit: 24 });
+    expect([found.tier, found.total, found.indexable, found.read]).toEqual([
+      "vocabulary",
+      30,
+      false,
+      { phrases: [], unread: [], excluded: [] }
+    ]);
+    expect(found.items.map(item => item.kseed)).toEqual(liked.slice(0, 24));
+    expect(found.items.every(item => item.style === style)).toBe(true);
+    expect(likedAnswer(found)).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  test("a later page reads on through them, and a gallery that lists none or cannot be read answers as before", async () => {
+    const later = await searchPalettes(env(), "gradients", { limit: 24, offset: 24 });
+    expect(later.items.map(item => item.kseed)).toEqual(liked.slice(24));
+    const none = await searchPalettes(searchEnv(), "gradients");
+    expect([none.tier, none.items, likedAnswer(none)]).toEqual(["account", [], false]);
+    const whole = galleryDb(undefined, liked);
+    const busy = (sql: string) => {
+      if (/ORDER BY likes_count/.test(sql)) throw new Error("D1 is busy");
+      return whole.prepare(sql);
+    };
+    const DB = { ...whole, prepare: busy, withSession: () => ({ prepare: busy }) };
+    const failed = await searchPalettes(
+      searchEnv({ DB: DB as unknown as D1Database }),
+      "gradients"
+    );
+    expect([failed.tier, failed.items]).toEqual(["account", []]);
+  });
+
+  test("words that say more are read as they were: a color beside the form, a word nothing reads, and no word at all", async () => {
+    const [blue, plain] = [
+      await searchPalettes(env(), "blue gradients", { limit: 24 }),
+      await searchPalettes(searchEnv(), "blue gradients", { limit: 24 })
+    ];
+    expect([blue.tier, blue.read.phrases, blue.items]).toEqual([
+      "vocabulary",
+      ["blue"],
+      plain.items
+    ]);
+    expect((await searchPalettes(env(), "quibblefizz gradients")).tier).toBe("model");
+    expect((await searchPalettes(env(), "!!!")).tier).toBe("account");
+    // words of form that are a phrase of the vocabulary's own keep its reading
+    const radial = await searchPalettes(env(), "radial gradients", { limit: 24 });
+    expect([radial.tier, radial.read.phrases, likedAnswer(radial)]).toEqual([
+      "vocabulary",
+      ["radial gradient"],
+      false
+    ]);
+    expect(radial.items.map(item => item.kseed)).not.toEqual(liked.slice(0, 24));
+  });
+});
+
 describe("a collection's tag as another of the site's languages says it", () => {
   const shipped = decodeSnapshot(searchFile("snapshot.bin"));
   /* the shipped copy with what the site calls six tags elsewhere: one the names answer (crisp), three the vocabulary
@@ -217,10 +287,12 @@ describe("a collection's tag as another of the site's languages says it", () => 
         "医用画像",
         "tono compartido",
         "visualization",
-        "retro médica"
+        "retro médica",
+        "przy"
       ],
       ["sequential data", "datos secuenciales"],
       ["black swatches", "muestras negras"],
+      ["swatches", "muestrazq"],
       ["zqunheard tag", "etiqueta inaudita"],
       ["zqunheard triadic no blue", "etiqueta tríada sin azul"]
     ]
@@ -261,6 +333,30 @@ describe("a collection's tag as another of the site's languages says it", () => 
     );
     expect(calls.map(call => call.texts)).toEqual([["imagen médica"]]);
     expect((await searchPalettes(searchEnv(), "knackig")).tier).toBe("account");
+  });
+
+  test("a tag that is words of form alone answers the most liked palettes in that form, and is no text for a list someone holds", async () => {
+    const liked = shipped.seeds.slice(100, 130);
+    const calls: { model: string; texts: string[] }[] = [];
+    const env = saying({ DB: galleryDb(undefined, liked), AI: fakeAi(calls) });
+    const [found, english] = [
+      await searchPalettes(env, "muestrazq", { limit: 24 }),
+      await searchPalettes(env, "swatches", { limit: 24 })
+    ];
+    expect(answered(found)).toEqual(answered(english));
+    expect(found.items.map(item => [item.kseed, item.style])).toEqual(
+      liked.slice(0, 24).map(seed => [seed, "linearSwatches"])
+    );
+    expect(calls).toEqual([]);
+    // Saved keeps the reader's own words for the model, as before
+    await searchOwnSeeds(env, "muestrazq", shipped.seeds.slice(0, 50));
+    expect(calls.map(call => call.texts)).toEqual([["muestrazq"]]);
+    // a word of another language's grammar that the site says a tag with is that tag, never the most liked
+    const said = await searchPalettes(env, "przy", { limit: 24 });
+    expect(answered(said)).toEqual(
+      answered(await searchPalettes(env, "medical imaging", { limit: 24 }))
+    );
+    expect(likedAnswer(said)).toBe(false);
   });
 
   test("its cards are drawn in the form the tag names", async () => {

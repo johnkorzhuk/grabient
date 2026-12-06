@@ -11,6 +11,23 @@ const ROW =
   /^(\d+)\. \[[^\]]+\]\(https:\/\/grabient\.test\/(k[\w-]+)(\?[^)]*)?\): ([a-z ]+), ((?:`#[0-9a-f]{6}` ?)+)(, [\d,]+ likes?)?\. \[PNG\]\(https:\/\/grabient\.test\/(k[\w-]+)\.png(\?[^)]*)?\)$/;
 const rows = (text: string) => text.split("\n").flatMap(line => ROW.exec(line) ?? []);
 
+test("words of form alone are answered with the palettes people like most, and the answer says so", async () => {
+  const liked = ["kSPTe3fwAsOk8vq", "kUa4PZZb3QfsDv-Ug7_g", "kSS2vGgABJkyrym"];
+  const response = await answer(
+    ask("?q=gradients&limit=3"),
+    searchEnv({ DB: galleryDb(undefined, liked) })
+  );
+  expect(response.status).toBe(200);
+  const text = await response.text();
+  expect(
+    text.startsWith(
+      '# Palettes for "gradients"\n\nThese words name no color, mood or theme, so these are the 3 palettes on Grabient that people like most, of 3 found.'
+    )
+  ).toBe(true);
+  expect(text.split("\n").filter(line => /^\d+\. /.test(line))).toHaveLength(3);
+  expect(text).not.toContain("\nRead: ");
+});
+
 test("without words the search says how to ask, in Markdown any site may read, kept a day", async () => {
   const response = await answer(ask(""), searchEnv());
   expect(response.status).toBe(200);

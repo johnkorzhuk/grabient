@@ -17,7 +17,7 @@ import { fitOf } from "../collections/fit.ts";
 import { WORDS_PUBLIC } from "../collections/read.ts";
 import { loadModel, searchAsset } from "./files.ts";
 import { embeddings } from "./model.ts";
-import { describedNames, queryWords } from "./read.ts";
+import { describedNames } from "./read.ts";
 import { latestSnapshot, storedMark, storeSnapshot } from "./snapshot.ts";
 
 /** Five tables, each read once as counts and latest times: a row added, changed or removed anywhere the snapshot reads
@@ -52,9 +52,19 @@ const MARK_ORDER = [
 ] as const;
 type MarkRow = Record<(typeof MARK_ORDER)[number], number>;
 
-/** The numbers as one word, with the model version and the file format: a new model or format is a change too. */
+/** The rule by which a build keeps what it reads (siteOf). A change of the rule moves no row, so the mark counts it:
+    raised with such a change, the next run builds, and what the change keeps reaches the search without a row moving. */
+export const KEPT = 1;
+
+/** The numbers as one word, with the model version, the file format and the rule's number: a new model, format or rule
+    is a change too. */
 export const siteMark = (row: MarkRow, version: string): string =>
-  [version, `f${SNAPSHOT_FORMAT}`, ...MARK_ORDER.map(key => Number(row[key]) || 0)].join(":");
+  [
+    version,
+    `f${SNAPSHOT_FORMAT}`,
+    `k${KEPT}`,
+    ...MARK_ORDER.map(key => Number(row[key]) || 0)
+  ].join(":");
 
 export interface SiteRows {
   palettes: { seed: string }[];
@@ -135,9 +145,7 @@ export function siteOf(rows: SiteRows, mark: string): Site {
   const held = [...collections.values()].filter(c => c.seeds.length);
   /* What the site calls these collections' tags in its other languages, read as a query is and each once. The most
      carried tag comes first, so a word two tags share leads to the one more collections carry; a language's word
-     that reads as the tag itself says nothing new, and a word for a tag no public collection carries stays out. So
-     does a tag that is words of form alone (gradient, backgrounds): it is no search, and another language's word for
-     it may be one. */
+     that reads as the tag itself says nothing new, and a word for a tag no public collection carries stays out. */
   const words = new Map<string, string[]>();
   for (const row of rows.said ?? []) give(words, row.key, normalizeQuery(row.title));
   const carried = new Map<string, number>();
@@ -148,7 +156,7 @@ export function siteOf(rows: SiteRows, mark: string): Site {
     .flatMap(([tag]) => {
       const own = normalizeQuery(tag);
       const list = (words.get(tag) ?? []).filter(word => word !== own);
-      return list.length && queryWords(tag).length ? [[tag, ...list]] : [];
+      return list.length ? [[tag, ...list]] : [];
     });
   return {
     seeds: rows.palettes.map(p => p.seed),

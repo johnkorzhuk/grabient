@@ -400,8 +400,10 @@ const BUDGETS = {
   // words of the same day. The slow-press report (6 Dec 2026: its route, its limits and its count, its reader loading
   // with the first report) took it from 246.73 to 246.82. A collection's tag read as the site says it in another
   // language (6 Dec 2026: the snapshot's keeping of those words, their lookup, and the palettes' and the collections'
-  // searches reading through it; the job that gathers them loads with the schedule) took it from 246.82 to 247.07
-  workerStart: 247.3,
+  // searches reading through it; the job that gathers them loads with the schedule) took it from 246.82 to 247.07.
+  // Words of form alone answered with the most liked palettes (6 Dec 2026: the search telling such words and reading
+  // the gallery's list for them, and what tells an app of such an answer saying so) took it to 247.2
+  workerStart: 247.5,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders

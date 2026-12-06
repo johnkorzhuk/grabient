@@ -17,6 +17,7 @@ import {
   tagSaid
 } from "../search/rank.ts";
 import {
+  formAlone,
   hexLiterals,
   type KnownQuery,
   knownQuery,
@@ -122,12 +123,13 @@ export async function searchSpace(
         };
       if (known?.whole) return { reading: ofVocabulary(known) };
       /* words the vocabulary does not read whole may be a collection's tag as another of the site's languages says
-         it: they are read as the tag is, and where the model reads them it is the tag's own text it is given */
+         it: they are read as the tag is, and where the model reads them it is the tag's own text it is given, unless
+         the tag is words of form alone (gradients), which are no text for it */
       const tag = tagSaid(snapshot, query);
       const said = tag ? knownQuery(vocabulary, tag) : null;
       if (said?.whole) return { reading: ofVocabulary(said) };
       if (!options.model) return { reading: ofVocabulary(known) };
-      const text = tag ?? query;
+      const text = tag && !formAlone(tag) ? tag : query;
       const payer = options.who ? { app: options.who } : undefined;
       const read = await modelQuery(bound, text, {
         request: options.request,
