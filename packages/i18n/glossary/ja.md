@@ -127,3 +127,20 @@ The palettes' generated names (`colorname.ts`) use the everyday color words, wit
   カラーパレット, 配色.
 - On the About page a drawn strip is グラデーション, never 帯, which is kept for the swatch styles.
 - Long vowels are written out: エディター, ユーザー, ブラウザー, シェーダー, パラメーター.
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| color stop (Figma's, Photoshop's, CSS's) | カラーストップ; Photoshop's own word once in brackets: カラー分岐点 |
+| value (the painters' word for lightness) | 明度, said as one of 色の三属性 (明度・彩度・色相): Japanese has one word for value and lightness |
+| saturation (a color picker's S) | S（飽和度） |
+| Curves adjustment | トーンカーブ |
+| corner (in a graph's line) | 角; a line with corners is 折れ線 |
+| color ramp / color scale | カラーランプ / カラースケール |
+| hue shift, hue shifting | 色相シフト（hue shifting） |
+| out of gamut | 色域外 |
+| tints and shades / grayscale / rainbow | ティントとシェード（1色の濃淡） / グレースケール / 虹 |
+| pixel art / design system | ドット絵 / デザインシステム |

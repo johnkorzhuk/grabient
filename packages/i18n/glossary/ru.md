@@ -116,3 +116,19 @@ an arrow would be read aloud as «стрелка вправо». A name stands i
 black чёрный · white белый · gray серый · red красный · orange оранжевый · yellow жёлтый · green зелёный ·
 teal бирюзовый · blue синий, light blue голубой, dark blue тёмно-синий, navy морской синий · purple фиолетовый · pink розовый.
 Dark and light are «тёмно-» and «светло-».
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | светлота, in the art schools' triad «светлота, насыщенность и цветовой тон»: «тон» alone is hue here, so the painters' «тон» for value is not used |
+| saturation (a color picker's S) | насыщенность |
+| Curves adjustment | коррекция «Кривые» |
+| corner (in a graph's line) | излом; a line with corners is «ломаная линия» |
+| color ramp / color scale | цветовая рампа / цветовая шкала |
+| hue shift, hue shifting | сдвиг тона; hue shifting beside it once |
+| out of gamut | вне охвата |
+| tints and shades / grayscale / rainbow | светлые и тёмные оттенки / градации серого / радуга |
+| pixel art / design system | пиксель-арт / дизайн-система |

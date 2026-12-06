@@ -136,3 +136,19 @@ The palette search knows Indonesian words (its lexicon has nyaman, biru navy, se
 Names of formats and standards stay as they are: OKLCH, OKLab, sRGB, Display P3, CSS, SVG, PNG, JPG, WebP, JSON,
 GLSL, WGSL, Shadertoy, Figma, MCP, URL, Markdown, JavaScript, and the companies and products (Google, Cloudflare,
 Resend, iPhone).
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | nilai, with value in brackets once |
+| saturation (a color picker's S) | saturasi |
+| Curves adjustment | penyesuaian Curves, as Photoshop's English menus say it |
+| corner (in a graph's line) | sudut |
+| color ramp / color scale | color ramp / skala warna |
+| hue shift, hue shifting | pergeseran rona; hue shifting beside it once |
+| out of gamut | di luar gamut |
+| tints and shades / grayscale / rainbow | tint dan shade / grayscale / pelangi |
+| pixel art / design system | pixel art / design system |

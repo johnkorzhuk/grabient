@@ -34,6 +34,7 @@ product word gets its translation. Consistency matters more than any single choi
 | shortcuts | The keyboard shortcuts: the list ? opens, and the page that lists and changes them (Shortcuts, at /bindings). |
 | sign in / sign out / account / settings | The account words. |
 | agent | Grabient's automated curators that make collections ("made by people and by Grabient agents"). |
+| color stop, value, Curves, hue shift, color ramp, out of gamut, tints and shades | Not the product's words: the words of design tools (Figma, Photoshop, CSS) and of art school that the About page explains the algorithm with. Say each as your language's tools and art teachers do; where artists know a practice by its English name (hue shifting, color ramp), keep the English beside yours once. Each language's choices are at the end of its file. |
 
 Names of formats and standards are never translated: OKLCH, OKLab, sRGB, CSS, SVG, PNG, JSON, GLSL, WGSL, Shadertoy,
 Figma, MCP, URL.

@@ -128,3 +128,19 @@ time; add a row when a new product word gets its translation.
 
 đen, trắng, xám, xám đậm; đỏ, cam, vàng, xanh lá, xanh cổ vịt (teal), xanh dương, tím, hồng;
 "dark X" = "X đậm", "light X" = "X nhạt" ("vàng nhạt", "xanh dương đậm").
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | sắc độ, the art schools' word |
+| saturation (a color picker's S) | độ bão hòa |
+| Curves adjustment | công cụ Curves, as Photoshop's English menus say it |
+| corner (in a graph's line) | chỗ gãy; the line is "những đoạn thẳng gãy góc" |
+| color ramp / color scale | dải màu (color ramp) / thang màu |
+| hue shift, hue shifting | dịch chuyển tông màu; hue shifting beside it once |
+| out of gamut | ngoài gam |
+| tints and shades / grayscale / rainbow | sắc nhạt và sắc đậm / thang độ xám / cầu vồng |
+| pixel art / design system | pixel art / design system |

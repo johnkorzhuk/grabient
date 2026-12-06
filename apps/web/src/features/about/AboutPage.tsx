@@ -30,8 +30,10 @@ import { createFigure, type Figure } from "./figure.ts";
    keyframes, each axis as its numbers over its plot, and its actions, with the editor's keys while the page is open.
    The steps figure draws that palette as the editor's strip does, and the gamut figure is the chroma row over a palette
    that asks for more than a screen shows. Code, formulas, numbers and the seed's layout read left to right in every
-   language. The readers are designers and developers around the world: plain words come before notation, a term's
-   meaning comes with it the first time, and the tools they already use are the reference. */
+   language. The readers are designers, artists and developers around the world: plain words come before notation, a
+   term's meaning comes with it the first time, and the tools they already use are the reference. Its terms are the
+   ones design tools and art schools print (color stops, Curves, value, hue shift, out of gamut, color ramp), which are
+   also the words this subject is searched by; the generator's own searches are the home page's. */
 
 const hexesOf = (P: Palette, n: number) => sampleStops(P, n).map(stop => stop.hex);
 /* the luminances a strip of colors flashes by, for the guard against a held key's flashing */
@@ -91,7 +93,7 @@ function KeyframesFigure(props: { figure: Figure; onPress: (e: PointerEvent) => 
     <div onPointerDown={e => props.onPress(e)}>
       <FigurePane
         note={t(
-          "The dots are keyframes. The graph shows lightness, chroma and hue along the gradient. Drag a dot to change a keyframe."
+          "The dots are the keyframes. The three graphs show lightness, chroma, and hue along the gradient. Drag a dot to change a keyframe."
         )}
         act={<ResetPress figure={f} />}
       >
@@ -221,7 +223,8 @@ function GamutFigure() {
 }
 
 /* each recipe's caption is a message, translated where the figure is drawn. Sunset's last hue is −10°, the short way
-   from 20°; 350° would take the long way, through green and blue */
+   from 20°; 350° would take the long way, through green and blue. Tints and shades asks for no more chroma than sRGB
+   shows anywhere along its curve, so its numbers are the ones drawn */
 const RECIPES: readonly [Palette, string][] = [
   [
     canonical({
@@ -243,7 +246,7 @@ const RECIPES: readonly [Palette, string][] = [
         { l: 0.66, c: 0.16, h: 370 }
       ]
     }),
-    msg("Spectrum: two keyframes with equal lightness and chroma, and hue that travels 360°.")
+    msg("Rainbow: two keyframes with the same lightness and chroma, and a hue that travels 360°.")
   ],
   [
     canonical({
@@ -253,6 +256,18 @@ const RECIPES: readonly [Palette, string][] = [
       ]
     }),
     msg("Duotone: two keyframes far apart in lightness (0.92 and 0.22) and 130° apart in hue.")
+  ],
+  [
+    canonical({
+      anchors: [
+        { l: 0.96, c: 0.018, h: 255 },
+        { l: 0.6, c: 0.16, h: 255 },
+        { l: 0.24, c: 0.07, h: 255 }
+      ]
+    }),
+    msg(
+      "Tints and shades: one hue (255°), lightness from 0.96 to 0.24, and the most chroma in the middle."
+    )
   ],
   [
     canonical({
@@ -271,7 +286,7 @@ const RECIPES: readonly [Palette, string][] = [
         { l: 0.14, c: 0, h: 0 }
       ]
     }),
-    msg("Grays: chroma 0 at every keyframe.")
+    msg("Grayscale: chroma 0 at every keyframe.")
   ]
 ];
 
@@ -407,10 +422,12 @@ export function AboutPage() {
     <article class={styles.article}>
       <header class={styles.heading}>
         <Text variant="title" as="h1">
-          {t("About Grabient")}
+          {t("How Grabient makes smooth gradients")}
         </Text>
         <Text variant="lede">
-          {t("Grabient makes gradients from keyframes: 2 to 8 colors joined by a smooth curve.")}
+          {t(
+            "Grabient is a gradient generator built on OKLCH, a color space made to match how we see color. You choose 2 to 8 colors, it draws a smooth curve through them, and every color of the gradient comes from that curve."
+          )}
         </Text>
       </header>
 
@@ -418,33 +435,33 @@ export function AboutPage() {
         <Text variant="h2">{t("1 · Keyframes")}</Text>
         <Text variant="body">
           {t(
-            "A keyframe is a color you choose. As in animation, you set a few and the colors between them are filled in. A palette has 2 to 8 keyframes, spaced evenly along the gradient, which passes through each one:"
+            "In Figma, Photoshop, or CSS, a gradient is built from color stops. Grabient calls its color stops keyframes, a word from animation: you set a few key colors, and Grabient works out every color between them. A palette has 2 to 8 keyframes. They are always spaced evenly along the gradient, so you choose colors and never positions:"
           )}
         </Text>
         <KeyframesFigure figure={figure} onPress={press} />
         <Text variant="body">
           {rich(
-            "Each keyframe is three numbers in OKLCH. Lightness <c>L</c> runs from 0 (black) to 1 (white). Chroma <c>C</c> is how colorful it is: 0 is gray, and the most vivid screen colors are around 0.3. Hue <c>H</c> is the angle on the color wheel, in degrees.",
+            "Each keyframe is a color in OKLCH: three numbers that match how painters describe a color, by its value, its chroma, and its hue. Lightness <c>L</c> is the painter's value, from 0 (black) to 1 (white). Chroma <c>C</c> is how strong the color is, close to what a color picker calls saturation: 0 is gray, and the most vivid colors on a screen are near 0.3. Hue <c>H</c> is the angle on the color wheel, in degrees.",
             CODE
           )}
         </Text>
       </section>
 
       <section class={styles.section}>
-        <Text variant="h2">{t("2 · The formula")}</Text>
+        <Text variant="h2">{t("2 · Three curves")}</Text>
         <Text variant="body">
           {t(
-            "Lightness, chroma and hue each have their own curve, drawn in the graph above. Each curve passes through the keyframes and bends smoothly between them. The color at any point is the three curves read there."
+            "Lightness, chroma, and hue each follow a curve of their own: the three graphs in the figure above. Each curve passes through every keyframe and bends smoothly from one to the next, like the line in a Curves adjustment. Together, the three curves set the color at every point along the gradient."
           )}
         </Text>
         <Text variant="body">
           {t(
-            "CSS and Figma gradients join their color stops with straight lines, so a faint edge can show where the blend changes pace."
+            "On a graph, a CSS or Figma gradient is straight lines with a corner at every color stop, and the eye can catch a corner as a faint edge in the blend. Grabient's curves have no corners, so the gradient stays smooth through every keyframe."
           )}
         </Text>
         <Text variant="body">
           {rich(
-            "In the formula, <c>t</c> runs from 0 at the start of the gradient to 1 at the end. With <c>K</c> keyframes, keyframe <c>i</c> sits at <c>t = i / (K − 1)</c>, counting from 0. Each curve is a Catmull–Rom spline, and <c>gamut()</c> fits the color to the screen (section 6):",
+            "For developers, the formula: <c>t</c> runs from 0 at the start of the gradient to 1 at the end. With <c>K</c> keyframes, keyframe <c>i</c> sits at <c>t = i / (K − 1)</c>, counting from 0. Each curve is a Catmull–Rom spline, a curve from computer graphics that passes through every point it is given, and <c>gamut()</c> fits the color to the screen (section 6):",
             CODE
           )}
         </Text>
@@ -459,22 +476,23 @@ export function AboutPage() {
         <Text variant="h2">{t("3 · Steps")}</Text>
         <Text variant="body">
           {t(
-            "To draw the gradient, Grabient takes colors at evenly spaced points, called steps. The first and last steps are the first and last keyframes. Gradient styles use the steps as color stops. Band styles show each step as a band of flat color. There are never fewer steps than keyframes:"
+            "To draw the gradient, Grabient takes a set number of colors from the curve, evenly spaced. These are the steps, and the first and last are the first and last keyframes. A gradient style blends from each step to the next, so more steps follow the curve more closely. A band style shows each step as a flat swatch, which makes the palette a color ramp, or color scale, for a design system, a chart, or pixel art. There are never fewer steps than keyframes:"
           )}
         </Text>
         <StepsFigure figure={figure} onPress={press} />
       </section>
 
       <section class={styles.section}>
-        <Text variant="h2">{t("4 · Why OKLCH")}</Text>
+        <Text variant="h2">{t("4 · Why OKLCH, not RGB or HSL")}</Text>
         <Text variant="body">
-          {t(
-            "RGB and HSL describe how a screen mixes light, and their numbers often don't match what we see. Pure yellow and pure blue both have an HSL lightness of 50%, yet the yellow looks far lighter. OKLCH gives them 0.97 and 0.45. It is Björn Ottosson's OKLab in polar form, built so equal changes in its numbers look equal. Two colors mixed both ways:"
+          {rich(
+            "RGB and HSL describe how a screen makes a color, not how the color looks. In HSL, pure yellow and pure blue have the same lightness, 50%, yet the yellow looks far lighter. OKLCH measures color as the eye sees it: it gives that yellow a lightness of 0.97 and that blue 0.45. It is OKLab, the color space Björn Ottosson published in 2020, written as lightness, chroma, and hue, and CSS supports it as <c>oklch()</c>. The difference shows when two colors are blended:",
+            CODE
           )}
         </Text>
         <FigurePane
           note={t(
-            "Green and magenta mixed in RGB (top) and OKLCH (bottom). The RGB mix turns gray in the middle."
+            "Green and magenta blended in RGB (top) and in OKLCH (bottom). The RGB blend turns gray in the middle. The OKLCH blend stays vivid."
           )}
         >
           <div class={styles.pair}>
@@ -484,21 +502,26 @@ export function AboutPage() {
         </FigurePane>
         <Text variant="body">
           {t(
-            "Since lightness, chroma and hue are separate, changing a keyframe's hue keeps its lightness."
+            "An RGB blend cuts straight across the color wheel, and the center of the wheel is gray. An OKLCH gradient goes around the wheel instead, so the colors between two vivid keyframes are vivid too. The three numbers are also independent: change a keyframe's hue and its lightness stays as it was."
           )}
         </Text>
       </section>
 
       <section class={styles.section}>
-        <Text variant="h2">{t("5 · Hue beyond 360°")}</Text>
+        <Text variant="h2">{t("5 · Hue shift")}</Text>
         <Text variant="body">
           {t(
-            "Between two hues, a gradient can go either way around the color wheel, and most tools take the shorter way. Grabient lets hue count past 360°: 690° is the same color as 330°, one lap later. The gradient goes the whole way:"
+            "When painters and pixel artists shade a color, they turn its hue as well: lights lean toward yellow, and shadows toward blue. This is called hue shifting. In Grabient, the hue shift is the Travel field: the degrees the hue turns from the first keyframe to the last."
+          )}
+        </Text>
+        <Text variant="body">
+          {t(
+            "There are two ways around the color wheel from one hue to the next, and CSS takes the shorter one unless told otherwise. In Grabient you choose, because hue can count past 360°: 690° is the same hue as 330°, one full turn later, and the gradient makes the whole turn:"
           )}
         </Text>
         <FigurePane
           note={t(
-            "Both strips end on the same color. Top: hue 210° to 330°. Bottom: 210° to 690°, one more lap."
+            "Both gradients end on the same color. Top: hue 210° to 330°. Bottom: 210° to 690°, one full turn more."
           )}
         >
           <div class={styles.pair}>
@@ -508,16 +531,16 @@ export function AboutPage() {
         </FigurePane>
         <Text variant="body">
           {t(
-            "A palette's travel is its last hue minus its first, laps included, so a full rainbow travels 360°. Neighboring keyframes can be up to 540° apart."
+            "Travel is the last hue minus the first, full turns included, so a rainbow travels 360°. From one keyframe to the next, the hue can turn up to 540°, a turn and a half."
           )}
         </Text>
       </section>
 
       <section class={styles.section}>
-        <Text variant="h2">{t("6 · Colors a screen can't show")}</Text>
+        <Text variant="h2">{t("6 · Colors out of gamut")}</Text>
         <Text variant="body">
           {rich(
-            "OKLCH can describe colors more vivid than a screen can show. For those, Grabient keeps the lightness and hue and lowers the chroma until the color fits: sRGB on a standard screen, Display P3 on a wide-gamut one. CSS Color 4 does the same for <c>oklch()</c> colors:",
+            "OKLCH can describe colors more vivid than a screen can show. A screen's range of colors is its gamut, and a color outside it is out of gamut, the warning Photoshop gives for a color a printer can't reproduce. Grabient keeps such a color's lightness and hue and lowers its chroma until it fits: into sRGB on a standard screen, into Display P3 on a wide-gamut one. The CSS Color 4 standard describes the same method for <c>oklch()</c> colors:",
             CODE
           )}
         </Text>
@@ -526,7 +549,9 @@ export function AboutPage() {
 
       <section class={styles.section}>
         <Text variant="h2">{t("7 · Recipes")}</Text>
-        <Text variant="body">{t("Some palettes and the curves that make them:")}</Text>
+        <Text variant="body">
+          {t("Six familiar palettes, with the numbers that make each one:")}
+        </Text>
         <For each={RECIPES} keyed={false}>
           {recipe => (
             <FigurePane
@@ -558,14 +583,14 @@ export function AboutPage() {
         {/* the first figure's palette by its seed, which follows the figure as it changes */}
         <Text variant="body">
           {rich(
-            "Every palette's address holds its seed, a short code for its keyframes. The first figure's seed is <c>{seed}</c>.",
+            "A whole palette, every keyframe, is written into its link as a short code called the seed. Anyone who opens the link gets the same palette, with no file and no account. The seed of the first figure on this page is <c>{seed}</c>.",
             SEED,
             { seed: figure.seed() }
           )}
         </Text>
         <Text variant="body">
           {rich(
-            "A seed is <c>k</c> followed by the keyframes packed into bits: 8 for lightness, 8 for chroma, 9 for the first hue, then 10 for each later hue, stored as the change from the one before:",
+            "For developers: a seed is the letter <c>k</c> followed by the keyframes packed into bits. Each keyframe takes 8 bits for lightness and 8 for chroma. The first hue takes 9 bits, and each later hue takes 10, stored as the turn from the hue before:",
             CODE
           )}
         </Text>

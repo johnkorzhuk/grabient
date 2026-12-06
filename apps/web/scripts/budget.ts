@@ -225,7 +225,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      the others by 0.1 inside their budgets */
   /* the Appearance menu's press answered before its effect tiles' pictures (ui/drawn.ts, 5 Dec 2026), 0.12 to 0.14
      KB of the start every page shares, took it from 257.98 to 258.10 */
-  "/about": { route: "src/routes/about.tsx", budget: 258.5 }
+  /* the page's own words, said again in design tools' and art schools' terms with a sixth recipe (5 Dec 2026, John:
+     "this copy is terrible. Edit it."), took it from 258.10 to 258.9: the English is the messages' key, so the route
+     ships every sentence of it */
+  "/about": { route: "src/routes/about.tsx", budget: 259 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -319,8 +322,11 @@ const BUDGETS = {
   // which the Worker draws in every list it answers, took it from 1506.2 to 1507.6. The search for agents (30 Nov
   // 2026: the palette search in Markdown at /.well-known/search, its answer loaded with its first request, and its
   // tags in every page's head) took it from 1507.4 to 1510.3. The Spanish titles of a collection of one color (3 Dec
-  // 2026: their four forms and 17 more colors' names, in every language's catalog) took it to 1513.4
-  worker: 1514.5,
+  // 2026: their four forms and 17 more colors' names, in every language's catalog) took it to 1513.4. The About
+  // page's own words (5 Dec 2026, John: "this copy is terrible. Edit it."), which the Worker renders: said again in
+  // design tools' and art schools' terms, with a sixth recipe and what llms.txt says of the page, they took it from
+  // 1513.0 to 1513.1 to 1513.9 to 1514.6, by the build. The budget stands the builds' spread over it
+  worker: 1516,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with

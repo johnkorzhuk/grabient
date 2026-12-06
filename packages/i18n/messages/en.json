@@ -13,49 +13,49 @@
   "1 · Keyframes": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:418"
+      "apps/web/src/features/about/AboutPage.tsx:435"
     ]
   },
-  "2 · The formula": {
+  "2 · Three curves": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:434"
+      "apps/web/src/features/about/AboutPage.tsx:451"
     ]
   },
   "3 · Steps": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:459"
+      "apps/web/src/features/about/AboutPage.tsx:476"
     ]
   },
-  "4 · Why OKLCH": {
+  "4 · Why OKLCH, not RGB or HSL": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:469"
+      "apps/web/src/features/about/AboutPage.tsx:486"
     ]
   },
-  "5 · Hue beyond 360°": {
-    "note": "About: heading.",
+  "5 · Hue shift": {
+    "note": "About: heading. A hue shift is the artists' word for a hue that changes along a ramp of colors.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:493"
+      "apps/web/src/features/about/AboutPage.tsx:511"
     ]
   },
-  "6 · Colors a screen can't show": {
-    "note": "About: heading.",
+  "6 · Colors out of gamut": {
+    "note": "About: heading. Out of gamut as your language's Photoshop says it.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:517"
+      "apps/web/src/features/about/AboutPage.tsx:540"
     ]
   },
   "7 · Recipes": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:528"
+      "apps/web/src/features/about/AboutPage.tsx:551"
     ]
   },
   "8 · The seed": {
     "note": "About: heading.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:557"
+      "apps/web/src/features/about/AboutPage.tsx:582"
     ]
   },
   "<signin>Sign in</signin> as its owner to see it.": {
@@ -73,7 +73,7 @@
   "A collection of color palettes on Grabient.": {
     "note": "Collection page description before it is known.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1030"
+      "apps/web/src/lib/page-meta.ts:1036"
     ]
   },
   "A color palette's path through the OKLCH color space": {
@@ -95,16 +95,10 @@
       "packages/email/src/partner.ts:143"
     ]
   },
-  "A keyframe is a color you choose. As in animation, you set a few and the colors between them are filled in. A palette has 2 to 8 keyframes, spaced evenly along the gradient, which passes through each one:": {
-    "note": "About: paragraph.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:420"
-    ]
-  },
   "A keyframe set from a hex color keeps that exact color, in 24 bits. Such a seed runs from 9 to 50 characters.": {
     "note": "About: paragraph.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:581"
+      "apps/web/src/features/about/AboutPage.tsx:606"
     ]
   },
   "A new palette each time": {
@@ -113,22 +107,16 @@
       "apps/web/src/features/examples/Profile.tsx:102"
     ]
   },
-  "A palette's travel is its last hue minus its first, laps included, so a full rainbow travels 360°. Neighboring keyframes can be up to 540° apart.": {
-    "note": "About: paragraph.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:510"
-    ]
-  },
   "A phone's lock screen with the palette as its wallpaper": {
     "note": "Screen reader name of the picture of a phone's lock screen. The palette is its background, with a clock and date.",
     "refs": [
       "apps/web/src/features/examples/Wallpapers.tsx:192"
     ]
   },
-  "A seed is <c>k</c> followed by the keyframes packed into bits: 8 for lightness, 8 for chroma, 9 for the first hue, then 10 for each later hue, stored as the change from the one before:": {
-    "note": "About: paragraph.",
+  "A whole palette, every keyframe, is written into its link as a short code called the seed. Anyone who opens the link gets the same palette, with no file and no account. The seed of the first figure on this page is <c>{seed}</c>.": {
+    "note": "About: paragraph; <c> holds the seed.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:567"
+      "apps/web/src/features/about/AboutPage.tsx:585"
     ]
   },
   "About": {
@@ -138,13 +126,6 @@
       "apps/web/src/app/AccountMenu.tsx:132",
       "apps/web/src/app/site.ts:37",
       "apps/web/src/app/site.ts:81"
-    ]
-  },
-  "About Grabient": {
-    "note": "About page title.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:410",
-      "apps/web/src/lib/page-meta.ts:415"
     ]
   },
   "About and account": {
@@ -351,6 +332,12 @@
       "apps/web/src/features/account/settings/Appearance.tsx:34"
     ]
   },
+  "An RGB blend cuts straight across the color wheel, and the center of the wheel is gray. An OKLCH gradient goes around the wheel instead, so the colors between two vivid keyframes are vivid too. The three numbers are also independent: change a keyframe's hue and its lightness stays as it was.": {
+    "note": "About: paragraph.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:504"
+    ]
+  },
   "An app on this computer": {
     "note": "Connect page: where the answer returns, an app on this computer.",
     "refs": [
@@ -373,7 +360,7 @@
     "note": "Field: the gradient's angle in degrees.",
     "refs": [
       "apps/web/src/features/editor/GlassControls.tsx:212",
-      "packages/ui/src/Appearance.tsx:244",
+      "packages/ui/src/Appearance.tsx:257",
       "packages/ui/src/Curation.tsx:271"
     ]
   },
@@ -424,20 +411,20 @@
   "Appearance": {
     "note": "The appearance press (style, steps and angle): its tooltip, and the heading of its menu.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:301",
-      "packages/ui/src/Appearance.tsx:59"
+      "packages/ui/src/Appearance.tsx:314",
+      "packages/ui/src/Appearance.tsx:60"
     ]
   },
   "Appearance: {label}": {
     "note": "Screen reader name of the appearance press, with the style.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:78"
+      "packages/ui/src/Appearance.tsx:79"
     ]
   },
   "Appearance: {label}, {summary}": {
     "note": "Screen reader name of the appearance press, with the style, steps and angle.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:78"
+      "packages/ui/src/Appearance.tsx:79"
     ]
   },
   "Apply to all palettes": {
@@ -474,7 +461,7 @@
     "note": "Style choice: each palette in the style it was saved in.",
     "refs": [
       "packages/engine/src/view.ts:31",
-      "packages/ui/src/Appearance.tsx:42"
+      "packages/ui/src/Appearance.tsx:43"
     ]
   },
   "Aurora": {
@@ -489,8 +476,8 @@
       "apps/web/src/features/editor/GlassControls.tsx:176",
       "apps/web/src/features/editor/GlassControls.tsx:218",
       "apps/web/src/features/editor/GroundField.tsx:44",
-      "packages/ui/src/Appearance.tsx:238",
-      "packages/ui/src/Appearance.tsx:250",
+      "packages/ui/src/Appearance.tsx:251",
+      "packages/ui/src/Appearance.tsx:263",
       "packages/ui/src/ExportPanel.tsx:129",
       "packages/ui/src/ExportPanel.tsx:209",
       "packages/ui/src/SizeControl.tsx:204",
@@ -557,12 +544,6 @@
       "packages/ui/src/curation.ts:17"
     ]
   },
-  "Between two hues, a gradient can go either way around the color wheel, and most tools take the shorter way. Grabient lets hue count past 360°: 690° is the same color as 330°, one lap later. The gradient goes the whole way:": {
-    "note": "About: paragraph.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:495"
-    ]
-  },
   "Blob": {
     "note": "Editor, the Appearance menu: the name of a style tile, and of the header's button while it plays, that plays the palette as an animated blob, a soft amorphous shape of its colors.",
     "refs": [
@@ -571,10 +552,10 @@
       "apps/web/src/features/editor/effect-page.ts:42"
     ]
   },
-  "Both strips end on the same color. Top: hue 210° to 330°. Bottom: 210° to 690°, one more lap.": {
-    "note": "About: caption.",
+  "Both gradients end on the same color. Top: hue 210° to 330°. Bottom: 210° to 690°, one full turn more.": {
+    "note": "About: caption of two gradients.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:500"
+      "apps/web/src/features/about/AboutPage.tsx:523"
     ]
   },
   "Brings in what changed here since you saved it. Your own changes stay.": {
@@ -626,12 +607,6 @@
     "note": "Figure footer: the palette's highest chroma.",
     "refs": [
       "packages/ui/src/figure.ts:193"
-    ]
-  },
-  "CSS and Figma gradients join their color stops with straight lines, so a faint edge can show where the blend changes pace.": {
-    "note": "About: paragraph.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:441"
     ]
   },
   "CSS gradient generator and color palette finder. Browse and edit gradient palettes, then export them as CSS, SVG, PNG or a shader.": {
@@ -776,7 +751,7 @@
     "refs": [
       "apps/web/src/mcp-view/PaletteView.tsx:426",
       "apps/web/src/mcp-view/PaletteView.tsx:427",
-      "packages/ui/src/Appearance.tsx:189",
+      "packages/ui/src/Appearance.tsx:194",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/ExportPanel.tsx:155"
     ]
@@ -814,8 +789,8 @@
     "refs": [
       "apps/web/src/app/AccountMenu.tsx:118",
       "apps/web/src/features/collections/CollectionPage.tsx:786",
-      "apps/web/src/features/editor/StaticPalette.tsx:150",
-      "apps/web/src/lib/page-meta.ts:1122",
+      "apps/web/src/features/editor/StaticPalette.tsx:152",
+      "apps/web/src/lib/page-meta.ts:1128",
       "apps/web/src/lib/page-meta.ts:961",
       "packages/ui/src/ListNav.tsx:12"
     ]
@@ -846,31 +821,31 @@
   "Collections of gradients and color palettes by color, theme and use, from people and Grabient agents. Open any palette to edit and export it.": {
     "note": "Collections list description in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1249"
+      "apps/web/src/lib/page-meta.ts:1258"
     ]
   },
   "Collections of gradients and color palettes for {query}, by people and Grabient agents.": {
     "note": "Description of a collections search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1237"
+      "apps/web/src/lib/page-meta.ts:1246"
     ]
   },
   "Collections of gradients and color palettes gaining likes now, from people and Grabient agents. Open any palette to edit and export it.": {
     "note": "Rising collections list description in search results. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1246"
+      "apps/web/src/lib/page-meta.ts:1255"
     ]
   },
   "Collections of gradients and color palettes like {name}, by people and Grabient agents.": {
     "note": "Description of a collections search by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1233"
+      "apps/web/src/lib/page-meta.ts:1242"
     ]
   },
   "Collections of gradients and color palettes on Grabient": {
     "note": "Alt text of the collections list's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1257"
+      "apps/web/src/lib/page-meta.ts:1266"
     ]
   },
   "Color format": {
@@ -1043,8 +1018,8 @@
       "apps/web/src/features/collections/HexCodes.tsx:75",
       "apps/web/src/features/examples/Swatches.tsx:149",
       "packages/ui/src/ColorCodes.tsx:26",
-      "packages/ui/src/ColorCodes.tsx:36",
-      "packages/ui/src/ColorCodes.tsx:37",
+      "packages/ui/src/ColorCodes.tsx:30",
+      "packages/ui/src/ColorCodes.tsx:38",
       "packages/ui/src/CopyButton.tsx:31",
       "packages/ui/src/CopyButton.tsx:37",
       "packages/ui/src/CopyButton.tsx:51",
@@ -1120,7 +1095,7 @@
     "refs": [
       "apps/web/src/features/collections/HexCodes.tsx:33",
       "apps/web/src/features/examples/Swatches.tsx:348",
-      "packages/ui/src/ColorCodes.tsx:38",
+      "packages/ui/src/ColorCodes.tsx:40",
       "packages/ui/src/StopStrip.tsx:172"
     ]
   },
@@ -1573,7 +1548,7 @@
   "Dotted: the chroma asked for. Solid: what the screen shows. Drag the line to ask for more or less.": {
     "note": "About: caption of the chroma plot. The dotted line is the chroma the keyframes ask for, the solid line what the screen can show.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:210"
+      "apps/web/src/features/about/AboutPage.tsx:212"
     ]
   },
   "Download": {
@@ -1586,7 +1561,7 @@
   "Download PNG": {
     "note": "Link: downloads the palette as a PNG.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:152",
+      "apps/web/src/features/editor/StaticPalette.tsx:154",
       "apps/web/src/features/examples/Wallpapers.tsx:243"
     ]
   },
@@ -1653,19 +1628,19 @@
   "Duotone: two keyframes far apart in lightness (0.92 and 0.22) and 130° apart in hue.": {
     "note": "About: a recipe.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:255"
+      "apps/web/src/features/about/AboutPage.tsx:258"
     ]
   },
-  "Each keyframe is three numbers in OKLCH. Lightness <c>L</c> runs from 0 (black) to 1 (white). Chroma <c>C</c> is how colorful it is: 0 is gray, and the most vivid screen colors are around 0.3. Hue <c>H</c> is the angle on the color wheel, in degrees.": {
-    "note": "About: paragraph; <c> holds a symbol.",
+  "Each keyframe is a color in OKLCH: three numbers that match how painters describe a color, by its value, its chroma, and its hue. Lightness <c>L</c> is the painter's value, from 0 (black) to 1 (white). Chroma <c>C</c> is how strong the color is, close to what a color picker calls saturation: 0 is gray, and the most vivid colors on a screen are near 0.3. Hue <c>H</c> is the angle on the color wheel, in degrees.": {
+    "note": "About: paragraph; <c> holds a symbol. Value is the art school word for how light a color is (Munsell's value), saturation the S of a color picker. Where your language says value and lightness, or chroma and saturation, with one word, say it once and keep the sentence true.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:426"
+      "apps/web/src/features/about/AboutPage.tsx:443"
     ]
   },
   "Edit": {
     "note": "Press: on a palette card it opens the palette in the editor; beside a collection's title it edits the title and description. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:540",
+      "apps/web/src/features/about/AboutPage.tsx:565",
       "apps/web/src/features/collections/Heading.tsx:132",
       "packages/ui/src/PaletteCard.tsx:330"
     ]
@@ -1778,12 +1753,6 @@
     "note": "Short note under the swatch files' addresses when the palette plays as fluted glass: the files hold twice as many colors, and every other one is a color of the glass. A few words.",
     "refs": [
       "apps/web/src/features/examples/Swatches.tsx:280"
-    ]
-  },
-  "Every palette's address holds its seed, a short code for its keyframes. The first figure's seed is <c>{seed}</c>.": {
-    "note": "About: paragraph; <c> holds the seed.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:560"
     ]
   },
   "Everyone it hasn't reached": {
@@ -1975,6 +1944,18 @@
       "apps/web/src/features/examples/Chart.tsx:309"
     ]
   },
+  "For developers, the formula: <c>t</c> runs from 0 at the start of the gradient to 1 at the end. With <c>K</c> keyframes, keyframe <c>i</c> sits at <c>t = i / (K − 1)</c>, counting from 0. Each curve is a Catmull–Rom spline, a curve from computer graphics that passes through every point it is given, and <c>gamut()</c> fits the color to the screen (section 6):": {
+    "note": "About: paragraph; <c> holds a symbol or formula.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:463"
+    ]
+  },
+  "For developers: a seed is the letter <c>k</c> followed by the keyframes packed into bits. Each keyframe takes 8 bits for lightness and 8 for chroma. The first hue takes 9 bits, and each later hue takes 10, stored as the turn from the hue before:": {
+    "note": "About: paragraph; <c> holds a letter.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:592"
+    ]
+  },
   "For phones and desktops, sized to each screen.": {
     "note": "Examples page: the one short line under the 'Wallpapers' title: the downloadable pictures are made at each screen's pixel size. Plain.",
     "refs": [
@@ -1996,7 +1977,7 @@
   "Format": {
     "note": "Screen reader name of the code tabs (Seed, CSS, Colors, Shader...).",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:455",
+      "apps/web/src/features/about/AboutPage.tsx:472",
       "packages/ui/src/PaletteCode.tsx:85"
     ]
   },
@@ -2098,19 +2079,19 @@
   "Grabient gradient palette generator": {
     "note": "Alt text of the site's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1143"
+      "apps/web/src/lib/page-meta.ts:1152"
     ]
   },
-  "Grabient makes gradients from keyframes: 2 to 8 colors joined by a smooth curve.": {
-    "note": "About: line under the title.",
+  "Grabient is a gradient generator built on OKLCH, a color space made to match how we see color. You choose 2 to 8 colors, it draws a smooth curve through them, and every color of the gradient comes from that curve.": {
+    "note": "About: line under the heading. Gradient generator as the home page's title says it.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:413"
+      "apps/web/src/features/about/AboutPage.tsx:428"
     ]
   },
   "Grabient palettes": {
     "note": "Link to the home page on a palette page without scripts.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:84"
+      "apps/web/src/features/editor/StaticPalette.tsx:86"
     ]
   },
   "Grabient user": {
@@ -2152,7 +2133,7 @@
   "Grain": {
     "note": "Editor and lists, the Appearance menu: a field from Off to 100 that lays film grain, fine black and white specks, over the picture. As photographers say grain.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:275"
+      "packages/ui/src/Appearance.tsx:288"
     ]
   },
   "Grain {value}": {
@@ -2162,8 +2143,8 @@
       "apps/web/src/features/editor/Corner.tsx:93",
       "apps/web/src/features/editor/EditorCorner.tsx:67",
       "apps/web/src/features/examples/shared.ts:44",
-      "apps/web/src/features/list/ListAppearance.tsx:338",
-      "apps/web/src/features/list/ListAppearance.tsx:356"
+      "apps/web/src/features/list/ListAppearance.tsx:339",
+      "apps/web/src/features/list/ListAppearance.tsx:357"
     ]
   },
   "Gray or brown through the middle": {
@@ -2172,16 +2153,16 @@
       "packages/ui/src/curation.ts:16"
     ]
   },
-  "Grays: chroma 0 at every keyframe.": {
+  "Grayscale: chroma 0 at every keyframe.": {
     "note": "About: a recipe.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:274"
+      "apps/web/src/features/about/AboutPage.tsx:289"
     ]
   },
-  "Green and magenta mixed in RGB (top) and OKLCH (bottom). The RGB mix turns gray in the middle.": {
-    "note": "About: caption of two strips of color, each mixing green into magenta.",
+  "Green and magenta blended in RGB (top) and in OKLCH (bottom). The RGB blend turns gray in the middle. The OKLCH blend stays vivid.": {
+    "note": "About: caption of two strips of color, each blending green into magenta.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:476"
+      "apps/web/src/features/about/AboutPage.tsx:494"
     ]
   },
   "Guide for AI agents": {
@@ -2279,8 +2260,20 @@
       "apps/web/src/lib/page-meta.ts:378"
     ]
   },
-  "How Grabient makes gradients from 2 to 8 keyframes in OKLCH: the formula, steps, hue past 360°, colors a screen can't show and the seed in each URL.": {
-    "note": "About page description in search results; the list is the page's sections. The seed is the code in a palette's address. At most 160 characters.",
+  "How Grabient makes smooth OKLCH gradients and color palettes": {
+    "note": "About page title, in search results and on the browser's tab. About 60 characters. Keep Grabient and OKLCH, and say gradients and color palettes as your language searches for them.",
+    "refs": [
+      "apps/web/src/lib/page-meta.ts:415"
+    ]
+  },
+  "How Grabient makes smooth gradients": {
+    "note": "About: the page's heading. A smooth gradient, as your language's designers say it.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:425"
+    ]
+  },
+  "How Grabient's OKLCH gradient generator works: 2 to 8 color stops, smooth curves of lightness, chroma, and hue, hue shift past 360°, and colors out of gamut.": {
+    "note": "About page description in search results. At most 160 characters.",
     "refs": [
       "apps/web/src/lib/page-meta.ts:416"
     ]
@@ -2288,7 +2281,7 @@
   "How it works": {
     "note": "Link to the About page.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:160"
+      "apps/web/src/features/editor/StaticPalette.tsx:162"
     ]
   },
   "How to connect": {
@@ -2344,16 +2337,16 @@
       "packages/ui/src/SolidPane.tsx:80"
     ]
   },
+  "In Figma, Photoshop, or CSS, a gradient is built from color stops. Grabient calls its color stops keyframes, a word from animation: you set a few key colors, and Grabient works out every color between them. A palette has 2 to 8 keyframes. They are always spaced evenly along the gradient, so you choose colors and never positions:": {
+    "note": "About: paragraph. Color stops by the word Figma, Photoshop and CSS use in your language; keyframes is the product's word.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:437"
+    ]
+  },
   "In any CSS rule": {
     "note": "Short note under a code tab holding one CSS declaration: it can be pasted into any CSS rule. 2-5 words.",
     "refs": [
       "apps/web/src/features/examples/ExamplesPage.tsx:310"
-    ]
-  },
-  "In the formula, <c>t</c> runs from 0 at the start of the gradient to 1 at the end. With <c>K</c> keyframes, keyframe <c>i</c> sits at <c>t = i / (K − 1)</c>, counting from 0. Each curve is a Catmull–Rom spline, and <c>gamut()</c> fits the color to the screen (section 6):": {
-    "note": "About: paragraph; <c> holds a symbol or formula.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:446"
     ]
   },
   "In the page's head": {
@@ -2367,7 +2360,7 @@
   "In these collections": {
     "note": "Heading and screen reader name of the links to collections that hold the palette.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:129",
+      "apps/web/src/features/editor/StaticPalette.tsx:131",
       "packages/ui/src/PaletteSheet.tsx:138"
     ]
   },
@@ -2663,10 +2656,10 @@
       "apps/web/src/features/editor/editor.ts:464"
     ]
   },
-  "Lightness, chroma and hue each have their own curve, drawn in the graph above. Each curve passes through the keyframes and bends smoothly between them. The color at any point is the three curves read there.": {
-    "note": "About: paragraph.",
+  "Lightness, chroma, and hue each follow a curve of their own: the three graphs in the figure above. Each curve passes through every keyframe and bends smoothly from one to the next, like the line in a Curves adjustment. Together, the three curves set the color at every point along the gradient.": {
+    "note": "About: paragraph. A Curves adjustment is Photoshop's Curves, by the name your language's Photoshop or photo editor gives it. Where your word for a point is the keyframe's or the color stop's, say place.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:436"
+      "apps/web/src/features/about/AboutPage.tsx:453"
     ]
   },
   "Like": {
@@ -2836,7 +2829,7 @@
   "Markdown": {
     "note": "Link: the palette as a Markdown file.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:158"
+      "apps/web/src/features/editor/StaticPalette.tsx:160"
     ]
   },
   "Matching collections": {
@@ -3053,7 +3046,7 @@
       "apps/web/src/server/account/collections.ts:242",
       "apps/web/src/server/account/collections.ts:247",
       "apps/web/src/server/collections/http.ts:41",
-      "apps/web/src/server/editor/facts.ts:112",
+      "apps/web/src/server/editor/facts.ts:122",
       "apps/web/src/server/gallery/credit.ts:114",
       "apps/web/src/server/newsletter/routes.ts:132",
       "apps/web/src/server/newsletter/routes.ts:136",
@@ -3130,10 +3123,10 @@
       "apps/web/src/features/collections/Actions.tsx:407"
     ]
   },
-  "OKLCH can describe colors more vivid than a screen can show. For those, Grabient keeps the lightness and hue and lowers the chroma until the color fits: sRGB on a standard screen, Display P3 on a wide-gamut one. CSS Color 4 does the same for <c>oklch()</c> colors:": {
-    "note": "About: paragraph.",
+  "OKLCH can describe colors more vivid than a screen can show. A screen's range of colors is its gamut, and a color outside it is out of gamut, the warning Photoshop gives for a color a printer can't reproduce. Grabient keeps such a color's lightness and hue and lowers its chroma until it fits: into sRGB on a standard screen, into Display P3 on a wide-gamut one. The CSS Color 4 standard describes the same method for <c>oklch()</c> colors:": {
+    "note": "About: paragraph; <c> holds a CSS function. Photoshop's warning is its Gamut Warning.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:519"
+      "apps/web/src/features/about/AboutPage.tsx:542"
     ]
   },
   "Off": {
@@ -3142,8 +3135,8 @@
       "apps/web/src/features/account/settings/Appearance.tsx:43",
       "apps/web/src/features/editor/GlassControls.tsx:44",
       "apps/web/src/features/editor/effect-page.ts:29",
-      "packages/ui/src/Appearance.tsx:269",
-      "packages/ui/src/Appearance.tsx:281",
+      "packages/ui/src/Appearance.tsx:282",
+      "packages/ui/src/Appearance.tsx:294",
       "packages/ui/src/Switch.tsx:34"
     ]
   },
@@ -3184,6 +3177,12 @@
     "refs": [
       "apps/web/src/features/account/settings/Appearance.tsx:43",
       "packages/ui/src/Switch.tsx:34"
+    ]
+  },
+  "On a graph, a CSS or Figma gradient is straight lines with a corner at every color stop, and the eye can catch a corner as a faint edge in the blend. Grabient's curves have no corners, so the gradient stays smooth through every keyframe.": {
+    "note": "About: paragraph. A corner is where two straight lines of a graph meet.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:458"
     ]
   },
   "Online": {
@@ -3342,7 +3341,7 @@
     "note": "Title of the page for an address the site does not know.",
     "refs": [
       "apps/web/src/app/NotFound.tsx:31",
-      "apps/web/src/lib/page-meta.ts:1270"
+      "apps/web/src/lib/page-meta.ts:1279"
     ]
   },
   "Page {page} doesn't exist.": {
@@ -3369,7 +3368,7 @@
   "Palette JSON": {
     "note": "Link: the palette as JSON.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:155"
+      "apps/web/src/features/editor/StaticPalette.tsx:157"
     ]
   },
   "Palette actions": {
@@ -3382,7 +3381,7 @@
   "Palette collection": {
     "note": "Title of a collection page before its title is known.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1029"
+      "apps/web/src/lib/page-meta.ts:1035"
     ]
   },
   "Palette colors": {
@@ -3416,7 +3415,7 @@
   "Palette not found": {
     "note": "Title of the page for a palette or address that does not exist.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1270"
+      "apps/web/src/lib/page-meta.ts:1279"
     ]
   },
   "Palette put back.": {
@@ -3520,7 +3519,7 @@
   "Pastels: high lightness (0.87 and up) and low chroma (0.06 and below).": {
     "note": "About: a recipe.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:265"
+      "apps/web/src/features/about/AboutPage.tsx:280"
     ]
   },
   "Path": {
@@ -3851,10 +3850,10 @@
       "apps/web/src/features/newsletter/Picker.tsx:33"
     ]
   },
-  "RGB and HSL describe how a screen mixes light, and their numbers often don't match what we see. Pure yellow and pure blue both have an HSL lightness of 50%, yet the yellow looks far lighter. OKLCH gives them 0.97 and 0.45. It is Björn Ottosson's OKLab in polar form, built so equal changes in its numbers look equal. Two colors mixed both ways:": {
-    "note": "About: paragraph.",
+  "RGB and HSL describe how a screen makes a color, not how the color looks. In HSL, pure yellow and pure blue have the same lightness, 50%, yet the yellow looks far lighter. OKLCH measures color as the eye sees it: it gives that yellow a lightness of 0.97 and that blue 0.45. It is OKLab, the color space Björn Ottosson published in 2020, written as lightness, chroma, and hue, and CSS supports it as <c>oklch()</c>. The difference shows when two colors are blended:": {
+    "note": "About: paragraph; <c> holds a CSS function.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:471"
+      "apps/web/src/features/about/AboutPage.tsx:488"
     ]
   },
   "Radial": {
@@ -3867,6 +3866,12 @@
     "note": "Style name: radial bands of flat color.",
     "refs": [
       "packages/engine/src/view.ts:28"
+    ]
+  },
+  "Rainbow: two keyframes with the same lightness and chroma, and a hue that travels 360°.": {
+    "note": "About: a recipe.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:249"
     ]
   },
   "Random": {
@@ -3957,7 +3962,7 @@
   "Remove keyframe": {
     "note": "Press (a minus) beside the keyframe count: removes the last keyframe, or the held one. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:111",
+      "apps/web/src/features/about/AboutPage.tsx:113",
       "apps/web/src/features/editor/Editor.tsx:1323",
       "packages/ui/src/Keyframes.tsx:146"
     ]
@@ -3965,7 +3970,7 @@
   "Remove keyframes": {
     "note": "Press (a minus) beside the keyframe count while several keyframes are held: removes them. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:111",
+      "apps/web/src/features/about/AboutPage.tsx:113",
       "apps/web/src/features/editor/Editor.tsx:1323"
     ]
   },
@@ -4028,14 +4033,14 @@
   "Reset": {
     "note": "Press: back to the default.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:69",
+      "apps/web/src/features/about/AboutPage.tsx:71",
       "apps/web/src/features/bindings/BindingsPage.tsx:194",
       "apps/web/src/features/collections/Actions.tsx:384",
       "apps/web/src/features/collections/Actions.tsx:385",
       "apps/web/src/features/search/Sampler.tsx:265",
       "apps/web/src/mcp-view/PaletteView.tsx:847",
-      "packages/ui/src/Appearance.tsx:305",
-      "packages/ui/src/Appearance.tsx:60"
+      "packages/ui/src/Appearance.tsx:318",
+      "packages/ui/src/Appearance.tsx:61"
     ]
   },
   "Reset all": {
@@ -4047,7 +4052,7 @@
   "Reset appearance": {
     "note": "Screen reader name of the press joined to the appearance press: back to the default style, steps and angle.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:107"
+      "packages/ui/src/Appearance.tsx:108"
     ]
   },
   "Reset background": {
@@ -4107,7 +4112,7 @@
   "Reverse puts the keyframes in the opposite order. Invert makes a negative: each lightness <c>L</c> becomes <c>1 − L</c>, and each hue turns 180°.": {
     "note": "About: paragraph.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:549"
+      "apps/web/src/features/about/AboutPage.tsx:574"
     ]
   },
   "Rising gradient and color palette collections": {
@@ -4378,7 +4383,7 @@
     "note": "Error: the site's daily search budget is spent.",
     "refs": [
       "apps/web/src/server/ceiling.ts:428",
-      "apps/web/src/server/search/model.ts:181"
+      "apps/web/src/server/search/model.ts:209"
     ]
   },
   "Search palettes": {
@@ -4805,20 +4810,20 @@
     "refs": [
       "apps/web/src/features/editor/Editor.tsx:1012",
       "apps/web/src/features/editor/Sheet.tsx:696",
-      "apps/web/src/features/editor/StaticPalette.tsx:148",
+      "apps/web/src/features/editor/StaticPalette.tsx:150",
       "packages/ui/src/PaletteCard.tsx:347"
-    ]
-  },
-  "Since lightness, chroma and hue are separate, changing a keyframe's hue keeps its lightness.": {
-    "note": "About: paragraph.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:486"
     ]
   },
   "Site features": {
     "note": "Admin Settings section: switches for site features.",
     "refs": [
       "apps/web/src/features/account/settings/Admin.tsx:217"
+    ]
+  },
+  "Six familiar palettes, with the numbers that make each one:": {
+    "note": "About: line over the recipes.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:553"
     ]
   },
   "Size": {
@@ -4862,7 +4867,7 @@
   "Soft": {
     "note": "Editor and lists, the Appearance menu: a field from Off to 100 that blurs the palette's colors along the style's line, so bands melt into each other and a gradient's turns round off. Like a photo editor's softness.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:263"
+      "packages/ui/src/Appearance.tsx:276"
     ]
   },
   "Soft {value}": {
@@ -4872,20 +4877,14 @@
       "apps/web/src/features/editor/Corner.tsx:92",
       "apps/web/src/features/editor/EditorCorner.tsx:66",
       "apps/web/src/features/examples/shared.ts:43",
-      "apps/web/src/features/list/ListAppearance.tsx:337",
-      "apps/web/src/features/list/ListAppearance.tsx:355"
+      "apps/web/src/features/list/ListAppearance.tsx:338",
+      "apps/web/src/features/list/ListAppearance.tsx:356"
     ]
   },
   "Some features are limited here.": {
     "note": "Notice when the site is embedded in another page.",
     "refs": [
       "apps/web/src/app/EmbedNotice.tsx:34"
-    ]
-  },
-  "Some palettes and the curves that make them:": {
-    "note": "About: line over the recipes.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:529"
     ]
   },
   "Someone liked this palette, so it stays.": {
@@ -4913,7 +4912,7 @@
       "apps/web/src/features/newsletter/Picker.tsx:151",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:25",
       "apps/web/src/lib/query.ts:109",
-      "apps/web/src/server/editor/facts.ts:117",
+      "apps/web/src/server/editor/facts.ts:127",
       "apps/web/src/server/gallery/credit.ts:120",
       "apps/web/src/server/pipeline.ts:154"
     ]
@@ -4928,12 +4927,6 @@
     "note": "Title of a dashboard tile: each week's visits stacked by where they came from, drawn as stacked areas. Short heading.",
     "refs": [
       "apps/web/src/features/examples/Chart.tsx:209"
-    ]
-  },
-  "Spectrum: two keyframes with equal lightness and chroma, and hue that travels 360°.": {
-    "note": "About: a recipe.",
-    "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:246"
     ]
   },
   "Speed": {
@@ -4988,9 +4981,9 @@
   "Steps": {
     "note": "Field: how many evenly spaced colors the gradient is drawn with.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:143",
+      "apps/web/src/features/about/AboutPage.tsx:145",
       "apps/web/src/features/editor/GlassControls.tsx:111",
-      "packages/ui/src/Appearance.tsx:232",
+      "packages/ui/src/Appearance.tsx:245",
       "packages/ui/src/Curation.tsx:262"
     ]
   },
@@ -5052,7 +5045,7 @@
   "Sunset: lightness falls from 0.86 to 0.32, chroma peaks at 0.19, and hue turns from yellow to crimson.": {
     "note": "About: a recipe.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:235"
+      "apps/web/src/features/about/AboutPage.tsx:238"
     ]
   },
   "Swatches": {
@@ -5227,10 +5220,10 @@
       "apps/web/src/features/editor/code.ts:330"
     ]
   },
-  "The dots are keyframes. The graph shows lightness, chroma and hue along the gradient. Drag a dot to change a keyframe.": {
+  "The dots are the keyframes. The three graphs show lightness, chroma, and hue along the gradient. Drag a dot to change a keyframe.": {
     "note": "About: caption of the first figure.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:93"
+      "apps/web/src/features/about/AboutPage.tsx:95"
     ]
   },
   "The dye, its folds' shade and light, in one pass.": {
@@ -5399,13 +5392,13 @@
   "The same palette in {count, plural, one {# step} other {# steps}}. Dots mark the keyframes.": {
     "note": "About: caption of the steps figure.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:135"
+      "apps/web/src/features/about/AboutPage.tsx:137"
     ]
   },
   "The seed in bits": {
     "note": "About: screen reader name of the diagram of the seed's bits.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:286"
+      "apps/web/src/features/about/AboutPage.tsx:301"
     ]
   },
   "The stirred field at each pixel, its two nearest threads over the ground, in one pass.": {
@@ -5493,6 +5486,12 @@
     "note": "Editor's code pane, Shader tab while an effect plays (fluted glass, blob), after the sentence naming its passes, where the picture is soft: the shader's last passes blur it as the site's page does.",
     "refs": [
       "apps/web/src/features/editor/effect-sources.ts:363"
+    ]
+  },
+  "There are two ways around the color wheel from one hue to the next, and CSS takes the shorter one unless told otherwise. In Grabient you choose, because hue can count past 360°: 690° is the same hue as 330°, one full turn later, and the gradient makes the whole turn:": {
+    "note": "About: paragraph.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:518"
     ]
   },
   "This address isn't a palette or a page.": {
@@ -5590,13 +5589,13 @@
     "note": "Title of the link in the page's head to its Markdown version.",
     "refs": [
       "apps/web/src/features/collections/CollectionPage.tsx:1072",
-      "apps/web/src/lib/page-meta.ts:1406"
+      "apps/web/src/lib/page-meta.ts:1415"
     ]
   },
   "This page doesn't exist. Browse Grabient for color palettes.": {
     "note": "Not found page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1271"
+      "apps/web/src/lib/page-meta.ts:1280"
     ]
   },
   "This page is in English only.": {
@@ -5652,6 +5651,12 @@
       "apps/web/src/features/examples/Cards.tsx:83"
     ]
   },
+  "Tints and shades: one hue (255°), lightness from 0.96 to 0.24, and the most chroma in the middle.": {
+    "note": "About: a recipe. Tints and shades is the art term for one color made lighter and darker.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:268"
+    ]
+  },
   "Title": {
     "note": "Field: a collection's title.",
     "refs": [
@@ -5666,10 +5671,10 @@
       "apps/web/src/features/collections/schema.ts:225"
     ]
   },
-  "To draw the gradient, Grabient takes colors at evenly spaced points, called steps. The first and last steps are the first and last keyframes. Gradient styles use the steps as color stops. Band styles show each step as a band of flat color. There are never fewer steps than keyframes:": {
-    "note": "About: paragraph.",
+  "To draw the gradient, Grabient takes a set number of colors from the curve, evenly spaced. These are the steps, and the first and last are the first and last keyframes. A gradient style blends from each step to the next, so more steps follow the curve more closely. A band style shows each step as a flat swatch, which makes the palette a color ramp, or color scale, for a design system, a chart, or pixel art. There are never fewer steps than keyframes:": {
+    "note": "About: paragraph. A gradient style and a band style are the Appearance menu's styles (Linear, Linear bands). Color ramp and color scale as pixel artists, 3D tools and design systems say them in your language.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:461"
+      "apps/web/src/features/about/AboutPage.tsx:478"
     ]
   },
   "Too close to another palette here": {
@@ -5709,7 +5714,7 @@
     "note": "Error line: the search rate limit was reached.",
     "refs": [
       "apps/web/src/features/gallery/account.ts:33",
-      "apps/web/src/server/search/model.ts:182"
+      "apps/web/src/server/search/model.ts:210"
     ]
   },
   "Transparent": {
@@ -5722,6 +5727,12 @@
     "note": "Field: how far the hue turns, in degrees, from a keyframe to the next.",
     "refs": [
       "apps/web/src/features/editor/Controls.tsx:268"
+    ]
+  },
+  "Travel is the last hue minus the first, full turns included, so a rainbow travels 360°. From one keyframe to the next, the hue can turn up to 540°, a turn and a half.": {
+    "note": "About: paragraph. Travel is the editor's field.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:533"
     ]
   },
   "Trending": {
@@ -5779,7 +5790,7 @@
   "Two keyframes make a seed of 11 characters, and eight make one of 37. Each palette has exactly one seed.": {
     "note": "About: paragraph.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:576"
+      "apps/web/src/features/about/AboutPage.tsx:601"
     ]
   },
   "Type the number of people exactly.": {
@@ -6054,6 +6065,12 @@
       "apps/web/src/features/account/settings/flags.ts:18"
     ]
   },
+  "When painters and pixel artists shade a color, they turn its hue as well: lights lean toward yellow, and shadows toward blue. This is called hue shifting. In Grabient, the hue shift is the Travel field: the degrees the hue turns from the first keyframe to the last.": {
+    "note": "About: paragraph. Hue shifting is the painters' and pixel artists' practice; keep the English beside your word where your artists know it by the English. Travel is the editor's field.",
+    "refs": [
+      "apps/web/src/features/about/AboutPage.tsx:513"
+    ]
+  },
   "Where": {
     "note": "Admin: screen reader name of the choice of where to delete.",
     "refs": [
@@ -6193,7 +6210,7 @@
   "Your Grabient collections.": {
     "note": "Your collections page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1263"
+      "apps/web/src/lib/page-meta.ts:1272"
     ]
   },
   "Your Grabient sign-in code": {
@@ -6225,7 +6242,7 @@
     "refs": [
       "apps/web/src/app/AccountMenu.tsx:129",
       "apps/web/src/app/OfflineList.tsx:12",
-      "apps/web/src/lib/page-meta.ts:1262",
+      "apps/web/src/lib/page-meta.ts:1271",
       "apps/web/src/lib/page-meta.ts:657"
     ]
   },
@@ -6590,7 +6607,7 @@
   "hue": {
     "note": "About: a field of the seed diagram.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:294"
+      "apps/web/src/features/about/AboutPage.tsx:309"
     ]
   },
   "hue {value}": {
@@ -7009,7 +7026,7 @@
   "spare": {
     "note": "About: an unused bit in the seed diagram.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:290"
+      "apps/web/src/features/about/AboutPage.tsx:305"
     ]
   },
   "stops off curve ΔE {value}": {
@@ -7069,7 +7086,7 @@
   "version": {
     "note": "About: a field of the seed diagram.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:288"
+      "apps/web/src/features/about/AboutPage.tsx:303"
     ]
   },
   "violet": {
@@ -7250,7 +7267,7 @@
       "apps/web/src/features/examples/Chart.tsx:171",
       "apps/web/src/features/examples/shared.ts:146",
       "apps/web/src/features/examples/shared.ts:59",
-      "apps/web/src/features/list/ListAppearance.tsx:353",
+      "apps/web/src/features/list/ListAppearance.tsx:354",
       "apps/web/src/mcp-view/PaletteView.tsx:96",
       "packages/ui/src/figure.ts:121"
     ]
@@ -7319,7 +7336,7 @@
   "{description} Page {page}.": {
     "note": "A list's description in search results on its second page and later: the list's own description, then the page number.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1298"
+      "apps/web/src/lib/page-meta.ts:1307"
     ]
   },
   "{device} cover": {
@@ -7361,7 +7378,7 @@
   "{keyframes, plural, one {# editable OKLCH keyframe} other {# editable OKLCH keyframes}}.": {
     "note": "Line on a palette page without scripts, after the line that says how it is drawn: how many keyframes the palette has, each editable in OKLCH.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:109"
+      "apps/web/src/features/editor/StaticPalette.tsx:111"
     ]
   },
   "{key} is already on this row.": {
@@ -7411,19 +7428,19 @@
   "{name} color ({hex}): shades and {count, plural, one {# palette} other {# palettes}}": {
     "note": "Browser title of a collection of one color's palettes, led by the words people search a color with: \"Color dorado (#ffd700): tonos y 8 paletas\". {name} is the color's name; the page lists the color's shades. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1015"
+      "apps/web/src/lib/page-meta.ts:1018"
     ]
   },
   "{name} color ({hex}): {count, plural, one {# gradient} other {# gradients}}": {
     "note": "Browser title of a collection of one color's gradients where its name is too long for the shades as well: \"Color verde azulado (#008080): 14 degradados\". {name} is the color's name. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1012"
+      "apps/web/src/lib/page-meta.ts:1015"
     ]
   },
   "{name} color ({hex}): {count, plural, one {# palette} other {# palettes}}": {
     "note": "Browser title of a collection of one color's palettes where its name is too long for the shades as well: \"Color verde azulado (#008080): 19 paletas\". {name} is the color's name. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1016"
+      "apps/web/src/lib/page-meta.ts:1022"
     ]
   },
   "{name} color palette": {
@@ -7454,9 +7471,9 @@
   "{name} on Grabient": {
     "note": "Alt text of a list's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1182",
-      "apps/web/src/lib/page-meta.ts:1196",
-      "apps/web/src/lib/page-meta.ts:1288"
+      "apps/web/src/lib/page-meta.ts:1191",
+      "apps/web/src/lib/page-meta.ts:1205",
+      "apps/web/src/lib/page-meta.ts:1297"
     ]
   },
   "{name} palette": {
@@ -7576,7 +7593,7 @@
   "{subject} gradients and color palettes": {
     "note": "Title of a palettes search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1207",
+      "apps/web/src/lib/page-meta.ts:1216",
       "apps/web/src/lib/page-meta.ts:646"
     ]
   },
@@ -7621,7 +7638,7 @@
   "{title} with hex codes": {
     "note": "Browser title of a public collection whose title says palette, where the longer form with the count has no room: \"Mid century modern color palette with hex codes\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1065"
+      "apps/web/src/lib/page-meta.ts:1071"
     ]
   },
   "{title}, page {page}": {
@@ -7640,31 +7657,31 @@
     "note": "Alt text of a collection's share image.",
     "refs": [
       "apps/web/src/features/collections/CollectionPage.tsx:1051",
-      "apps/web/src/lib/page-meta.ts:1116"
+      "apps/web/src/lib/page-meta.ts:1122"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}}": {
     "note": "A collection's title in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1039"
+      "apps/web/src/lib/page-meta.ts:1045"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}} and CSS gradients on Grabient. Open any palette to edit it, then copy CSS or export SVG and PNG.": {
     "note": "A collection's description in search results when it has no words of its own: its title and how many palettes it holds.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1109"
+      "apps/web/src/lib/page-meta.ts:1115"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}} with hex codes": {
     "note": "Browser title of a public collection (\"Ocean gradients: 16 color palettes with hex codes\"): its page lists every palette's hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1053"
+      "apps/web/src/lib/page-meta.ts:1059"
     ]
   },
   "{title}: {count, plural, one {# palette} other {# palettes}} with hex codes": {
     "note": "Browser title of a public collection whose own title already says palette (\"Soft summer color palette: 18 palettes with hex codes\"): its page lists every palette's hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1059"
+      "apps/web/src/lib/page-meta.ts:1065"
     ]
   },
   "{url} answered {status}.": {
@@ -7694,25 +7711,25 @@
   "{words} {count, plural, one {# color palette} other {# color palettes}} and CSS gradients.": {
     "note": "A collection's description in search results: its own words (as written, in English), then how many palettes it holds. Used when the longer form would pass 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1101"
+      "apps/web/src/lib/page-meta.ts:1107"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} and CSS gradients. Open any palette to edit and export it.": {
     "note": "A collection's description in search results: its own words (as written, in English), then how many palettes it holds.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1096"
+      "apps/web/src/lib/page-meta.ts:1102"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} with hex codes and CSS gradients.": {
     "note": "A collection's description in search results: {words} is its own description, then what its page holds. Used where the fuller form, which goes on to \"Open any palette to edit and export it.\", has no room.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1089"
+      "apps/web/src/lib/page-meta.ts:1095"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} with hex codes and CSS gradients. Open any palette to edit and export it.": {
     "note": "A collection's description in search results, the fullest form: {words} is its own description, then what its page holds and what a reader can do there.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1084"
+      "apps/web/src/lib/page-meta.ts:1090"
     ]
   },
   "{words} {hexes}.": {
@@ -7730,13 +7747,13 @@
   "× each later keyframe": {
     "note": "About: the fields repeat for each later keyframe.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:302"
+      "apps/web/src/features/about/AboutPage.tsx:317"
     ]
   },
   "Δ hue": {
     "note": "About: a field of the seed diagram, the change in hue.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:300"
+      "apps/web/src/features/about/AboutPage.tsx:315"
     ]
   }
 }

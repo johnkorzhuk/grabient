@@ -38,7 +38,7 @@ word gets its Turkish.
 | lightness | açıklık | The color-science word (L of OKLCH, CIELAB L*), not "parlaklık" (brightness). |
 | chroma | kroma | The color-science word (Munsell's ton, değer, kroma), not "doygunluk" (saturation). |
 | hue | ton | As in Photoshop's Ton/Doygunluk. |
-| travel (hue) | mesafe | The slider is "Mesafe"; the About page says "ton mesafesi". |
+| travel (hue) | mesafe | The slider is "Mesafe", and the About page names it so; the artists' hue shifting there is "ton kaydırma". |
 | collection | koleksiyon | |
 | selection | seçim | "Seçime ekle", "Seçimden çıkar", the button "Seçim". |
 | Popular / Rising / Saved | Popüler / Yükselenler / Kaydedilenler | The list orders. Yükselen in titles (Yükselen gradyan paletleri), kept apart from Hot (Trend). "Saved" as a state is "Kaydedildi". |
@@ -115,3 +115,19 @@ word gets its Turkish.
 - A document title takes its suffix without an apostrophe, as law names do in Turkish legal writing (Türk Ceza
   Kanununun): "Gizlilik Politikasını", "Hizmet Koşullarını", as the sign-in line has them.
   The page name Ayarlar takes one: "Ayarlar'da", "Ayarlar'dan", as a tab's name does: "Yükselenler'e".
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| value (the painters' word for lightness) | değer |
+| saturation (a color picker's S) | doygunluk |
+| Curves adjustment | Eğriler ayarlaması |
+| corner (in a graph's line) | köşe |
+| color ramp / color scale | renk rampası / renk skalası |
+| hue shift, hue shifting | ton kaydırma; hue shifting beside it once |
+| out of gamut | gam dışı |
+| tints and shades / grayscale / rainbow | tint ve shade (not "tonlar", since ton is hue) / gri tonlama / gökkuşağı |
+| pixel art / design system | piksel sanatı / tasarım sistemi |

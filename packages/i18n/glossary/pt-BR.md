@@ -126,3 +126,20 @@ rosa"). The code capitalizes the first letter of a name, so the templates put th
 pt-BR has one (0 and 1), many (whole millions: "1.000.000 de paletas") and other. Every plural gives all three. Where a
 count can be 0 on screen (results, selected, palettes in a list), the message also has `=0`, so it reads "0 paletas"
 rather than CLDR's "0 paleta".
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| color stop (Figma's, Photoshop's, CSS's) | parada de cor |
+| value (the painters' word for lightness) | valor |
+| saturation (a color picker's S) | saturação |
+| Curves adjustment | ajuste de Curvas |
+| corner (in a graph's line) | canto |
+| color ramp / color scale | rampa de cores / escala de cores |
+| hue shift, hue shifting | deslocamento de matiz; hue shifting beside it once |
+| out of gamut | fora da gama |
+| tints and shades / grayscale / rainbow | tons claros e escuros / tons de cinza / arco-íris |
+| pixel art / design system | pixel art / design system |

@@ -112,7 +112,7 @@ How German says Grabient's words. Read `README.md` for what each word means here
 | No results. | Keine Ergebnisse. | |
 | offline / online | offline / online | „Du bist offline.“; a page opens offline once seen online: „ist offline verfügbar, sobald du sie einmal online aufgerufen hast“. |
 | When off, … (admin switches' lines) | Wenn ausgeschaltet, … | |
-| About / home | Über / Startseite | „Über Grabient“ is the page's title. |
+| About / home | Über / Startseite | „Über“ is the nav's word; the About page's heading says what it explains („Wie Grabient sanfte Farbverläufe erzeugt“). |
 | undo / redo | Rückgängig / Wiederholen | |
 | random (editor button) | Würfeln | Infinitive, like the neighbouring actions (Umkehren, Invertieren); not the noun „Zufall“. The key-list label stays „Zufallspalette“. |
 | Privacy (the Settings section) | Datenschutz | One word with the footer's link to the policy. |
@@ -120,3 +120,20 @@ How German says Grabient's words. Read `README.md` for what each word means here
 | Contact | Kontakt | The page and its links. „Contact is temporarily unavailable.“ means its form: „Das Kontaktformular ist vorübergehend nicht verfügbar.“ |
 | color names | nouns, capitalized | Schwarz, Weiß, Grau, Rot, Orange, Gelb, Grün, Türkis (teal), Blau, Marineblau (navy), Violett (purple), Rosa (pink), with Hell-, Dunkel- and Blass- („Blassgelb bis Rosa“). |
 | {start} to {end} | {start} bis {end} | A palette's name: „Blassgelb bis Rosa“. Inside a sentence the name stays as it is („Paletten wie Blassgelb bis Rosa“); with a style it takes a comma („Blassgelb bis Rosa, linearer Farbverlauf“). |
+
+## The About page's borrowed words
+
+The About page explains the algorithm in the words design tools and art schools use. Keep each as written here.
+
+| English | Here |
+| --- | --- |
+| color stop (Figma's, Photoshop's, CSS's) | Farbstopp |
+| value (the painters' word for lightness) | Tonwert |
+| saturation (a color picker's S) | Sättigung |
+| Curves adjustment | Gradationskurven |
+| corner (in a graph's line) | Knick |
+| color ramp / color scale | Farbrampe (Color Ramp) / Farbskala |
+| hue shift, hue shifting | Farbtonverschiebung; Hue Shifting beside it once, and Hue Shift in the description, where it is shorter |
+| out of gamut | außerhalb des Gamuts; Photoshop's own warning is its Farbumfang-Warnung |
+| tints and shades / grayscale / rainbow | Tönungen und Schattierungen / Graustufen / Regenbogen |
+| pixel art / design system | Pixel-Art / Designsystem |
