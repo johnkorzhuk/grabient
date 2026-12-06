@@ -26,6 +26,13 @@ test("words of form alone are answered with the palettes people like most, and t
   ).toBe(true);
   expect(text.split("\n").filter(line => /^\d+\. /.test(line))).toHaveLength(3);
   expect(text).not.toContain("\nRead: ");
+  const one = await answer(
+    ask("?q=gradients&limit=1"),
+    searchEnv({ DB: galleryDb(undefined, liked) })
+  );
+  expect(await one.text()).toContain(
+    "\nThese words name no color, mood or theme, so this is the palette on Grabient that people like most, of 3 found."
+  );
 });
 
 test("without words the search says how to ask, in Markdown any site may read, kept a day", async () => {

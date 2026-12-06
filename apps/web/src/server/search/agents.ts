@@ -58,7 +58,7 @@ function answerText(
 
 ${
   cards.length
-    ? `${liked ? "These words name no color, mood or theme, so these are the" : "The"} ${cards.length === 1 ? "palette" : `${cards.length} palettes`} on Grabient ${result.tier === "similar" ? "most like this one" : liked ? "that people like most" : `that best ${cards.length === 1 ? "answers" : "answer"} these words`}, of ${result.total} found. Each title links to the palette's page, which opens it in the editor. Its colors are hex codes: the ones a gradient blends between, or a palette's bands.`
+    ? `${liked ? `These words name no color, mood or theme, so ${cards.length === 1 ? "this is" : "these are"} the` : "The"} ${cards.length === 1 ? "palette" : `${cards.length} palettes`} on Grabient ${result.tier === "similar" ? "most like this one" : liked ? "that people like most" : `that best ${cards.length === 1 ? "answers" : "answer"} these words`}, of ${result.total} found. Each title links to the palette's page, which opens it in the editor. Its colors are hex codes: the ones a gradient blends between, or a palette's bands.`
     : nothing(result)
 }
 ${cut ? `\nThe words were cut to their first ${QUERY_MAX} characters, as many as a search reads.\n` : ""}${
