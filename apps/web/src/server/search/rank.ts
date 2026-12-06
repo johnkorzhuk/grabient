@@ -4,7 +4,7 @@
 import type { Harmony } from "@grabient/engine/shape.ts";
 import { paletteOf } from "@grabient/search/colors.ts";
 import { type Rows, rowOf, type Snapshot } from "@grabient/search/snapshot.ts";
-import { nearWord } from "@grabient/search/text.ts";
+import { nearWord, normalizeQuery } from "@grabient/search/text.ts";
 import { blend, paletteVector, seedVector } from "@grabient/search/vectors.ts";
 import type { AssetsEnv } from "../assets.ts";
 import { loadModel } from "./files.ts";
@@ -231,6 +231,25 @@ export function namedPalettes(snapshot: Snapshot, words: readonly string[]): Nam
     rows: [...found].sort((a, b) => a - b),
     names: helped.map(c => snapshot.names[c].subject)
   };
+}
+
+/* what the site calls each tag in its other languages, to the tag: the first tag to say a word keeps it, the one
+   more collections carry (snapshot.said's order) */
+const saidIndexes = new WeakMap<Snapshot, Map<string, string>>();
+
+/** The tag of the site's collections that a query says whole in another of the site's languages, as the collections
+    write it, or null. A collection's page in that language shows the tag by those words and links them as a search,
+    so they are read as the tag is: no language's word for a tag is a text for the model to buy. */
+export function tagSaid(snapshot: Snapshot, query: string): string | null {
+  if (!snapshot.said.length) return null;
+  let index = saidIndexes.get(snapshot);
+  if (!index) {
+    index = new Map();
+    for (const [tag, ...words] of snapshot.said)
+      for (const word of words) if (!index.has(word)) index.set(word, tag);
+    saidIndexes.set(snapshot, index);
+  }
+  return index.get(normalizeQuery(query)) ?? null;
 }
 
 /** Whether some palette's titles hold every word as written, the ones public collections give it among them. */

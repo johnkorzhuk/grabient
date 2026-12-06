@@ -201,6 +201,7 @@ export async function snapshotStatus(env: SnapshotEnv, ctx?: Background) {
         palettes: snapshot.seeds.length,
         titled: snapshot.titles.filter(Boolean).length,
         collections: snapshot.slugs.length,
+        said: snapshot.said.length,
         pending: snapshot.pending
       }
     : { available: false as const };

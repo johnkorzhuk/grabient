@@ -5,6 +5,8 @@
    - vocabulary: words the vocabulary reads, in any of its languages, as emoji, or one slip off
    - named: words no color says (a team, a game), found in the titles palettes are given, in collections' titles and tags
      and in the names descriptions write, in one of them or across a palette's own
+   Words neither of those reads whole that are a collection's tag as the site says it in another of its languages are
+   read as that tag, by the same two tiers.
    - model: words new to the vocabulary, read by one embedding within the payer's allowance (model.ts)
    - account: nothing here could read the words; a signed-in account's own allowance may (routes.ts)
    - unavailable: the search files are missing or of two model versions
@@ -47,6 +49,7 @@ import {
   rowsVector,
   seedQueryVector,
   subjectMembers,
+  tagSaid,
   titled
 } from "./rank.ts";
 import {
@@ -261,6 +264,10 @@ export async function searchPalettes(
   const cut = (rows: readonly number[], scores: ArrayLike<number>): Candidate[] =>
     rows.slice(0, SEARCH_ANSWER + SPARE).map(i => ({ seed: snapshot.seeds[i], score: scores[i] }));
 
+  /* the words that name the form the cards are drawn in (swatches, three colors): the query's own, or the tag's it is
+     read as */
+  let form = query;
+
   /* The page asked for, of the candidates D1 still shows. One gone since the snapshot was built gives its place to the
      next: a few spare are read with the rest, and more in a second read when those are not enough. With `order` the
      whole answer is read and put in that order before the page is cut. */
@@ -273,13 +280,13 @@ export async function searchPalettes(
   ): Promise<SearchResult> => {
     const most = order ? SEARCH_ANSWER : end;
     let seen = offset < end ? Math.min(READ_AT_ONCE, most + SPARE, candidates.length) : 0;
-    let items = seen ? await present(env, candidates.slice(0, seen), query, tags, shared) : [];
+    let items = seen ? await present(env, candidates.slice(0, seen), form, tags, shared) : [];
     if (seen && items.length < most && seen < candidates.length) {
       const more = candidates.slice(
         seen,
         seen + Math.min(READ_AT_ONCE, most - items.length + SPARE)
       );
-      items = [...items, ...(await present(env, more, query, tags, shared))];
+      items = [...items, ...(await present(env, more, form, tags, shared))];
       seen += more.length;
     }
     return {
@@ -380,35 +387,46 @@ export async function searchPalettes(
     );
   }
 
-  /* a word one slip from a phrase is taken as written when a title holds it, one a collection gives its palette among
-     them: the vocabulary reads bruins as brown, and a title names the Bruins */
-  const lettered = knownQuery(vocabulary, query);
-  const words = queryWords(query);
-  const known = lettered?.how === "typo" && titled(snapshot, words) ? null : lettered;
-  const unread = known ? known.unknown : words;
-  const scores = known ? knownScores(snapshot, known) : null;
-  const read: SearchRead = {
-    phrases: known?.phrases ?? [],
-    unread,
-    excluded: excludedWords(vocabulary, query)
-  };
+  /* What the vocabulary reads of some words, and what the rest of them name. A word one slip from a phrase is taken as
+     written when a title holds it, one a collection gives its palette among them: the vocabulary reads bruins as
+     brown, and a title names the Bruins.
 
-  /* Names. The words the vocabulary did not read are looked for in titles, in collections' titles and tags and in the
+     Names. The words the vocabulary did not read are looked for in titles, in collections' titles and tags and in the
      names descriptions write, and a phrase it read whole that is a collection's subject brings that collection's
      palettes. They lead above every neighbor. What the words name heads every order, and so do a collection's own
      palettes when the vocabulary knows its phrase only as that collection's title; a color, mood or scene's palettes go
      by the order alone. Beside words that were read, a word of many titles is a plain word: its palettes lead only
      where they also answer those words, nearest first, and when none does it stays unread. */
-  let named = namedPalettes(snapshot, unread);
-  if (named && known && scores && named.rows.length > NAME_ROWS) {
-    const titles = new Set(named.rows);
-    const bar = answerBar(scores, !!known.each);
-    const rows = rankedRows(snapshot, scores, {
-      filter: known.filter,
-      allowed: i => titles.has(i) && scores[i] >= bar
-    });
-    named = rows.length ? { ...named, rows } : null;
-  }
+  const readingOf = (text: string) => {
+    const lettered = knownQuery(vocabulary, text);
+    const words = queryWords(text);
+    const known = lettered?.how === "typo" && titled(snapshot, words) ? null : lettered;
+    const unread = known ? known.unknown : words;
+    const scores = known ? knownScores(snapshot, known) : null;
+    let named = namedPalettes(snapshot, unread);
+    if (named && known && scores && named.rows.length > NAME_ROWS) {
+      const titles = new Set(named.rows);
+      const bar = answerBar(scores, !!known.each);
+      const rows = rankedRows(snapshot, scores, {
+        filter: known.filter,
+        allowed: i => titles.has(i) && scores[i] >= bar
+      });
+      named = rows.length ? { ...named, rows } : null;
+    }
+    return { text, known, unread, scores, named };
+  };
+  /* Words that neither reads whole may be a tag of the site's collections as another of its languages says it: a
+     collection's page in that language shows the tag by those words and links them as a search. They are read as the
+     tag is and drawn as it is, so the tag's own search answers and no language's word for it buys the model. */
+  const own = readingOf(query);
+  const tag = own.named || own.known?.whole ? null : tagSaid(snapshot, query);
+  const { text, known, unread, scores, named } = tag ? readingOf(tag) : own;
+  form = text;
+  const read: SearchRead = {
+    phrases: known?.phrases ?? [],
+    unread,
+    excluded: excludedWords(vocabulary, text)
+  };
   const subject =
     !named && known?.whole && known.how !== "words"
       ? subjectMembers(snapshot, known.phrases[0])
@@ -422,7 +440,7 @@ export async function searchPalettes(
      unavailable, the part that was read still answers, and words nobody here read wait for an account's search. */
   const buys = !named && !known?.whole;
   const model = buys
-    ? await modelQuery(env, query, {
+    ? await modelQuery(env, text, {
         request: options.request,
         ctx: options.ctx,
         payer: options.payer
@@ -430,7 +448,7 @@ export async function searchPalettes(
     : null;
   if (model && "vector" in model) {
     const meant = paletteScores(snapshot, model.vector);
-    const rows = rankedRows(snapshot, meant, { filter: harmonyFilter(normalizeQuery(query)) });
+    const rows = rankedRows(snapshot, meant, { filter: harmonyFilter(normalizeQuery(text)) });
     return answer("model", cut(rows, meant), read);
   }
   // a crawler is never sold the model, so what it gets is not what a person would: its answer is kept for nobody
@@ -484,8 +502,8 @@ export async function searchLeaders(
 }
 
 /** A list someone holds, searched (an account's Saved palettes): which of these seeds answer the words, best first.
-    A seed, hex codes alone, words the vocabulary reads, or the model within its allowances; no names. `account` says
-    nothing could be read. */
+    A seed, hex codes alone, words the vocabulary reads, a collection's tag as another language says it, or the model
+    within its allowances; no names. `account` says nothing could be read. */
 export async function searchOwnSeeds(
   env: SearchEnv,
   rawQuery: string,
@@ -513,16 +531,19 @@ export async function searchOwnSeeds(
     };
   }
   if (unreadPalette(query)) return { tier: "similar", found: [] };
-  const known = knownQuery(vocabulary, query);
+  /* words the vocabulary reads none of may be a collection's tag as another language says it: read as the tag */
+  const own = knownQuery(vocabulary, query);
+  const text = own ? query : (tagSaid(snapshot, query) ?? query);
+  const known = own ?? (text === query ? null : knownQuery(vocabulary, text));
   if (known) {
     return {
       tier: "vocabulary",
       found: await answeringSeeds(env, snapshot, known.vector, seeds, known.filter, known.each)
     };
   }
-  const model = await modelQuery(env, query, options);
+  const model = await modelQuery(env, text, options);
   if (model && "vector" in model) {
-    const filter = harmonyFilter(normalizeQuery(query));
+    const filter = harmonyFilter(normalizeQuery(text));
     return {
       tier: "model",
       found: await answeringSeeds(env, snapshot, model.vector, seeds, filter)

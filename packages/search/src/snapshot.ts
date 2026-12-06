@@ -1,8 +1,8 @@
 /* The snapshot: everything the free search answers from, in one file. It holds every public palette's vector (int8 rows
    with a scale each), every public collection's, every title each palette is given and the names its descriptions
-   write, and what each collection is called and holds. A build copies the rows the previous snapshot holds and
-   measures only new palettes, since a palette's vector depends on its seed and the model alone, so the same input gives
-   the same bytes wherever it runs.
+   write, what each collection is called and holds, and what the site calls the collections' tags in its other
+   languages. A build copies the rows the previous snapshot holds and measures only new palettes, since a palette's
+   vector depends on its seed and the model alone, so the same input gives the same bytes wherever it runs.
 
    The file is one JSON head line padded with spaces to a 4-byte boundary, then palette scales (float32), palette rows
    (int8), collection scales, collection rows, and the collections' text vectors (float32). */
@@ -46,6 +46,9 @@ export interface Snapshot {
   names: CollectionName[];
   /** the names each palette's descriptions write, as words a space apart, or "" */
   described: string[];
+  /** the tags public collections carry that the site says in its other languages too, the most carried first: each
+      tag as written, then its words in those languages as a query is read (normalizeQuery), each once */
+  said: string[][];
   /** each collection's text as a vector, kept so only a changed text is embedded again */
   texts: Float32Array;
   /** the mark of the text each vector was made from (textMark), "" for none */
@@ -70,6 +73,8 @@ interface Head {
   collections: { slug: string; words: string; subject: string; members: number[]; text: string }[];
   /** [row, names] for each palette whose descriptions write names, left out when none does */
   described?: [number, string][];
+  /** [tag, ...its words in other languages], left out when the site says none */
+  said?: string[][];
 }
 
 export function encodeSnapshot(s: Snapshot): Uint8Array {
@@ -94,7 +99,8 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       members: s.names[i].members,
       text: s.textOf[i]
     })),
-    ...(described.length ? { described } : {})
+    ...(described.length ? { described } : {}),
+    ...(s.said.length ? { said: s.said } : {})
   };
   const json = new TextEncoder().encode(JSON.stringify(head));
   const start = Math.ceil((json.length + 1) / 4) * 4;
@@ -162,6 +168,7 @@ export function decodeSnapshot(bytes: ArrayBuffer | Uint8Array): Snapshot {
     titles: head.titles,
     names: head.collections.map(c => ({ words: c.words, subject: c.subject, members: c.members })),
     described: describedOf(head.described, n),
+    said: saidOf(head.said),
     texts: floats(m * d),
     textOf: head.collections.map(c => c.text),
     mark: head.mark,
@@ -184,6 +191,15 @@ function describedOf(pairs: unknown, n: number): string[] {
       out[pair[0]] = pair[1];
   return out;
 }
+
+/* a copy's tags in other languages: a list this code cannot read is passed over, so every copy decodes */
+const saidOf = (lists: unknown): string[][] =>
+  Array.isArray(lists)
+    ? lists.filter(
+        (list): list is string[] =>
+          Array.isArray(list) && list.length > 1 && list.every(word => typeof word === "string")
+      )
+    : [];
 
 /** The fields a snapshot's head leads with, read from the start of its file alone: encodeSnapshot writes them before
     the seeds. Null when the bytes hold no such start or another format. */
@@ -245,6 +261,8 @@ export interface Site {
   titles: Map<string, string>;
   /** seed to the names its descriptions write, as words a space apart */
   described?: Map<string, string>;
+  /** the tags its collections carry with their words in the site's other languages, as a snapshot keeps them */
+  said?: string[][];
   mark: string;
 }
 
@@ -454,6 +472,7 @@ export async function buildSnapshot(
       members: c.members
     })),
     described: seeds.map(seed => site.described?.get(seed) ?? ""),
+    said: site.said ?? [],
     texts,
     textOf,
     mark: site.mark,

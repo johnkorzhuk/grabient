@@ -351,8 +351,11 @@ const BUDGETS = {
   // design tools' and art schools' terms, with a sixth recipe and what llms.txt says of the page, they took it from
   // 1513.0 to 1513.1 to 1513.9 to 1514.6, by the build. The budget stands the builds' spread over it. The slow-press
   // report (6 Dec 2026: its route, its reader, its count and the privacy notice's speed reports) took it from 1514.21
-  // to 1516.59
-  worker: 1517,
+  // to 1516.59. A collection's tag read as the site says it in another language (6 Dec 2026: the snapshot's keeping
+  // of those words, the job that gathers them and the searches' reading through them) took it from 1515.7 to 1517.1,
+  // by the build: its code is 0.4 of that, chunk by chunk, and the rest the order the renamed chunks are read in.
+  // The budget stands the builds' spread over it
+  worker: 1518.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -395,8 +398,10 @@ const BUDGETS = {
   // it to 246.6. The readers' own day of searches by the model (6 Dec 2026: its limit, and the search's choice
   // between the two days by who asked) took it from 246.62 to 246.72, and it stands at 246.73 with the About page's
   // words of the same day. The slow-press report (6 Dec 2026: its route, its limits and its count, its reader loading
-  // with the first report) took it from 246.73 to 246.82
-  workerStart: 247,
+  // with the first report) took it from 246.73 to 246.82. A collection's tag read as the site says it in another
+  // language (6 Dec 2026: the snapshot's keeping of those words, their lookup, and the palettes' and the collections'
+  // searches reading through it; the job that gathers them loads with the schedule) took it from 246.82 to 247.07
+  workerStart: 247.3,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders

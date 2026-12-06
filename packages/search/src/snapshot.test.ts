@@ -253,6 +253,61 @@ describe("the words a palette is given", () => {
   });
 });
 
+describe("what the site calls the collections' tags in its other languages", () => {
+  const gallery = snapshot.seeds.slice(0, 3);
+  const said = [
+    ["retro tech", "tecnología retro", "ретротехника"],
+    ["Dusk", "crépuscule"]
+  ];
+  const site: Site = {
+    seeds: gallery,
+    titles: new Map(),
+    mark: "v1:f1:test",
+    collections: [],
+    said
+  };
+  const built = async (from: Site) => (await buildSnapshot(model, from, null, { now: 1 })).snapshot;
+  const headOf = (bytes: Uint8Array) =>
+    new TextDecoder().decode(bytes.subarray(0, bytes.indexOf(0x0a))).trimEnd();
+
+  test("is kept through a build, its bytes and their reading, the same bytes each time", async () => {
+    const made = await built(site);
+    expect(made.said).toEqual(said);
+    const bytes = encodeSnapshot(made);
+    expect(decodeSnapshot(bytes)).toEqual(made);
+    // last on the one head line
+    expect(headOf(bytes)).toMatch(
+      /,"said":\[\["retro tech","tecnología retro","ретротехника"\],\["Dusk","crépuscule"\]\]\}$/
+    );
+    expect(sha256(encodeSnapshot(await built(site)))).toBe(sha256(bytes));
+  });
+
+  test("leaves the head when the site says none, and a list this code cannot read is passed over", async () => {
+    const none = await built({ ...site, said: undefined });
+    expect(none.said).toEqual([]);
+    expect(headOf(encodeSnapshot(none))).not.toContain('"said"');
+    const made = await built(site);
+    const bytes = encodeSnapshot(made);
+    const withSaid = (lists: unknown) => {
+      const head = { ...(JSON.parse(headOf(bytes)) as object), said: lists };
+      const line = new TextEncoder().encode(`${JSON.stringify(head)}\n`);
+      const body = bytes.subarray(bytes.indexOf(0x0a) + 1);
+      const out = new Uint8Array(line.length + body.length);
+      out.set(line);
+      out.set(body, line.length);
+      return decodeSnapshot(out);
+    };
+    for (const lists of ["w", [["alone"]], [[1, "w"]], [null], [{ tag: "w" }]]) {
+      const back = withSaid(lists);
+      expect(back.said, JSON.stringify(lists)).toEqual([]);
+      expect({ ...back, said: made.said }).toEqual(made);
+    }
+    expect(withSaid([["alone"], ["dusk", "crépuscule"], [2, "w"]]).said).toEqual([
+      ["dusk", "crépuscule"]
+    ]);
+  });
+});
+
 test("the words a build keeps", () => {
   expect(textMark("Sunset")).toBe("1rdvjd2bpqq.6");
   expect(textMark("")).toBe("wvjl67o803.0");

@@ -1,5 +1,6 @@
 import { run } from "@grabient/server/db/d1.ts";
 import { describe, expect, it } from "vitest";
+import { keepTranslations } from "../src/server/mcp/admin/translations.ts";
 import { searchPalettes } from "../src/server/search/search.ts";
 import { shippedSnapshot } from "../src/server/search/snapshot.ts";
 import { readMark, syncSnapshot } from "../src/server/search/sync.ts";
@@ -200,6 +201,67 @@ describe("the words public collections give their palettes", () => {
   });
 });
 
+describe("a collection's tag as another of the site's languages says it", () => {
+  it("is searched as the tag from the built copy, and a language's new word for it builds again", async () => {
+    const env = testEnv();
+    const seed = seedOf("#2f4b3c", "#f2c14e", "#1b998b");
+    const [tag, spanish, german] = [word("g"), word("s"), word("d")];
+    const id = await collection(env, GRABIENT, "public", unique("Words"), [seed]);
+    await run(env.DB, "UPDATE k_collections SET tags = ? WHERE id = ?", JSON.stringify([tag]), id);
+    // a word for a tag no public collection carries is no part of the build
+    const stray = word("x");
+    await keepTranslations(
+      env,
+      "es",
+      [],
+      [
+        { tag, word: spanish.toUpperCase(), note: "" },
+        { tag: word("n"), word: stray, note: "" }
+      ]
+    );
+    const stored = await built(env);
+    expect([stored.includes(spanish), stored.includes(stray)]).toEqual([true, false]);
+
+    const isolate = freshIsolate(env);
+    const english = await searchPalettes(isolate, tag);
+    const found = await searchPalettes(isolate, spanish);
+    expect([found.tier, found.query, found.items[0]?.kseed, found.items[0]?.lead]).toEqual([
+      "named",
+      spanish,
+      seed,
+      true
+    ]);
+    expect([found.read, found.items]).toEqual([english.read, english.items]);
+    // a language that has no word for it yet reads none, and nothing new is no build
+    expect((await searchPalettes(isolate, german)).tier).toBe("account");
+    expect(await syncSnapshot(env)).toMatchObject({ status: "unchanged" });
+
+    await keepTranslations(env, "de", [], [{ tag, word: german, note: "" }]);
+    expect((await built(env)).includes(german)).toBe(true);
+    const later = await searchPalettes(freshIsolate(env), german);
+    expect([later.tier, later.items[0]?.kseed]).toEqual(["named", seed]);
+
+    // a word changed where it stands moves only the latest time, and an older word taken away only the count
+    const other = word("o");
+    await run(
+      env.DB,
+      "UPDATE k_translations SET title = ?, updated_at = updated_at + 1000 WHERE kind = 'tag' AND locale = 'de' AND key = ?",
+      other,
+      tag
+    );
+    const changed = await built(env);
+    expect([changed.includes(other), changed.includes(german)]).toEqual([true, false]);
+    await run(
+      env.DB,
+      "DELETE FROM k_translations WHERE kind = 'tag' AND locale = 'es' AND key = ?",
+      tag
+    );
+    const fewer = await built(env);
+    expect([fewer.includes(other), fewer.includes(spanish)]).toEqual([true, false]);
+    expect(await syncSnapshot(env)).toMatchObject({ status: "unchanged" });
+  });
+});
+
 describe("a palette's collection-mates", () => {
   it("lead the palettes like it from the built copy, and a palette an admin voted out of the collection is no mate and takes its words with it", async () => {
     const env = testEnv();
@@ -262,8 +324,8 @@ describe("the mark the schedule compares", () => {
       run(env.DB, "UPDATE auth_user SET role = ? WHERE id = ?", to, owner.id);
     expect(await syncSnapshot(env)).toMatchObject({ status: "built" });
     const before = await readMark(env.DB, "v1");
-    // the model's version, the file's format and twelve numbers
-    expect(before.split(":")).toHaveLength(14);
+    // the model's version, the file's format and fourteen numbers
+    expect(before.split(":")).toHaveLength(16);
 
     await role("user");
     const demoted = await readMark(env.DB, "v1");
