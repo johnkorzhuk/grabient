@@ -141,8 +141,10 @@ let pressed: { at: number; what: string } | null = null;
 /** when the page was first on screen: a tab opened behind another starts later than its document */
 let shownAt = 0;
 
-const here = () =>
-  pageKind(delocalizePath(location.pathname).path, new URLSearchParams(location.search));
+/** The kind of page at an address's path and search, as a visit names it. */
+const kindAt = (path: string, search: string) =>
+  pageKind(delocalizePath(path).path, new URLSearchParams(search));
+const here = () => kindAt(location.pathname, location.search);
 
 /** A class as the site's code names it: the build writes `_card_15rx6_2` for a module's `card`. */
 function className(element: Element): string {
@@ -260,20 +262,27 @@ export function pressesLive(): void {
   if (watching && liveAt === Number.POSITIVE_INFINITY) liveAt = performance.now();
 }
 
-/** The reader moved to another page within the app, which is now the address's. */
-export function pressesMoved(): void {
+/** An address as the router's history tells it. */
+type Address = { pathname: string; search: string };
+
+/** The reader moved to another page within the app: the one at `to`. */
+export function pressesMoved(to: Address): void {
   if (!watching || sent) return;
   moved++;
-  moves.push({ at: performance.now(), page: here() });
+  moves.push({ at: performance.now(), page: kindAt(to.pathname, to.search) });
   if (moves.length > MOVES_KEPT) moves.shift();
 }
 
 /** Has the presses know of every move the router makes to another page: a page pushed, or reached by Back or Forward.
-    An address rewritten in place, as the editor's is with each change, is no move. */
+    An address rewritten in place, as the editor's is with each change, is no move. The page is the one the history
+    tells of, never `location`'s: a push tells its subscribers before the browser's address changes (@tanstack/history
+    writes it a moment later), so `location` still holds the page the reader left. */
 export function pressesThrough(router: AnyRouter): void {
-  router.history.subscribe(({ action }: { action: { type: string } }) => {
-    if (action.type !== "REPLACE") pressesMoved();
-  });
+  router.history.subscribe(
+    ({ location: to, action }: { location: Address; action: { type: string } }) => {
+      if (action.type !== "REPLACE") pressesMoved(to);
+    }
+  );
 }
 
 /** What a visit sends: the slowest press, or null where the visit held none. */

@@ -125,8 +125,11 @@ async function visit(
   });
   const presses = await import("./slow-press.ts");
   presses.installSlowPress();
-  /* the router, as far as the presses hear of it: each write of its history, with what kind it was */
-  const heard: ((change: { action: { type: string } }) => void)[] = [];
+  /* the router, as far as the presses hear of it: each write of its history, with its address and what kind it was */
+  const heard: ((change: {
+    location: { pathname: string; search: string };
+    action: { type: string };
+  }) => void)[] = [];
   presses.pressesThrough({
     history: { subscribe: (hear: (typeof heard)[number]) => heard.push(hear) }
   } as never);
@@ -135,11 +138,17 @@ async function visit(
     page,
     sent,
     tell: (...entries: Entry[]) => told({ getEntries: () => entries }),
-    /** The reader moves to `to` within the app at `at`: a page pushed, unless the router says another kind of write. */
+    /** The reader moves to `to` within the app at `at`: a page pushed, unless the router says another kind of write.
+        As @tanstack/history tells it, Back and Forward come once the browser's address has changed, while a push or a
+        rewrite is told first and its address written a moment later. */
     move(to: string, at: number, type = "PUSH") {
       page.now = at;
-      vi.stubGlobal("location", new URL(to, address));
-      for (const hear of heard) hear({ action: { type } });
+      const next = new URL(to, address);
+      const queued = type === "PUSH" || type === "REPLACE";
+      if (!queued) vi.stubGlobal("location", next);
+      for (const hear of heard)
+        hear({ location: { pathname: next.pathname, search: next.search }, action: { type } });
+      if (queued) vi.stubGlobal("location", next);
     },
     hide() {
       page.visibility = "hidden";

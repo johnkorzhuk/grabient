@@ -21,9 +21,12 @@ import { automated, browserOf, deviceOf, systemOf } from "../visits/visits.ts";
    the system, the country, and its memory and its cores where the place's law asks no consent of a count (consent.ts:
    never from the EEA, the UK, Switzerland and the rest, nor from a place unknown). Nothing names the reader: no address, account, cookie or visitor's
    code, no page's address, and no words a page shows. Every field is one of a list, a number brought within bounds, or
-   text of a shape only the site's own code makes; a field of another shape is left out or told as `other`, never
-   kept as sent. A browser that sends Global Privacy Control or Do Not Track is not counted, nor a program or a
-   crawler (visits.ts). Each address reports at most 60 an hour and the site 30,000 a day. */
+   text in the shape the site's own code writes; a field of another shape is left out or told as `other`. The shape is
+   all the Worker can check, so `what` and `script` can hold a sender's own words: whoever reads them shows them as
+   text and trusts none of it. A browser that sends Global Privacy Control or Do Not Track is not counted, nor a
+   program or a crawler (visits.ts). Each isolate takes at most 60 an hour from an address (a local limit, never asked
+   of the Durable Object), and the site 30,000 a day: many addresses together can spend that day, after which nothing
+   more is counted until it turns. */
 
 export const PRESS_PHASES = ["start", "moved", "settled"] as const;
 
@@ -48,19 +51,19 @@ const whole = (max: number) =>
 
 /* What was pressed, as app/slow-press.ts writes it from names in the site's own code: the part of the page it stood in,
    its tag, its role or an input's type, its `data-part` and its class without the build's hash (card/button.like,
-   input[search].field), or `gone` where the page had taken it away, or `page`. A report's text of any other shape is a
-   program's, and is told as `other`. */
+   input[search].field), or `gone` where the page had taken it away, or `page`. Text of any other shape is a program's,
+   and is told as `other`; text of this shape may still be a sender's own words. */
 const NAME = "[A-Za-z][\\w-]{0,23}";
 const WHAT = new RegExp(
   `^(?:gone|page|(?:${NAME}/)?[a-z][a-z0-9-]{0,23}(?:\\[[a-z]{1,16}\\])?(?:#${NAME})?(?:\\.${NAME})?)$`
 );
-/* The script the longest frame spent most of its time in: one of the site's own files by its name, then the function
-   and what called it (index.js hydrate module-script), `page` for a script written in the document, whose address is
-   never sent, or `other` for another origin's, an extension's. */
+/* The script the longest frame spent most of its time in: one of the site's own files by its name without the build's
+   hash, which the page takes off (app/slow-press.ts), then the function and what called it (index.js hydrate
+   module-script), `page` for a script written in the document, whose address is never sent, or `other` for another
+   origin's, an extension's. Kept as sent once it has that shape: a second cut would take a word off a file's own name
+   (video-download.js). */
 const SCRIPT =
   /^(?:other|page|[\w.-]{1,40}\.(?:m?js|tsx?)(?: [\w$.<>#-]{1,40})?(?: [a-z]+(?:-[a-z]+){0,2})?)$/;
-/** Without the build's hash, as every deploy names a file: index-DMi2wf-V.js is index.js. */
-const unhashed = (text: string) => text.replace(/-[\w-]{8}(?=\.m?js\b)/, "");
 /** The memory a browser tells of its device, in GB: it tells one of these and no more. */
 const MEMORY = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
 
@@ -82,10 +85,7 @@ const Report = v.object({
   since: whole(86_400),
   memory: v.fallback(v.picklist(MEMORY), 0),
   cores: whole(64),
-  script: v.fallback(
-    v.pipe(v.string(), v.maxLength(96), v.regex(SCRIPT), v.transform(unhashed)),
-    ""
-  ),
+  script: v.fallback(v.pipe(v.string(), v.maxLength(96), v.regex(SCRIPT)), ""),
   /** the longest frame the press waited on */
   frame: ms
 });

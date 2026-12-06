@@ -22,7 +22,7 @@ const report = {
   since: 1,
   memory: 4,
   cores: 8,
-  script: "index-DMi2wf-V.js hydrate module-script",
+  script: "index.js hydrate module-script",
   frame: 640
 };
 
@@ -132,7 +132,11 @@ test("text is kept only in the shapes the site's own code writes: anything else 
     null
   ])
     expect(kept("what", what), String(what)).toBe("other");
-  expect(kept("script", "Editor-DExLs8v3.js")).toBe("Editor.js");
+  expect(kept("script", "Editor.js")).toBe("Editor.js");
+  // the page takes the build's hash off a file's name: a name kept whole here keeps its own words
+  expect(kept("script", "video-download.js run event-listener")).toBe(
+    "video-download.js run event-listener"
+  );
   expect(kept("script", "Shell.tsx Shell event-listener")).toBe("Shell.tsx Shell event-listener");
   expect(kept("script", "other")).toBe("other");
   expect(kept("script", "page")).toBe("page");
