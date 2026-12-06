@@ -29,7 +29,7 @@ test("the search JSON answers as grabient4's did, kept at the edge only when it 
       ASSETS: assets(golden.bindings ? [] : ["snapshot.bin"]),
       ...(bindings.includes("AI") ? { AI: fakeAi() } : {}),
       ...(bindings.includes("RATE_LIMITER")
-        ? { RATE_LIMITER: refusing(["searchModelBudget"]) }
+        ? { RATE_LIMITER: refusing(["searchModelBudget", "searchModelReaders"]) }
         : {})
     });
     const response = await searchJsonResponse(ask(golden.path), env);
@@ -59,10 +59,24 @@ test("the search JSON answers as grabient4's did, kept at the edge only when it 
 
 test("a refused model read says which allowance refused, for the page to translate", async () => {
   const site = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelBudget"]) });
-  const busy = await (
-    await searchJsonResponse(ask("/api/search.json?q=zxqvyk+wqrkk"), site)
-  ).json();
-  expect(busy).toMatchObject({ limited: true, message: "Search is busy. Try again later." });
+  const refused = await searchJsonResponse(ask("/api/search.json?q=zxqvyk+wqrkk"), site);
+  expect(refused.status).toBe(429);
+  expect(await refused.json()).toMatchObject({
+    limited: true,
+    message: "Search is busy. Try again later."
+  });
+  // the same words asked for by a page's script are answered (from another address: this limiter allows each one
+  // read)
+  const own = new Request("https://grabient.test/api/search.json?q=zxqvyk+wqrkk", {
+    headers: {
+      "CF-Connecting-IP": "192.0.2.78",
+      "Sec-Fetch-Site": "same-origin",
+      "Sec-Fetch-Mode": "cors"
+    }
+  });
+  const answered = await searchJsonResponse(own, site);
+  expect(answered.status).toBe(200);
+  expect(await answered.json()).toMatchObject({ tier: "model" });
   const address = searchEnv({ AI: fakeAi(), RATE_LIMITER: refusing(["searchModelDaily"]) });
   const many = await (
     await searchJsonResponse(ask("/api/search.json?q=zxqvyk+wqrkk"), address)
