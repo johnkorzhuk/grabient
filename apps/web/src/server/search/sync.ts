@@ -2,13 +2,8 @@
    times, and one look at the stored copy's metadata: when they match and nothing is owed, it stops there. Otherwise it
    reads what is public, builds the next snapshot from the latest one (only what changed is measured or embedded), and
    stores it in R2, where every isolate finds it within minutes. No visitor's request runs any of this. */
-import {
-  type BuildStats,
-  buildSnapshot,
-  type Site,
-  SNAPSHOT_FORMAT,
-  snapshotHead
-} from "@grabient/search/snapshot.ts";
+import { type BuildStats, buildSnapshot, type Site } from "@grabient/search/build.ts";
+import { SNAPSHOT_FORMAT, snapshotHead } from "@grabient/search/snapshot.ts";
 import { normalizeQuery } from "@grabient/search/text.ts";
 import { all, type Db, first } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";

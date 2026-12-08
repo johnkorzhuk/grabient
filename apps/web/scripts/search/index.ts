@@ -10,12 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import {
-  buildSnapshot,
-  decodeSnapshot,
-  encodeSnapshot,
-  subjectOf
-} from "@grabient/search/snapshot.ts";
+import { buildSnapshot } from "@grabient/search/build.ts";
+import { decodeSnapshot, encodeSnapshot, subjectOf } from "@grabient/search/snapshot.ts";
 import { loadTower } from "@grabient/search/tower.ts";
 import type { Db } from "@grabient/server/db/d1.ts";
 import { DATABASES, ORIGINS } from "../../cloudflare.config.ts";

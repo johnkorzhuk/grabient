@@ -4,15 +4,8 @@ import { anchorsFromHexes } from "@grabient/engine/spec.ts";
 import { describe, expect, test } from "vitest";
 import { fakeEmbedding } from "../test/fake-embedding.ts";
 import { fixture, searchFile } from "../test/files.ts";
-import {
-  buildSnapshot,
-  decodeSnapshot,
-  encodeSnapshot,
-  type Site,
-  snapshotHead,
-  subjectOf,
-  textMark
-} from "./snapshot.ts";
+import { buildSnapshot, type Site } from "./build.ts";
+import { decodeSnapshot, encodeSnapshot, snapshotHead, subjectOf, textMark } from "./snapshot.ts";
 import { loadTower } from "./tower.ts";
 import { collectionText, seedVector } from "./vectors.ts";
 

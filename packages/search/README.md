@@ -18,7 +18,8 @@ The Worker's side (the snapshot it answers from, the routes, the counts, the vot
 | `src/text.ts` | Query normalization, words in every script, both spellings, typo forgiveness and the relationship a query names |
 | `src/lexicon.ts` | The vocabulary's keys: the whole text, one slip off, word by word, and the emoji |
 | `src/words.ts` | The words a query is read without, and the ones that say how its palettes are drawn |
-| `src/snapshot.ts` | The snapshot's file format and its build from the site's public palettes and collections |
+| `src/snapshot.ts` | The snapshot's file format, as every search reads it |
+| `src/build.ts` | The snapshot's build from the site's public palettes and collections, which only the schedule's job and the scripts load |
 | `src/colors.ts` | Hex codes in a query and the palettes they make |
 | `src/picture.ts` | A picture's colors, read from its pixels, so a search by image never sends the picture anywhere |
 | `test/fixtures/model-check.json` | Reference numbers from the training code, which `src/tower.test.ts` holds this arithmetic to |
