@@ -1,6 +1,6 @@
 import { decodePalette, encodePalette } from "@grabient/engine";
 import type { Snapshot } from "@grabient/search/snapshot.ts";
-import { harmonyFilter, normalizeQuery } from "@grabient/search/text.ts";
+import { harmonyFilter, normalizeQuery, queryTokens } from "@grabient/search/text.ts";
 import { seedVector } from "@grabient/search/vectors.ts";
 import { paletteId } from "../../lib/words.ts";
 import { isCrawler } from "../crawlers.ts";
@@ -10,6 +10,7 @@ import { type ModelEnv, modelQuery } from "../search/model.ts";
 import { popularLists } from "../search/popular.ts";
 import {
   answerBar,
+  carried,
   hexQueryVector,
   paletteScores,
   seedQueryVector,
@@ -97,7 +98,19 @@ export async function searchSpace(
     harmony: snapshot.harmonies[snapshot.harmony[row]!]!
   });
 
+  /* the tag a query says, unless the vocabulary reads the query whole as it is written: a reading by a slip gives way
+     to the site's own word */
+  const tagOf = (query: string, known = knownQuery(vocabulary, query)): string | null =>
+    known?.whole && known.how !== "typo" ? null : tagSaid(snapshot, query);
+
   return {
+    /* The letters stay the reader's own where a public collection's title and tags write every word of them: mode is
+       fashion in French, and collections are called Light mode and Dark mode. Every word: beside a word of form or
+       grammar, which names no collection, the words are a translation's (clash de couleurs) and the tag's. */
+    said(query) {
+      const tag = tagOf(query);
+      return tag && !carried(snapshot, queryTokens(query)) ? tag : null;
+    },
     async read(query) {
       if (mayBeOld(query.trim())) await readyOldIds();
       const seed = paletteSeed(query);
@@ -121,11 +134,11 @@ export async function searchSpace(
             ? { phrase: known.phrases[0] }
             : {})
         };
-      if (known?.whole) return { reading: ofVocabulary(known) };
-      /* words the vocabulary does not read whole may be a collection's tag as another of the site's languages says
-         it: they are read as the tag is, and where the model reads them it is the tag's own text it is given, unless
-         the tag is words of form alone (gradients), which are no text for it */
-      const tag = tagSaid(snapshot, query);
+      /* words the vocabulary does not read whole as they are written may be a collection's tag as another of the
+         site's languages says it: they are read as the tag is, and where the model reads them it is the tag's own
+         text it is given, unless the tag is words of form alone (gradients), which are no text for it */
+      const tag = tagOf(query, known);
+      if (known?.whole && !tag) return { reading: ofVocabulary(known) };
       const said = tag ? knownQuery(vocabulary, tag) : null;
       if (said?.whole) return { reading: ofVocabulary(said) };
       if (!options.model) return { reading: ofVocabulary(known) };

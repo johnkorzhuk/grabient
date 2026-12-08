@@ -189,6 +189,7 @@ describe("what a collection means", () => {
   const ROWS: Record<string, number[]> = { purple: [0], violet: [1], ocean: [2] };
   const space: SearchSpace = {
     read: async () => ({ reading: null }),
+    said: () => null,
     names: words =>
       words
         .toLowerCase()

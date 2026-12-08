@@ -177,13 +177,13 @@ function holdingAll(map: Map<string, number[]>, words: readonly string[], near =
   return held ? [...held].sort((a, b) => a - b) : [];
 }
 
-/* one word in every field: as written wherever it is written, else one slip off in titles and collections; a
-   description's names are matched only as written */
-function inFields(index: NameIndex, word: string) {
+/* one word in every field: as written wherever it is written, else one slip off in titles and collections (unless
+   only what is written counts); a description's names are matched only as written */
+function inFields(index: NameIndex, word: string, slips = true) {
   const titled = index.titles.get(word) ?? [];
   const named = index.collections.get(word) ?? [];
   const told = index.described.get(word) ?? [];
-  if (titled.length || named.length || told.length) return { titled, named, told };
+  if (titled.length || named.length || told.length || !slips) return { titled, named, told };
   const near = (map: Map<string, number[]>) =>
     [...map].flatMap(([known, rows]) => (nearWord(word, known) ? rows : []));
   return { titled: near(index.titles), named: near(index.collections), told: [] };
@@ -197,12 +197,17 @@ export interface NamedAnswer {
   names: string[];
 }
 
-/** Palettes named by these words, or null when no palette holds them all. */
-export function namedPalettes(snapshot: Snapshot, words: readonly string[]): NamedAnswer | null {
+/** Palettes named by these words, or null when no palette holds them all. `written` counts a word only where it is
+    written, never one slip off. */
+export function namedPalettes(
+  snapshot: Snapshot,
+  words: readonly string[],
+  written = false
+): NamedAnswer | null {
   if (!words.length || (!snapshot.titles.length && !snapshot.names.length)) return null;
   const index = nameIndex(snapshot);
-  const titled = holdingAll(index.titles, words);
-  const named = holdingAll(index.collections, words);
+  const titled = holdingAll(index.titles, words, !written);
+  const named = holdingAll(index.collections, words, !written);
   if (titled.length || named.length)
     return {
       rows: [...new Set([...titled, ...named.flatMap(c => snapshot.names[c].members)])],
@@ -214,7 +219,7 @@ export function namedPalettes(snapshot: Snapshot, words: readonly string[]): Nam
   const gave = new Set<number>();
   let found = new Set<number>();
   for (const [k, word] of words.entries()) {
-    const field = inFields(index, word);
+    const field = inFields(index, word, !written);
     for (const c of field.named) gave.add(c);
     const rows = new Set([
       ...field.titled,
@@ -251,6 +256,10 @@ export function tagSaid(snapshot: Snapshot, query: string): string | null {
   }
   return index.get(normalizeQuery(query)) ?? null;
 }
+
+/** Whether some public collection's title and tags hold every word as written. */
+export const carried = (snapshot: Snapshot, words: readonly string[]): boolean =>
+  holdingAll(nameIndex(snapshot).collections, words, false).length > 0;
 
 /** Whether some palette's titles hold every word as written, the ones public collections give it among them. */
 export const titled = (snapshot: Snapshot, words: readonly string[]): boolean =>

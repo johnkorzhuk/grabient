@@ -51,6 +51,9 @@ export interface SearchSpace {
       (an allowance spent, or a crawler asked, which is never sold the model); `guessed`, the words only the model
       read, which it places near something whatever they are */
   read(query: string): Promise<{ reading: Reading | null; unkept?: boolean; guessed?: string[] }>;
+  /** the tag of a public collection whose letters stand for the query's: the one the query says whole in another of
+      the site's languages, where the query is not read as itself and no public collection writes its every word */
+  said(query: string): string | null;
   /** what words name, as the vocabulary's rows: a title's subject, or a tag */
   names(words: string): readonly number[];
   /** where a row of the vocabulary lies in the space */
