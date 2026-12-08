@@ -354,8 +354,10 @@ const BUDGETS = {
   // to 1516.59. A collection's tag read as the site says it in another language (6 Dec 2026: the snapshot's keeping
   // of those words, the job that gathers them and the searches' reading through them) took it from 1515.7 to 1517.1,
   // by the build: its code is 0.4 of that, chunk by chunk, and the rest the order the renamed chunks are read in.
-  // The budget stands the builds' spread over it
-  worker: 1518.5,
+  // The budget stands the builds' spread over it. Seven builds of 6 to 8 Dec 2026, of code within a kilobyte of one
+  // another, stood between 1516.1 and 1517.9 by that order alone, so the budget stands a kilobyte and a half over
+  // the highest of them
+  worker: 1519.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -402,8 +404,11 @@ const BUDGETS = {
   // language (6 Dec 2026: the snapshot's keeping of those words, their lookup, and the palettes' and the collections'
   // searches reading through it; the job that gathers them loads with the schedule) took it from 246.82 to 247.07.
   // Words of form alone answered with the most liked palettes (6 Dec 2026: the search telling such words and reading
-  // the gallery's list for them, and what tells an app of such an answer saying so) took it to 247.2
-  workerStart: 247.5,
+  // the gallery's list for them, and what tells an app of such an answer saying so) took it to 247.2. The snapshot's
+  // build, which only the schedule's job runs, moved out of the module every search reads (packages/search/src/build.ts,
+  // 6 Dec 2026): with a tag's own word read before a slip and the collections' letters read by the tag, it stands at
+  // 246.39, and no other chunk of the start was split
+  workerStart: 246.8,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders
@@ -415,8 +420,11 @@ const BUDGETS = {
   // tags (30 Nov 2026) took it from 177.0 to 177.1. An answer that is never fresh read again as its page starts,
   // whatever the clocks say (6 Dec 2026: lib/query.ts, which the server's render carries with the browser's), took it
   // from 177.38 to 177.44 here, and Workers Builds' own build may stand up to 0.07 over a build here (86 of its 301
-  // chunks differ), which this was raised 0.1 for
-  firstRequest: 177.6
+  // chunks differ), which this was raised 0.1 for. It stood at 177.51 with the slow-press report (6 Dec 2026) and
+  // stood between 177.52 and 177.54 after that day's search changes, none of which loads here: the chunks beside it
+  // were renamed, and a name is a few bytes. That left as little as 0.06 under the budget, inside the same spread, so
+  // it is raised 0.1 again
+  firstRequest: 177.7
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";
