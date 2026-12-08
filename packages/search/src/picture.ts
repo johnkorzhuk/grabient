@@ -329,13 +329,29 @@ export function imageSamples(rgba: ArrayLike<number>, width: number, height: num
     height,
     order.map(g => g.lab)
   );
-  return order.map((g, i) => ({ hex: g.hex, ...spots[i] }));
+  /* a point stands on the middle of its pixel, and on the picture's when its color has no pixel to stand on. The
+     samples are made here, in a function with no loop of its own: spotsOf says why */
+  return order.map((g, i) => {
+    const at = spots[i];
+    return {
+      hex: g.hex,
+      x: at < 0 ? 0.5 : ((at % width) + 0.5) / width,
+      y: at < 0 ? 0.5 : (Math.floor(at / width) + 0.5) / height
+    };
+  });
 }
 
 /** Where each color is: the pixel nearest it inside a patch of its own color, with how far it differs from the pixels
     beside it counting too, and of the pixels as good, the one nearest their middle. A point there sits in the color,
-    never on its edge, and moves the least when the color is read again from it. */
-function spotsOf(lab: Float32Array, width: number, height: number, colors: readonly Triple[]) {
+    never on its edge, and moves the least when the color is read again from it. Each comes back as its pixel's index,
+    -1 for a color with no pixel to stand on, and never as an object: V8's Maglev can give two objects made after
+    loops as hot as these one storage for their numbers, and two colors' points then stand on one spot. */
+function spotsOf(
+  lab: Float32Array,
+  width: number,
+  height: number,
+  colors: readonly Triple[]
+): number[] {
   const n = width * height;
   const rough = new Float32Array(n).fill(Infinity);
   const apart = (i: number, j: number) =>
@@ -373,7 +389,7 @@ function spotsOf(lab: Float32Array, width: number, height: number, colors: reado
             ) + rough[i];
       if (score[i] < best) best = score[i];
     }
-    if (best === Infinity) return { x: 0.5, y: 0.5 };
+    if (best === Infinity) return -1;
     let sx = 0;
     let sy = 0;
     let found = 0;
@@ -393,7 +409,7 @@ function spotsOf(lab: Float32Array, width: number, height: number, colors: reado
         at = i;
       }
     }
-    return { x: ((at % width) + 0.5) / width, y: (Math.floor(at / width) + 0.5) / height };
+    return at;
   });
 }
 

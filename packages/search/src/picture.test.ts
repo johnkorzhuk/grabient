@@ -72,6 +72,11 @@ test.each(Object.keys(PICTURES))("the %s picture reads as G4 read it", name => {
     expect(colorAt({ data: px, width: 200, height: 120 }, x, y)).toBe(hex);
 });
 
+test("a color with no pixel a point may stand on gets the picture's middle", () => {
+  const px = picture(() => rgb("#2a9d8f"), 2, 8);
+  expect(imageSamples(px, 2, 8)).toEqual([{ hex: "#2a9d8f", x: 0.5, y: 0.5 }]);
+});
+
 test("flat art reads back exactly, the same every time", () => {
   const px = picture(PICTURES.flat);
   const once = imageSamples(px, 200, 120);
