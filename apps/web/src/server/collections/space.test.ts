@@ -13,7 +13,7 @@ describe("a collection's tag as another of the site's languages says it", () => 
   const said = encodeSnapshot({
     ...shipped,
     said: [
-      ["medical imaging", "imagen médica"],
+      ["medical imaging", "imagen médica", "berge", "sunset", "warm ocean", "crisp", "de crisp"],
       ["retro tech", "tecnología antigua"],
       ["zqunheard tag", "etiqueta inaudita"],
       ["gradients", "degradadozq"]
@@ -53,6 +53,46 @@ describe("a collection's tag as another of the site's languages says it", () => 
     const partly = await read("tecnología antigua");
     expect(calls.map(call => call.texts)).toEqual([["zqunheard tag"], ["retro tech"]]);
     expect([partly.reading?.unread, partly.guessed]).toEqual([[], ["tecnología", "antigua"]]);
+  });
+
+  test("the tag a query says is told for its letters, and a reading by a slip gives way to it where one as written stands", async () => {
+    const calls: Calls = [];
+    const made = await space(calls);
+    expect(
+      [
+        "Imagen médica",
+        "berge",
+        "tecnología antigua",
+        "degradadozq",
+        "sunset",
+        "beige",
+        "ocean"
+      ].map(words => made.said(words))
+    ).toEqual(["medical imaging", "medical imaging", "retro tech", "gradients", null, null, null]);
+    // berge is one slip from beige, which the vocabulary reads; the site says medical imaging with it
+    expect((await made.read("berge")).reading?.phrase).toBe("medical imaging");
+    expect((await made.read("sunset")).reading?.phrase).toBe("sunset");
+    const plain = await space(calls, true, searchFile("snapshot.bin"));
+    expect([plain.said("berge"), (await plain.read("berge")).reading?.phrase]).toEqual([
+      null,
+      "beige"
+    ]);
+    expect(calls).toEqual([]);
+  });
+
+  test("words that stand as they are written keep their letters: the vocabulary's own, word by word, and a collection's own", async () => {
+    const calls: Calls = [];
+    const made = await space(calls);
+    // warm ocean the vocabulary reads whole word by word; crisp is a tag a public collection carries
+    expect([made.said("warm ocean"), made.said("Crisp")]).toEqual([null, null]);
+    expect((await made.read("warm ocean")).reading).toEqual(
+      (await (await space([], true, searchFile("snapshot.bin"))).read("warm ocean")).reading
+    );
+    // a collection's own word keeps its letters and is still read as the tag the site says with it
+    expect((await made.read("crisp")).reading?.phrase).toBe("medical imaging");
+    // beside a word of grammar, which names no collection, the words are a translation's: the tag's letters
+    expect(made.said("de crisp")).toBe("medical imaging");
+    expect(calls).toEqual([]);
   });
 
   test("a tag that is words of form alone is no text for the model: the reader's own words are read", async () => {

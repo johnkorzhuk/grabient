@@ -426,9 +426,15 @@ export async function searchPalettes(
   };
   /* Words that neither reads whole may be a tag of the site's collections as another of its languages says it: a
      collection's page in that language shows the tag by those words and links them as a search. They are read as the
-     tag is and drawn as it is, so the tag's own search answers and no language's word for it buys the model. */
+     tag is and drawn as it is, so the tag's own search answers and no language's word for it buys the model. A
+     reading that rests on a slip gives way to the tag too: the site's own word (Berge, mountain) is no misspelling of
+     a phrase (beige) or of a name. A reading of the words as they are written stands. */
   const own = readingOf(query);
-  const tag = own.named || own.known?.whole ? null : tagSaid(snapshot, query);
+  const said = tagSaid(snapshot, query);
+  const stands = own.known?.whole
+    ? !said || own.known.how !== "typo"
+    : !!own.named && (!said || !!namedPalettes(snapshot, own.unread, true));
+  const tag = stands ? null : said;
   const { text, known, unread, scores, named } = tag ? readingOf(tag) : own;
   form = text;
   const read: SearchRead = {

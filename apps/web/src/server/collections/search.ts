@@ -271,7 +271,11 @@ export async function publicCollections(
     const counted = offset + rows.length > total ? await publicCount(db, true) : total;
     return pageOf(db, rows, { ...head, total: counted }, strip, shared);
   }
-  const tokens = searchTokens(query);
+  /* a collection's tag as another of the site's languages says it is searched by the tag's own letters, as it is read
+     by the tag's meaning: the collections that carry the tag are named for it in every language */
+  const space = await beside(() => searchSpace(env, options));
+  const letters = space?.said(query) ?? query;
+  const tokens = searchTokens(letters);
   /* instr, never LIKE: D1 refuses a LIKE pattern over 50 bytes, which one word of seventeen Japanese characters is. A
      common word is in more rows than are read, so the rows named for it are read first; the database finds the
      letters anywhere, and the rows that hold them as words are kept (holds) */
@@ -288,7 +292,7 @@ export async function publicCollections(
           SEARCH_CANDIDATES
         ).then(rows => rows.filter(row => tokens.every(token => holds(wordsOf(row), token))))
       : Promise.resolve([]),
-    readMeaning(env, query, options)
+    space ? beside(async () => ({ space, ...(await space.read(query)) })) : null
   ]);
   const reading = read?.reading ?? null;
   const meanings = read && reading ? await beside(() => publicMeanings(read.space, reading)) : null;
@@ -311,12 +315,12 @@ export async function publicCollections(
         JSON.stringify(wanted)
       )
     : [];
-  const typed = query.toLowerCase();
+  const typed = letters.toLowerCase();
   const ranked = [...lettered, ...others.filter(row => holdsUnread(row, reading))]
     .map(row =>
       answerOf(
         row,
-        query,
+        letters,
         tokens,
         titleCloseness(folded(row.title), typed),
         meaningOf(meanings, row.slug),

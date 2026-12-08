@@ -276,11 +276,13 @@ describe("a collection's tag as another of the site's languages says it", () => 
   /* the shipped copy with what the site calls six tags elsewhere: one the names answer (crisp), three the vocabulary
      reads (medical imaging, sequential data, and black swatches, which names a form), and two it reads in part or not
      at all, which are the model's. Spanish says two of them with one word. Sunset is a word the vocabulary reads by
-     itself, visualization one the names read, and of retro médica the vocabulary reads retro. */
+     itself, visualization one the names read, and of retro médica the vocabulary reads retro. Berge is one slip from
+     a phrase of the vocabulary's (beige), nashvile one slip from a word of a palette's title and crips one from a
+     collection's tag; warm ocean the vocabulary reads whole, word by word. */
   const said = encodeSnapshot({
     ...shipped,
     said: [
-      ["crisp", "knackig", "tono compartido", "sunset"],
+      ["crisp", "knackig", "tono compartido", "sunset", "berge", "warm ocean"],
       [
         "medical imaging",
         "imagen médica",
@@ -288,7 +290,9 @@ describe("a collection's tag as another of the site's languages says it", () => 
         "tono compartido",
         "visualization",
         "retro médica",
-        "przy"
+        "przy",
+        "nashvile",
+        "crips"
       ],
       ["sequential data", "datos secuenciales"],
       ["black swatches", "muestras negras"],
@@ -372,13 +376,31 @@ describe("a collection's tag as another of the site's languages says it", () => 
       await searchPalettes(env, "crisp")
     ];
     expect(answered(shared)).toEqual(answered(crisp));
+    // warm ocean is read whole word by word, with no slip: it stands as sunset does
     for (const [own, tier] of [
       ["sunset", "vocabulary"],
+      ["warm ocean", "vocabulary"],
       ["visualization", "named"]
     ]) {
       const found = await searchPalettes(env, own);
       expect([own, found.tier]).toEqual([own, tier]);
       expect(answered(found)).toEqual(answered(await searchPalettes(searchEnv(), own)));
+    }
+  });
+
+  test("a reading that rests on a slip gives way to it: the site's own word is no misspelling of a phrase or a name", async () => {
+    const env = saying();
+    const plain = searchEnv();
+    for (const [words, tag, slipped] of [
+      ["berge", "crisp", ["vocabulary", ["beige"]]],
+      ["nashvile", "medical imaging", ["named", ["nashvile"]]],
+      ["crips", "medical imaging", ["named", ["crips"]]]
+    ] as const) {
+      const before = await searchPalettes(plain, words, { limit: 24 });
+      expect([words, before.tier, before.read.phrases]).toEqual([words, ...slipped]);
+      const found = await searchPalettes(env, words, { limit: 24 });
+      expect(answered(found)).toEqual(answered(await searchPalettes(env, tag, { limit: 24 })));
+      expect(found.items).not.toEqual(before.items);
     }
   });
 

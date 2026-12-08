@@ -1,6 +1,6 @@
 import { decodeSnapshot, rowOf, type Snapshot } from "@grabient/search/snapshot.ts";
 import { describe, expect, test } from "vitest";
-import { collectionMates, namedPalettes, paletteScores, titled } from "./rank.ts";
+import { carried, collectionMates, namedPalettes, paletteScores, titled } from "./rank.ts";
 import { searchFile } from "./testing.ts";
 
 /* The names the search finds on the shipped snapshot: in one palette's titles (way A), in one collection's title and
@@ -15,6 +15,32 @@ test("a palette's title names it, a slip off as well", () => {
   expect(shipped.titles[NASHVILLE]).toBe("Nashville Predators inspired palette");
   for (const query of ["nashville predators", "predators", "nashvile"])
     expect(named(query), query).toEqual({ rows: [NASHVILLE], names: [] });
+});
+
+test("read as written, a title names its palette by its own words alone", () => {
+  expect(namedPalettes(shipped, ["nashville"], true)).toEqual({ rows: [NASHVILLE], names: [] });
+  expect(namedPalettes(shipped, ["nashvile"], true)).toBeNull();
+  expect(namedPalettes(shipped, ["nhl", "nashvile"], true)).toBeNull();
+  expect(namedPalettes(shipped, ["nhl", "nashville"], true)).toEqual({
+    rows: [NASHVILLE],
+    names: ["nhl team"]
+  });
+});
+
+test("read as written, a collection names its palettes by its own words alone, and carries only those", () => {
+  const thaw = shipped.names.find(name => name.subject === "alpine thaw")!;
+  // crips is one slip from crisp, a tag of the collection's
+  expect(namedPalettes(shipped, ["crips"])).toEqual({ rows: thaw.members, names: ["alpine thaw"] });
+  expect(namedPalettes(shipped, ["crips"], true)).toBeNull();
+  expect(namedPalettes(shipped, ["crisp"], true)).toEqual({
+    rows: thaw.members,
+    names: ["alpine thaw"]
+  });
+  expect(
+    [["crisp"], ["alpine", "crisp"], ["crips"], ["nashville"], []].map(words =>
+      carried(shipped, words)
+    )
+  ).toEqual([true, true, false, false, false]);
 });
 
 test("a collection's title and tags name its palettes", () => {

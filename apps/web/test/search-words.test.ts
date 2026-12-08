@@ -1,5 +1,6 @@
 import { run } from "@grabient/server/db/d1.ts";
 import { describe, expect, it } from "vitest";
+import { publicCollections } from "../src/server/collections/search.ts";
 import { keepTranslations } from "../src/server/mcp/admin/translations.ts";
 import { searchPalettes } from "../src/server/search/search.ts";
 import { shippedSnapshot } from "../src/server/search/snapshot.ts";
@@ -259,6 +260,107 @@ describe("a collection's tag as another of the site's languages says it", () => 
     const fewer = await built(env);
     expect([fewer.includes(other), fewer.includes(spanish)]).toEqual([true, false]);
     expect(await syncSnapshot(env)).toMatchObject({ status: "unchanged" });
+  });
+});
+
+describe("the collections' search of a tag as another language says it", () => {
+  /* a collection as the app writes it: with its tags, its description and the text its letters are searched in */
+  async function written(
+    env: TestEnv,
+    title: string,
+    seed: string,
+    words: { tags?: string[]; description?: string; later?: number } = {}
+  ) {
+    const id = await collection(env, GRABIENT, "public", title, [seed]);
+    const tags = words.tags ?? [];
+    await run(
+      env.DB,
+      "UPDATE k_collections SET tags = ?, description = ?, search_text = ?, updated_at = updated_at + ? WHERE id = ?",
+      JSON.stringify(tags),
+      words.description ?? "",
+      [title, words.description ?? "", ...tags].join(" ").toLowerCase(),
+      words.later ?? 0,
+      id
+    );
+    return `c-${id}`;
+  }
+
+  it("names the collections that carry the tag and orders them as the tag's own search does, guessing at nothing", async () => {
+    const env = testEnv();
+    const [tag, spanish] = [word("c"), word("p")];
+    // one letter of the tag changed: a title a letter off is a guess, which a collection named for the tag leads
+    const near = `${tag.slice(0, 5)}g${tag.slice(6)}`;
+    const titled = await written(
+      env,
+      unique(`${tag} lights`),
+      seedOf("#3a2f6b", "#f2c14e", "#1b998b")
+    );
+    const tagged = await written(env, unique("Carried"), seedOf("#3b306c", "#f3c24f", "#1c9a8c"), {
+      tags: [tag]
+    });
+    const mentioning = await written(
+      env,
+      unique(`${near} hall`),
+      seedOf("#3c316d", "#f4c350", "#1d9b8d"),
+      { description: `Seen from the ${tag}.`, later: 5000 }
+    );
+    await keepTranslations(env, "es", [], [{ tag, word: spanish, note: "" }]);
+    await built(env);
+
+    const isolate = freshIsolate(env);
+    const asked = (query: string) =>
+      publicCollections(isolate, { query, sort: "popular" }, { model: true });
+    const [english, found, none] = [await asked(tag), await asked(spanish), await asked(word("z"))];
+    expect(english.items.map(c => c.slug)).toEqual([titled, tagged, mentioning]);
+    expect([found.query, found.items.map(c => c.slug)]).toEqual([
+      spanish,
+      [titled, tagged, mentioning]
+    ]);
+    expect(found).not.toHaveProperty("guessed");
+    expect(none.items).toEqual([]);
+  });
+
+  it("leaves a word a collection's own title writes to that collection, and gives the model the reader's words for a tag of form", async () => {
+    const env = testEnv();
+    const [tag, own, form] = [word("c"), word("o"), word("f")];
+    const carrier = await written(env, unique("Carried"), seedOf("#42356f", "#f5c451", "#1e9c8e"), {
+      tags: [tag, "gradients"]
+    });
+    const named = await written(
+      env,
+      unique(`${own} nights`),
+      seedOf("#43366f", "#f6c552", "#1f9d8f")
+    );
+    // the site says the tag with a word another collection is called by, and gradients with a word of its own
+    await keepTranslations(
+      env,
+      "de",
+      [],
+      [
+        { tag, word: own, note: "" },
+        { tag: "gradients", word: form, note: "" }
+      ]
+    );
+    await built(env);
+
+    const texts: string[] = [];
+    const AI = {
+      run: async (_: string, input: { text: string[] }) => {
+        texts.push(...input.text);
+        return { data: input.text.map(() => Array.from({ length: 768 }, (_, i) => Math.sin(i))) };
+      }
+    } as unknown as Ai;
+    const isolate = freshIsolate(env);
+    const asked = (query: string) =>
+      publicCollections({ ...isolate, AI }, { query, sort: "popular" }, { model: true });
+    const stood = await asked(own);
+    expect(stood.items.map(c => c.slug)).toContain(named);
+    expect(stood.items[0]?.slug).toBe(named);
+    // gradients is no text for the model, so the reader's own word is read, and the letters are the tag's
+    texts.length = 0;
+    const formed = await asked(form);
+    expect(texts).toEqual([form]);
+    expect(formed.items.map(c => c.slug)).toContain(carrier);
   });
 });
 
