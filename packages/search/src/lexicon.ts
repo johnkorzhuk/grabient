@@ -25,17 +25,58 @@ export interface Lexicon {
   lookup(text: string): LexiconHit | null;
   /** the text whole, exactly, in either spelling */
   exactHit(text: string): LexiconHit | null;
-  /** one word: exactly, or a Korean noun without its particle */
+  /** one word: exactly, or a Korean noun without its particle, an Arabic word without its article, a lone Chinese color */
   word(token: string): LexiconHit | null;
 }
 
+const ARABIC = /[؀-ۿ]/;
+/** Arabic as people type it: the hamza's seats as a bare alef (اخضر for أخضر), alef maqsura as ya, ta marbuta as ha
+    (ترابيه for ترابية), and no short vowels or tatweel. Persian keys fold the same way (ابی for آبی). */
+export const arabicFold = (text: string): string =>
+  text
+    .replace(/[ً-ٰٟـ]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه");
+/* what Arabic joins to the front of a word: the article, and the article after and, with, as or for; longest first */
+const ARABIC_PREFIXES = ["وال", "بال", "فال", "كال", "لل", "ال", "و"];
+const HAN_ONE = /^\p{Script=Han}$/u;
+
 export function createLexicon(file: LexiconFile): Lexicon {
+  /* every Arabic-script key by its folded spelling, the first in the file's order; made on the first query it can help */
+  let folded: Map<string, string> | undefined;
+  const foldedKey = (t: string): string | undefined => {
+    if (!folded) {
+      folded = new Map();
+      for (const key of Object.keys(file)) {
+        if (!ARABIC.test(key)) continue;
+        const f = arabicFold(key);
+        if (!folded.has(f)) folded.set(f, key);
+      }
+    }
+    return folded.get(arabicFold(t));
+  };
   const exactHit = (text: string): LexiconHit | null => {
     const t = normalizeQuery(text);
-    const key = [t, americanSpelling(t), britishSpelling(t)].find(
-      spelled => spelled && Object.hasOwn(file, spelled)
-    );
+    const key =
+      [t, americanSpelling(t), britishSpelling(t)].find(
+        spelled => spelled && Object.hasOwn(file, spelled)
+      ) ?? (ARABIC.test(t) ? foldedKey(t) : undefined);
     return key ? { phrase: file[key], how: "exact", key } : null;
+  };
+  /** One word's other forms, tried when it is not a key itself: a Korean noun without its particle, an Arabic word
+      without the article (الأخضر is أخضر), a lone Chinese color without 色 (蓝 is 蓝色). */
+  const stems = (t: string): string[] => {
+    const out: string[] = [];
+    const korean = hangulStem(t);
+    if (korean) out.push(korean);
+    if (ARABIC.test(t)) {
+      for (const p of ARABIC_PREFIXES) {
+        if (t.startsWith(p) && t.length - p.length >= 3) out.push(t.slice(p.length));
+      }
+    }
+    if (HAN_ONE.test(t)) out.push(`${t}色`);
+    return out;
   };
   /* A slip keeps the first letter, so only keys with the typed text's word count and first letter can be one slip off.
      Grouped once, on the first lookup that forgives, in the file's order, which settles ties as a scan of every key would. */
@@ -57,8 +98,11 @@ export function createLexicon(file: LexiconFile): Lexicon {
     word(token) {
       const hit = exactHit(token);
       if (hit) return hit;
-      const stem = hangulStem(normalizeQuery(token));
-      return stem ? exactHit(stem) : null;
+      for (const stem of stems(normalizeQuery(token))) {
+        const found = exactHit(stem);
+        if (found) return found;
+      }
+      return null;
     },
     lookup(text) {
       const t = normalizeQuery(text);
