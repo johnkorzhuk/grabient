@@ -91,6 +91,17 @@ test("a lone Chinese color is read as the color", () => {
   for (const one of ["水", "米", "茶", "三", "单", "双"]) expect(lexicon.word(one)).toBeNull();
 });
 
+/* Bing's AI Topic Portfolio for November 2026 (Color Theory): Spanish readers ask for a color in the plural
+   (tonos azules, colores pasteles) and by two names the vocabulary held only in English */
+test("a Spanish color is read in the plural, and royal blue and dusty rose by their Spanish names", () => {
+  expect(phraseOf("azules")).toBe(phraseOf("azul"));
+  expect(phraseOf("pasteles")).toBe("pastel");
+  expect(phraseOf("rojos")).toBe("red");
+  expect(phraseOf("grises")).toBe("gray");
+  expect(phraseOf("azul rey")).toBe("royal blue");
+  expect(phraseOf("palo de rosa")).toBe("dusty rose");
+});
+
 test("every key normalizes to itself", () => {
   for (const key of Object.keys(lex)) expect(normalizeQuery(key)).toBe(key);
 });
