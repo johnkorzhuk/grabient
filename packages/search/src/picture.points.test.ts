@@ -3,9 +3,9 @@ import { colorAt, imageSamples } from "./picture.ts";
 
 /* V8's Maglev can give two objects made after a hot loop one storage for their numbers: it leaves the loop's compiled
    code between the making of an object and the storing of its numbers, and every object it leaves with holds the same
-   two numbers, the compiled code's own. Two colors' points then stand on one spot. It takes an engine that has seen a
-   point made and has never seen its numbers stored, which a width that throws when it is read brings about. This file
-   holds that one test, so that nothing reads a picture before it. */
+   two numbers, the compiled code's own. Two colors' points then stand on one spot. It takes code the engine has seen
+   make a point and has never seen store its numbers, which a width that throws when it is read brings about. This
+   file holds that one test, so that nothing reads a picture before it. */
 
 const rgb = (hex: string) => [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
 const art = ["#1d3557", "#e63946", "#f4efe6", "#a8dadc", "#f4a261"];
@@ -30,8 +30,9 @@ test("every point stands on its own color after readings that stopped at a point
     }
   } as unknown as number;
   const small = bands(art.slice(0, 1), 8, 12);
-  /* the last three times a reading takes the width work out its one point. They are counted on a second copy of the
-     module, so that this copy stores no point's numbers before the picture below */
+  /* the last three times a reading takes the width work out its one point. A second copy of the module counts them,
+     so that this copy stores no point's numbers before the picture below. The count cannot be written here in its
+     place: that reading is also the first to store a point's numbers, and without it the fault never shows */
   vi.resetModules();
   (await import("./picture.ts")).imageSamples(small, width, 12);
   const last = reads;

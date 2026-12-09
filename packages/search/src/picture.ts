@@ -330,7 +330,8 @@ export function imageSamples(rgba: ArrayLike<number>, width: number, height: num
     order.map(g => g.lab)
   );
   /* a point stands on the middle of its pixel, and on the picture's when its color has no pixel to stand on. The
-     samples are made here, in a function with no loop of its own: spotsOf says why */
+     samples are made in map's callback, which Maglev does not compile into this function's loops as it can a
+     forEach's callback or a helper: spotsOf says what an object made after a hot loop risks */
   return order.map((g, i) => {
     const at = spots[i];
     return {
