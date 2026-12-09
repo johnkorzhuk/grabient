@@ -111,7 +111,7 @@ test("form words are always set aside; another language's grammar only when it i
   expect(FORM_WORDS.has("over") && FORM_WORDS.has("or")).toBe(true);
   expect(FUNCTION_WORDS.has("の") && FUNCTION_WORDS.has("sur")).toBe(true);
   expect(FUNCTION_WORDS.has("or")).toBe(false);
-  expect([FORM_WORDS.size, FUNCTION_WORDS.size]).toEqual([101, 533]);
+  expect([FORM_WORDS.size, FUNCTION_WORDS.size]).toEqual([101, 535]);
 });
 
 test("drawing intent", () => {

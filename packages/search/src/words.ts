@@ -20,7 +20,7 @@ export const FORM_WORDS = words(
    and Chinese put between words, and each language's words for color, palette and gradient. */
 const BY_LANGUAGE = [
   "der die das den dem des ein eine einer eines einem einen und oder mit von für zu zum zur im am an in auf aus bei nach über unter vor ohne ist sind ich mir mein meine wie als sehr farbe farben farbverlauf verlauf farbpalette farbcode farbcodes farbtöne töne",
-  "el la los las un una unos unas y o u de del con para por en sobre entre a al es son mi mis muy como sin que lo color colores paleta degradado gradiente degradados degrade degradé paletas tonos tonalidades código codigo códigos codigos muestra cuales cuáles",
+  "el la los las un una unos unas y o u de del con para por en sobre entre a al es son mi mis muy como sin que lo color colores paleta degradado gradiente degradados degrade degradé paletas tonos tonalidades código codigo códigos codigos muestra cuales cuáles tipo tipos",
   "le la les l un une des du de d et ou avec pour par en sur dans à au aux est sont mon ma mes très comme sans que qui ce cette ces couleur couleurs dégradé dégradés degrade degrader nuances nuancier code codes hexadécimal hexadécimale",
   "o a os as um uma uns umas e ou de do da dos das com para por em no na nos nas ao à é são meu minha muito como sem que cor cores paleta gradiente degradê degrade degradê tons código codigo códigos codigos paletas hexadecimal",
   "il lo la i gli le l un uno una e o di del della dei delle con per da in su tra fra a al alla è sono mio mia molto come senza che colore colori tavolozza sfumatura gradiente",
