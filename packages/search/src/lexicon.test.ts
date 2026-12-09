@@ -58,6 +58,39 @@ test("a Korean noun is read without its particle word by word, never whole", () 
   expect(lexicon.lookup("바다의")).toBeNull();
 });
 
+/* Search Console, 9 Dec 2026: Arabic readers type a bare alef for the hamza's seat and put the article on the color
+   (تدرجات الاخضر, 292 impressions in three months), which read as nothing */
+test("Arabic is read as it is typed: hamza or none, ta marbuta or ha, with or without the article", () => {
+  const phrase = (word: string) => {
+    const hit = lexicon.word(word);
+    return hit && vocab.phrases[hit.phrase];
+  };
+  expect(phrase("اخضر")).toBe("green");
+  expect(phrase("الاخضر")).toBe("green");
+  expect(phrase("الأخضر")).toBe("green");
+  expect(phrase("والاحمر")).toBe("red");
+  expect(phrase("الوردي")).toBe("pink");
+  expect(phrase("ترابيه")).toBe("earthy");
+  expect(vocab.phrases[lexicon.lookup("الوان ترابيه")!.phrase]).toBe("earthy");
+  // Persian folds the same way
+  expect(phrase("ابی")).toBe("blue");
+  // the article is taken off only where a word is left: ورد (rose) is no و and رد, ورقي (papery) no و and رقي
+  expect(lexicon.word("ورد")?.key).not.toBe("رد");
+  expect(lexicon.word("ورقي")).toBeNull();
+  // an Arabic ta marbuta never meets a Persian ha (an independent review, 9 Dec 2026): flower, university, click
+  expect(lexicon.word("زهرة")).toBeNull();
+  expect(lexicon.word("الجامعة")).toBeNull();
+  expect(lexicon.word("نقرة")).toBeNull();
+});
+
+test("a lone Chinese color is read as the color", () => {
+  expect(vocab.phrases[lexicon.word("蓝")!.phrase]).toBe("blue");
+  expect(vocab.phrases[lexicon.word("黄")!.phrase]).toBe("yellow");
+  expect(lexicon.lookup("蓝")).toBeNull();
+  // water, rice, tea and the counts name no color alone
+  for (const one of ["水", "米", "茶", "三", "单", "双"]) expect(lexicon.word(one)).toBeNull();
+});
+
 test("every key normalizes to itself", () => {
   for (const key of Object.keys(lex)) expect(normalizeQuery(key)).toBe(key);
 });

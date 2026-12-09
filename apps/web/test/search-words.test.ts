@@ -74,8 +74,13 @@ async function collection(
   return id;
 }
 
-/* a word no vocabulary, title or tag holds */
-const word = (stem: string) => `zq${stem}${crypto.randomUUID().replace(/[^a-f]/g, "")}`;
+/* a word no vocabulary, title or tag holds: the uuid's 32 digits as letters, since its letters alone may be as few as
+   two, and a word that short can stand inside another case's word (zqzqnaa in zqzqnaab, 9 Dec 2026) */
+const word = (stem: string) =>
+  `zq${stem}${crypto
+    .randomUUID()
+    .replace(/-/g, "")
+    .replace(/\d/g, d => "ghijklmnop"[Number(d)])}`;
 
 /* the stored copy as text, after the build the schedule's next run makes */
 async function built(env: TestEnv): Promise<string> {
@@ -288,8 +293,9 @@ describe("the collections' search of a tag as another language says it", () => {
   it("names the collections that carry the tag and orders them as the tag's own search does, guessing at nothing", async () => {
     const env = testEnv();
     const [tag, spanish] = [word("c"), word("p")];
-    // one letter of the tag changed: a title a letter off is a guess, which a collection named for the tag leads
-    const near = `${tag.slice(0, 5)}g${tag.slice(6)}`;
+    // one letter of the tag changed: a title a letter off is a guess, which a collection named for the tag leads. q is
+    // no letter a word's uuid gives (a to p), so the letter always changes
+    const near = `${tag.slice(0, 5)}q${tag.slice(6)}`;
     const titled = await written(
       env,
       unique(`${tag} lights`),
