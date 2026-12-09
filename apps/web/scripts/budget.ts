@@ -407,8 +407,10 @@ const BUDGETS = {
   // the gallery's list for them, and what tells an app of such an answer saying so) took it to 247.2. The snapshot's
   // build, which only the schedule's job runs, moved out of the module every search reads (packages/search/src/build.ts,
   // 6 Dec 2026): with a tag's own word read before a slip and the collections' letters read by the tag, it stands at
-  // 246.39, and no other chunk of the start was split
-  workerStart: 246.8,
+  // 246.39, and no other chunk of the start was split. Searches in the site's other languages read as their readers
+  // type them (9 Dec 2026: Arabic folded and read without its article, a lone Chinese color, each language's words for
+  // a color's code and its shades set aside) took it to 247.0 in Workers Builds' build
+  workerStart: 247.3,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders
