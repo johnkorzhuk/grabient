@@ -74,14 +74,21 @@ test("Arabic is read as it is typed: hamza or none, ta marbuta or ha, with or wi
   expect(vocab.phrases[lexicon.lookup("الوان ترابيه")!.phrase]).toBe("earthy");
   // Persian folds the same way
   expect(phrase("ابی")).toBe("blue");
-  // the article is taken off only where a word is left: ورد (rose) is no و and رد
+  // the article is taken off only where a word is left: ورد (rose) is no و and رد, ورقي (papery) no و and رقي
   expect(lexicon.word("ورد")?.key).not.toBe("رد");
+  expect(lexicon.word("ورقي")).toBeNull();
+  // an Arabic ta marbuta never meets a Persian ha (an independent review, 9 Dec 2026): flower, university, click
+  expect(lexicon.word("زهرة")).toBeNull();
+  expect(lexicon.word("الجامعة")).toBeNull();
+  expect(lexicon.word("نقرة")).toBeNull();
 });
 
 test("a lone Chinese color is read as the color", () => {
   expect(vocab.phrases[lexicon.word("蓝")!.phrase]).toBe("blue");
   expect(vocab.phrases[lexicon.word("黄")!.phrase]).toBe("yellow");
   expect(lexicon.lookup("蓝")).toBeNull();
+  // water, rice, tea and the counts name no color alone
+  for (const one of ["水", "米", "茶", "三", "单", "双"]) expect(lexicon.word(one)).toBeNull();
 });
 
 test("every key normalizes to itself", () => {

@@ -30,17 +30,28 @@ export interface Lexicon {
 }
 
 const ARABIC = /[؀-ۿ]/;
-/** Arabic as people type it: the hamza's seats as a bare alef (اخضر for أخضر), alef maqsura as ya, ta marbuta as ha
-    (ترابيه for ترابية), and no short vowels or tatweel. Persian keys fold the same way (ابی for آبی). */
+/** Arabic as people type it: the hamza's seats as a bare alef (اخضر for أخضر), alef maqsura as ya, and no short
+    vowels or tatweel. Persian keys fold the same way (ابی for آبی). Ta marbuta stays: folded to ha, Arabic words met
+    Persian keys that end in ha (زهرة, flower, read as زهره, venus), so a typed ha is tried as ta marbuta instead. */
 export const arabicFold = (text: string): string =>
   text
     .replace(/[ً-ٰٟـ]/g, "")
     .replace(/[أإآٱ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه");
-/* what Arabic joins to the front of a word: the article, and the article after and, with, as or for; longest first */
-const ARABIC_PREFIXES = ["وال", "بال", "فال", "كال", "لل", "ال", "و"];
+    .replace(/ى/g, "ي");
+/* what Arabic joins to the front of a word: the article, and the article after and, with, as or for; longest first.
+   Each with the fewest letters it must leave: و alone only before four, since ورقي (papery) is no و and رقي */
+const ARABIC_PREFIXES: readonly (readonly [string, number])[] = [
+  ["وال", 3],
+  ["بال", 3],
+  ["فال", 3],
+  ["كال", 3],
+  ["لل", 3],
+  ["ال", 3],
+  ["و", 4]
+];
 const HAN_ONE = /^\p{Script=Han}$/u;
+/* lone characters whose X色 key is no color they name alone: water, rice, tea, and the counts */
+const HAN_NOT_COLOR = new Set(["水", "米", "茶", "三", "单", "双"]);
 
 export function createLexicon(file: LexiconFile): Lexicon {
   /* every Arabic-script key by its folded spelling, the first in the file's order; made on the first query it can help */
@@ -54,7 +65,8 @@ export function createLexicon(file: LexiconFile): Lexicon {
         if (!folded.has(f)) folded.set(f, key);
       }
     }
-    return folded.get(arabicFold(t));
+    // a word's last ha may be a ta marbuta typed as ha (ترابيه for ترابية)
+    return folded.get(arabicFold(t)) ?? folded.get(arabicFold(t.replace(/ه(?= |$)/g, "ة")));
   };
   const exactHit = (text: string): LexiconHit | null => {
     const t = normalizeQuery(text);
@@ -71,11 +83,11 @@ export function createLexicon(file: LexiconFile): Lexicon {
     const korean = hangulStem(t);
     if (korean) out.push(korean);
     if (ARABIC.test(t)) {
-      for (const p of ARABIC_PREFIXES) {
-        if (t.startsWith(p) && t.length - p.length >= 3) out.push(t.slice(p.length));
+      for (const [p, left] of ARABIC_PREFIXES) {
+        if (t.startsWith(p) && t.length - p.length >= left) out.push(t.slice(p.length));
       }
     }
-    if (HAN_ONE.test(t)) out.push(`${t}色`);
+    if (HAN_ONE.test(t) && !HAN_NOT_COLOR.has(t)) out.push(`${t}色`);
     return out;
   };
   /* A slip keeps the first letter, so only keys with the typed text's word count and first letter can be one slip off.
