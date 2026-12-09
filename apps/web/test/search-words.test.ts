@@ -74,8 +74,10 @@ async function collection(
   return id;
 }
 
-/* a word no vocabulary, title or tag holds */
-const word = (stem: string) => `zq${stem}${crypto.randomUUID().replace(/[^a-f]/g, "")}`;
+/* a word no vocabulary, title or tag holds: the uuid's 32 digits as letters, since its letters alone may be as few as
+   two, and a word that short can stand inside another case's word (zqzqnaa in zqzqnaab, 9 Dec 2026) */
+const word = (stem: string) =>
+  `zq${stem}${crypto.randomUUID().replace(/-/g, "").replace(/\d/g, d => "ghijklmnop"[Number(d)])}`;
 
 /* the stored copy as text, after the build the schedule's next run makes */
 async function built(env: TestEnv): Promise<string> {
