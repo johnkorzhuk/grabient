@@ -16,7 +16,8 @@
       "!packages/i18n/messages",
       "!packages/search/model-check.json",
       "!packages/search/train",
-      "!promo"
+      "!promo",
+      "!apps/web/src/features/list/pixeleye"
     ]
   },
   "formatter": {
