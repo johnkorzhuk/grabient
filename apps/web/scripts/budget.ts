@@ -58,7 +58,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      294.4 to 296.5; the drawing itself is two pictures the page asks for as it draws them (39 KB, 12.5 gzipped, kept a
      year as every asset is) */
   /* the ad's new drawing (16 Dec 2026) is one picture that moves by its own stylesheet (52 KB, 17.6 gzipped, and its
-     still twin under less motion), so the live eye and its 1.9 KB left the start; the budgets stay where they were */
+     still twin under less motion); the logo's eye is drawn live over it while the pointer is on the card and follows
+     it as the old drawing's did (John, 16 Dec 2026: "it doesnt follow the cursir like it used to fix that", "just the
+     eye in the top left does that"), so the budgets stay where they were */
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
      waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
      it from 296.67 to 298.89 */

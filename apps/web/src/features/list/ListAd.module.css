@@ -75,6 +75,19 @@
   :global(html[data-motion="reduce"]) .still {
     display: block;
   }
+  /* the live eye lies where the picture lays its logo, and shows only while it follows the pointer (ListAd.tsx) */
+  .live {
+    position: absolute;
+    top: 7.7%;
+    left: 5.5%;
+    width: 38%;
+    height: 7.6%;
+    opacity: 0;
+    pointer-events: none;
+    &[data-follows] {
+      opacity: 1;
+    }
+  }
   /* the card's line: the touch height under a finger, as every card's */
   .line {
     display: flex;
