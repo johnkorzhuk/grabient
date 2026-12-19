@@ -496,5 +496,134 @@
       },
       "notes": []
     }
+  },
+  {
+    "tool": "compose_palette",
+    "args": {
+      "palettes": [
+        {
+          "colors": [
+            "#14B8A6",
+            "#7C3AED"
+          ],
+          "angle": 90,
+          "style": "linearGradient",
+          "grain": 0,
+          "soft": "0"
+        }
+      ]
+    },
+    "read": {
+      "args": {
+        "palettes": [
+          {
+            "colors": [
+              "#14B8A6",
+              "#7C3AED"
+            ],
+            "angle": 90,
+            "style": "linearGradient",
+            "grain": 0,
+            "soft": 0
+          }
+        ]
+      },
+      "notes": []
+    }
+  },
+  {
+    "tool": "show_palettes",
+    "args": {
+      "name": "A set",
+      "palettes": [
+        {
+          "seed": "https://grabient.com/kSWUkczDNDewdRK?soft=20&grain=30",
+          "grain": 0
+        }
+      ]
+    },
+    "read": {
+      "args": {
+        "name": "A set",
+        "palettes": [
+          {
+            "seed": "kSWUkczDNDewdRK",
+            "style": "linearGradient",
+            "steps": 7,
+            "angle": 90,
+            "soft": 20,
+            "grain": 0,
+            "look": "soft=20&grain=30"
+          }
+        ]
+      },
+      "notes": []
+    }
+  },
+  {
+    "tool": "compose_palette",
+    "args": {
+      "palettes": [
+        {
+          "colors": [
+            "#000",
+            "#fff"
+          ],
+          "grain": -3,
+          "soft": 250
+        }
+      ]
+    },
+    "read": {
+      "args": {
+        "palettes": [
+          {
+            "colors": [
+              "#000",
+              "#fff"
+            ],
+            "grain": 1,
+            "soft": 100
+          }
+        ]
+      },
+      "notes": [
+        "palette 1: grain is a whole number from 1 to 100: -3 was read as 1.",
+        "palette 1: soft is a whole number from 1 to 100: 250 was read as 100."
+      ]
+    }
+  },
+  {
+    "tool": "compose_palette",
+    "args": {
+      "palettes": [
+        {
+          "colors": [
+            "#000",
+            "#fff"
+          ],
+          "grain": 0.4,
+          "soft": "0.49"
+        }
+      ]
+    },
+    "read": {
+      "args": {
+        "palettes": [
+          {
+            "colors": [
+              "#000",
+              "#fff"
+            ],
+            "grain": 1,
+            "soft": 1
+          }
+        ]
+      },
+      "notes": [
+        "palette 1: grain is a whole number from 1 to 100: 0.4 was read as 1.",
+        "palette 1: soft is a whole number from 1 to 100: \"0.49\" was read as 1."
+      ]
+    }
   }
 ]

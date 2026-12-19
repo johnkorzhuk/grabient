@@ -122,10 +122,11 @@ function paletteOf(seed: string): ({ palette: Palette } & Partial<TileView>) | n
   return { palette, style, steps, angle, ...finishOf({ soft, grain }) };
 }
 
-/* a soft or a grain as the server reads one: a whole number brought into 1 to its most, and one with no reading left
-   out, as the call may leave it out */
+/* a soft or a grain as the server reads one (server/mcp/args.ts): a whole number brought into 1 to its most, 0 none of
+   it, which stands and so takes away an address's, and one with no reading left out, as the call may leave it out */
 function finishPart(v: unknown, most: number): number | undefined {
   const n = v === undefined || v === null ? Number.NaN : whole(v);
+  if (n === 0) return 0;
   return Number.isInteger(n) ? Math.min(most, Math.max(1, n)) : undefined;
 }
 

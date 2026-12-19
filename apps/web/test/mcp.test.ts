@@ -1348,6 +1348,50 @@ describe("the tools", () => {
       error: 'palette 1: Color 2 is "nope", and a color is taken as hex: #rrggbb or #rgb.'
     });
     expect(mixed.palettes[1].colors).toEqual(["#000000", "#ffffff"]);
+    /* a soft or a grain of 0 is none of it, as a model writes "no grain": never the least of it, which laid a grain
+       the person asked not to have (both of the dogfood's social cards, 18 Dec 2026), and nothing is said of it */
+    const [plain, grained] = (
+      await call(env, token, "compose_palette", {
+        palettes: [
+          { colors: ["#14B8A6", "#7C3AED"], grain: 0, soft: 0 },
+          { colors: ["#14B8A6", "#7C3AED"], grain: 30 }
+        ]
+      })
+    ).value.palettes;
+    expect(plain).not.toHaveProperty("grain");
+    expect(plain).not.toHaveProperty("soft");
+    expect(plain.note ?? "").not.toMatch(/grain|soft/);
+    expect(plain.url).not.toMatch(/grain|soft/);
+    expect(plain.css).not.toContain("url(");
+    expect(grained.grain).toBe(30);
+    expect(grained.url).toContain("grain=30");
+    expect(grained.css).toContain("url(");
+    /* and it takes away the grain a palette's address carries, in each tool that draws one: the address's soft
+       stays, and the answer's address and CSS carry no grain */
+    const finished = `${ORIGIN}/${grained.seed}?soft=20&grain=30`;
+    const inspected0 = (
+      await call(env, token, "inspect_palettes", { palettes: [{ seed: finished, grain: 0 }] })
+    ).value.palettes[0];
+    const adjusted0 = (
+      await call(env, token, "adjust_palette", {
+        seed: finished,
+        grain: 0,
+        variants: [{ reverse: true }]
+      })
+    ).value;
+    const shown0 = (
+      await call(env, token, "show_palettes", {
+        name: "No grain",
+        palettes: [{ seed: finished, grain: 0 }, { seed: finished }]
+      })
+    ).value.tiles;
+    for (const card of [inspected0, adjusted0.from, adjusted0.palettes[0], shown0[0]]) {
+      expect([card.soft, card.grain]).toEqual([20, undefined]);
+      expect(card.url).toMatch(/soft=20$/);
+    }
+    for (const card of [inspected0, adjusted0.palettes[0]]) expect(card.css).not.toContain("url(");
+    // the same palette as its address has it is another tile, grain and all
+    expect([shown0[1].soft, shown0[1].grain]).toEqual([20, 30]);
     // a call none of whose can be made is answered with every reason, never refused
     const none = await call(env, token, "adjust_palette", {
       seed: card.seed,

@@ -53,6 +53,24 @@ describe("the view's tiles", () => {
     expect(
       tilesFromArguments({ name: "A set", palettes: [{ seed: SEED, soft: "much" }] })?.[0]?.soft
     ).toBeUndefined();
+    /* a soft or a grain of 0 is none of it, as the server reads it: never 1, the least of it, and it takes away an
+       address's, so the tiles are the ones the answer numbers (three here: soft 20, plain, grain 1) */
+    const address = `https://grabient.com/${SEED}?soft=20&grain=30`;
+    const none = tilesFromArguments({
+      name: "A set",
+      palettes: [
+        { seed: address, grain: 0 },
+        { seed: SEED, grain: 0, soft: "0" },
+        { seed: SEED },
+        { seed: address, soft: 0, grain: -0 },
+        { seed: SEED, grain: 1 }
+      ]
+    })!;
+    expect(none.map(t => [t.tile, t.soft, t.grain])).toEqual([
+      [1, 20, undefined],
+      [2, undefined, undefined],
+      [3, undefined, 1]
+    ]);
     const [soft] = tiles;
     /* bands melted into a gradient of blurred stops where they stand */
     expect(artOf(stopsOf(soft!), soft!)).toMatch(/^linear-gradient\(90deg, #[0-9a-f]{6} 0%,/);

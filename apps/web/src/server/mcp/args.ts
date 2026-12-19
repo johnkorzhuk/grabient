@@ -65,6 +65,8 @@ interface Schema {
 
 // brought into range with no word, as the answer names what was used
 const BROUGHT = ["limit", "page", "steps"];
+// none of it at 0, below the 1 its range starts at
+const NONE_AT_ZERO = ["soft", "grain"];
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 class Refused extends Error {}
 /** A palette a call named that no seed or address reads. */
@@ -208,6 +210,11 @@ function read(s: Schema, value: unknown, name: string, notes: string[]): unknown
     const high = s.maximum ?? Number.POSITIVE_INFINITY;
     let used = s.type === "integer" ? Math.round(n) : n;
     const field = name.split(" ").pop() ?? "";
+    /* a soft or a grain of 0 is none of it, and stands: a view draws neither at 0 (engine/view.ts finishOf), where 1,
+       the least it takes, would lay a grain or a blur the call asked not to have, and 0 takes away one the palette's
+       address carries. Only 0 itself: a fraction below a half is brought to 1 and said, as it was, since a model
+       that takes the scale for 0 to 1 is owed the word */
+    if (n === 0 && NONE_AT_ZERO.includes(field)) return 0;
     // an angle a turn or more either way is the same angle
     if (field === "angle" && low === 0 && high === 360 && (used < 0 || used > 360))
       used = ((used % 360) + 360) % 360;
