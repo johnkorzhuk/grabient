@@ -14,9 +14,9 @@ import { ConnectedApps } from "./ConnectedApps.tsx";
 import styles from "./McpServer.module.css";
 import { MCP_LINKS, MCP_PATH, MCP_SETUPS, otherSetup } from "./mcp-apps.ts";
 
-/* /mcp-server: how an AI app is connected to Grabient. The server needs an account, so every app signs in when it is
-   added. First the address every app takes, with Copy, and one-click links for the apps whose makers give one; then
-   each app's setup by hand, a tab each; then the sign-in. Then what a connected app can do, things to ask it, what to
+/* /mcp-server: how an AI app is connected to Grabient. An app searches and makes palettes the moment it is added, and
+   signs the account in the first time it saves one. First the address every app takes, with Copy, and one-click links
+   for the apps whose makers give one; then each app's setup by hand, a tab each; then the sign-in. Then what a connected app can do, things to ask it, what to
    do when an app doesn't connect, and the apps the account connected, each with the press that ends it. The page's own words read nothing of the account: the
    list is drawn once the browser knows the account, which the server never does. */
 
@@ -89,7 +89,7 @@ export function McpServerPage(props: {
           </Text>
           <Text variant="lede">
             {t(
-              "Connect an AI app like Claude to your Grabient account. It can search, make and save palettes for you."
+              "Add Grabient to an AI app like Claude. It can search and make palettes with no sign-in, and save them to your account once you sign in."
             )}
           </Text>
         </header>
@@ -133,7 +133,7 @@ export function McpServerPage(props: {
             <Text variant="h2">{t("Sign in")}</Text>
             <Text variant="body" as="p">
               {t(
-                "Your app asks you to sign in when you add Grabient. Choose Allow. It stays connected until you disconnect it or don't use it for a year."
+                "Searching and making palettes need no account. Your app asks you to sign in the first time you save one: choose Allow. It stays connected until you disconnect it or don't use it for a year."
               )}
             </Text>
             <Text variant="body" as="p">

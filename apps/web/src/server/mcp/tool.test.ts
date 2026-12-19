@@ -43,6 +43,10 @@ describe("what the server says it is", () => {
         instructions(origin, "account").split("\n").slice(0, 2).join("\n").length
       ).toBeLessThanOrEqual(512);
       expect(instructions(origin, "admin").length).toBeLessThan(2048);
+      // with nobody signed in the same two lines lead, and the line that says so comes before the fourth
+      const open = instructions(origin, "open").split("\n");
+      expect(open.slice(0, 2)).toEqual(instructions(origin, "account").split("\n").slice(0, 2));
+      expect(open[3]).toMatch(/^Nobody is signed in/);
     }
   });
 });

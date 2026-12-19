@@ -1,7 +1,7 @@
 /* The apps the MCP page adds Grabient to, each in the form its maker documents, with the page's own address filled in.
    Only an app that connects the way the server asks is here: a remote MCP server over HTTP that signs the account in
-   with OAuth, by a published client document or by registering itself. An app whose sign-in fails cannot use the
-   server, so it stays off the page until it works. Each form names the document it follows, since forms change with
+   with OAuth where a tool needs it, by a published client document or by registering itself. An app whose sign-in
+   fails cannot save with the server, so it stays off the page until it works. Each form names the document it follows, since forms change with
    an app's releases. */
 
 /** Where the site answers apps: the server's MCP_PATH (server/oauth/clients.ts), which client code cannot import. */
@@ -68,7 +68,8 @@ export interface McpSetup {
 const json = (config: unknown) => JSON.stringify(config, null, 2);
 
 /* Each app's setup by hand, a tab each on the page. A terminal's second line is the app's own sign-in, which these
-   apps leave to a command of its own. */
+   apps leave to a command of its own: the first line alone searches and makes palettes, and the second is what
+   saving waits for. */
 export const MCP_SETUPS: readonly McpSetup[] = [
   /* a remote HTTP server at user scope, since the default loads it only in the folder the line is run in:
      https://code.claude.com/docs/en/mcp#user-scope, #authenticate-from-the-command-line */

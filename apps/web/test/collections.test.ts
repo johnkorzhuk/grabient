@@ -475,7 +475,11 @@ describe("the public lists", () => {
     const word = "zzqxv";
     await make(admin, { title: unique(`${word} harbor`), visibility: "public", items: items(1) });
     const asked = (query: string) =>
-      publicCollections({ ...env, AI }, { query, sort: "popular" }, { model: true, who: ada.id });
+      publicCollections(
+        { ...env, AI },
+        { query, sort: "popular" },
+        { model: true, payer: { app: ada.id } }
+      );
     expect((await asked("flurbish")).guessed).toEqual(["flurbish"]);
     expect(await asked(word)).not.toHaveProperty("guessed");
   });

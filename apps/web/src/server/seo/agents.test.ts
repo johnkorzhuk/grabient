@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { EFFECT_WORDS, EFFECTS, hasEmbedScript } from "@grabient/engine/effect.ts";
 import { expect, test } from "vitest";
 import { REGISTRY_NAME } from "../mcp/info.ts";
+import { accountTools } from "../mcp/tools/account.ts";
 import { aiCatalog, llmsText, type Mcp, serverCard } from "./agents.ts";
 
 const golden = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8");
@@ -20,6 +21,8 @@ const MCP: Mcp = {
       description
     })
   ),
+  open: accountTools.filter(tool => tool.open).map(tool => tool.name),
+  openDay: 20000,
   info: origin => ({
     name: "Grabient",
     title: card.title,

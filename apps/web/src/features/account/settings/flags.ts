@@ -34,6 +34,12 @@ export const FLAGS: Readonly<Record<FlagName, Words>> = {
     label: msg("MCP server"),
     line: msg("Let AI apps connect to accounts and use Grabient's tools over MCP.")
   },
+  "mcp-open": {
+    label: msg("MCP without sign-in"),
+    line: msg(
+      "Let AI apps search, make and show palettes over MCP with nobody signed in, up to a daily allowance. When off, an app signs in before it does anything."
+    )
+  },
   "mcp-view": {
     label: msg("Palette view in AI apps"),
     line: msg("Show palettes as cards inside AI apps. When off, apps get a link to each picture.")

@@ -64,7 +64,11 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
      waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
      it from 296.67 to 298.89 */
-  "/": { route: "src/routes/index.tsx", budget: 299 },
+  /* the MCP page's description in search results (lib/page-meta.ts, which every page's start carries), reworded to
+     say the server searches and makes palettes with no sign-in (18 Dec 2026), is 0.014 KB more gzipped though a
+     character shorter, its words being new to the start, and the new names of the two chunks whose words changed
+     with it (the page's and the settings') are the rest: from 298.96 to 299.02 */
+  "/": { route: "src/routes/index.tsx", budget: 299.1 },
   /* the same took it from 288.9 to 290.7; soft and grain over the effects (their pictures blurred over the gradient,
      the menu's fields beside an effect's, the summary naming them) and the editor's glass after a move (e3636f12) to
      291.2 on 3 Nov 2026 */
@@ -360,8 +364,12 @@ const BUDGETS = {
   // by the build: its code is 0.4 of that, chunk by chunk, and the rest the order the renamed chunks are read in.
   // The budget stands the builds' spread over it. Seven builds of 6 to 8 Dec 2026, of code within a kilobyte of one
   // another, stood between 1516.1 and 1517.9 by that order alone, so the budget stands a kilobyte and a half over
-  // the highest of them
-  worker: 1519.5,
+  // the highest of them. The MCP server's open door (18 Dec 2026, John: "the grabient mcp needs to be unauthed"): who
+  // a request with no token is and what it may spend (server/mcp/open.ts), the server answering both kinds of caller,
+  // its owner's alert, and the words the agent files, the skill and the connect page say of it took it from 1518.0 to
+  // 1520.5 to 1521.0, by the build, and left its first request at 177.5. The budget stands a kilobyte and a half
+  // over the highest of them
+  worker: 1522.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -413,8 +421,10 @@ const BUDGETS = {
   // 6 Dec 2026): with a tag's own word read before a slip and the collections' letters read by the tag, it stands at
   // 246.39, and no other chunk of the start was split. Searches in the site's other languages read as their readers
   // type them (9 Dec 2026: Arabic folded and read without its article, a lone Chinese color, each language's words for
-  // a color's code and its shades set aside) took it to 247.0 in Workers Builds' build
-  workerStart: 247.3,
+  // a color's code and its shades set aside) took it to 247.0 in Workers Builds' build. The MCP server's open door
+  // (18 Dec 2026): the entries of its limits, which every reader of a limit loads, took it from 247.1 to 247.2 on
+  // this machine, a tenth under where its budget stood, so the budget stands as far over it as it did before
+  workerStart: 247.5,
   // the palette files' writers (files/palette-files.ts) load with the router rather than with the Worker's start, since
   // the cache keys read an SVG's size from files/address.ts: 6.5 KiB off the start, 5.6 on here (24 Oct 2026). Soft and
   // grain took it from 172.1 to 175.3 on 2 Nov 2026: the pages' Appearance fields and pictures as the server renders

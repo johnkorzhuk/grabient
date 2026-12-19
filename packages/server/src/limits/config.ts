@@ -75,6 +75,9 @@ export const LIMITS = {
   searchModelBudget: { requests: 20000, window: 86400, site: true, lease: 20 },
   searchModelReaders: { requests: 20000, window: 86400, site: true, lease: 20 },
   searchModelApps: { requests: 10000, window: 86400, site: true, lease: 20 },
+  // The same embeddings for an app nobody is signed in to (the MCP server's open door, mcpOpen below): the address by
+  // searchModel and searchModelDaily, then a day of their own, so they spend neither the visitors' nor the accounts'.
+  searchModelOpen: { requests: 5000, window: 86400, site: true, lease: 20 },
   // A picture no cache held, per address and for the site's day; a large one costs several times as much.
   imageRender: { requests: 60, window: 60, local: true },
   imageRenderDaily: { requests: 20000, window: 86400, site: true, lease: 20 },
@@ -141,6 +144,36 @@ export const LIMITS = {
   mcpList: { requests: 600, window: 60, local: true },
   mcpListFree: { requests: 200, window: 86400, local: true, kept: true },
   mcpListDaily: { requests: 20000, window: 86400, lease: 64 },
+  /* The same server's open tools, called with nobody signed in (apps/web/src/server/mcp/open.ts). An address has its
+     minute in the isolate and its day; every address together has ten minutes, which pace the door so that no one loop
+     spends its day at once or lands on the database in one burst, and the site's day, which is what the door can
+     cost however it is pressed. The site's ten minutes and day are asked together before the tool runs, in one ask of
+     one object that takes both or neither, so no burst, no stream of new addresses and no new isolate runs past
+     either; they are counted one by one, never in blocks, since a block an isolate held would be calls the object
+     could not refuse. The address's day is counted after the answer. An app whose servers carry everyone's calls
+     from a few addresses (Claude's) counts against the site's allowances alone.
+
+     What a call costs at list prices, measured: about 13 ms of CPU on the tools' average (1 Nov 2026), a color search
+     about twice a word search and 0.3 s the first in an isolate; a few hundred rows read, up to the gallery's length
+     for a page deep in it, which is why the door lists only the gallery's first thousand (tools/account.ts); and an
+     ask or two of the limiter. That is $2 to $3.50 a million calls as apps use the tools and about $10 were every
+     call the costliest kind, so the day spent whole every day of a month is about $2 as used and about $6 at the
+     worst. Past an allowance a call is told so in words and how to sign in, where the account's own allowances
+     count, at the cost of the refusal a request without a token always had.
+
+     Every deploy but production has a tenth of the day (mcpOpenTrial): a second whole day on the same bill would buy
+     nothing. Staging and its Previews count against one limiter (apps/web/cloudflare.config.ts), so the tenth is
+     theirs together and a Preview's door spends staging's day, while the mcp-open flag is each database's own:
+     shutting staging's door leaves the Previews' open. The door's other requests (connecting, listing) cost about
+     what the refusal they replaced did: an address's minute. The alert that the day ran out is sent once in a day by
+     its own count, whichever isolates meet the refusal first. */
+  mcpOpen: { requests: 60, window: 60, local: true },
+  mcpOpenDaily: { requests: 1000, window: 86400, lease: 16 },
+  mcpOpenBurst: { requests: 500, window: 600, site: true },
+  mcpOpenBudget: { requests: 20000, window: 86400, site: true },
+  mcpOpenTrial: { requests: 2000, window: 86400, site: true },
+  mcpOpenList: { requests: 300, window: 60, local: true },
+  mcpOpenAlert: { requests: 1, window: 86400 },
   mcpAdmin: { requests: 1200, window: 60, local: true },
   mcpAdminDaily: { requests: 100000, window: 86400, lease: 64 },
   mcpAdminItemsDay: { requests: 100000, window: 86400 },

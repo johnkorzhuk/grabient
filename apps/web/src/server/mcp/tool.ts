@@ -2,6 +2,7 @@ import type { Env } from "@grabient/server/env.ts";
 import { checkLimits, type LimitCheck, type LimitResult } from "@grabient/server/limits/check.ts";
 import { type LimitName, limitOf } from "@grabient/server/limits/config.ts";
 import { SAVING_RETRY_SECONDS, savingPaused, workChecks } from "@grabient/server/limits/writes.ts";
+import type { Payer } from "../search/model.ts";
 
 /* What the MCP server's tools share: how a tool is written, what a call is given, and the shapes every tool answers
    in. A tool's answer is one text block of compact JSON, which every client hands its model as it is. */
@@ -16,18 +17,28 @@ export interface Grant {
   clientName: string;
 }
 
-export interface ToolContext {
+/** What a call is given whoever makes it: an open tool's, which runs with nobody signed in too. */
+export interface OpenContext {
   env: Env;
   /** work that may finish after the answer: a search counted */
   ctx: Pick<ExecutionContext, "waitUntil">;
   request: Request;
   /** the site's origin, for the addresses an answer names */
   origin: string;
-  grant: Grant;
+  /** the account asking, or null where nobody is signed in */
+  grant: Grant | null;
+  /** who a search's model read and its count are charged to: the account, or with nobody signed in the open door's
+      allowances (search/model.ts) */
+  payer: Payer;
   /** the admin tools are open to this call: the account is an admin and allowed the app the admin scope */
   admin: boolean;
   /** the call comes from an app that draws the palette view (view.ts), and the view is on */
   view: boolean;
+}
+
+/** What a tool of the account's is given: the account is signed in. */
+export interface ToolContext extends OpenContext {
+  grant: Grant;
 }
 
 /** `_meta` is data for an app's view, which no model is given; the text says everything to every model. */
@@ -55,7 +66,7 @@ export const READS: Hints = {
 
 export type Schema = Record<string, unknown>;
 
-export interface Tool {
+interface Described {
   name: string;
   title: string;
   description: string;
@@ -63,8 +74,30 @@ export interface Tool {
   hints: Hints;
   /** the tool's _meta in the list, what an app reads beside its description */
   meta?: Record<string, unknown>;
-  run(args: Record<string, unknown>, c: ToolContext): Promise<ToolResult>;
 }
+
+/* `run` is a property and never a method: a method's parameters are checked both ways, and a tool written for an
+   account would then pass as one that needs none. */
+type Run<Context> = (args: Record<string, unknown>, c: Context) => Promise<ToolResult>;
+
+/* What only `openTool` gives a tool: a mark in its type alone, so an open tool written without it is no Tool. */
+declare const CHECKED: unique symbol;
+
+/** A tool that reads only what any visitor of the site may read, or computes from what it is given: it runs with
+    nobody signed in too (open.ts), and is handed no account unless there is one. Made by `openTool` alone. */
+export type OpenTool = Described & {
+  open: true;
+  run: Run<OpenContext>;
+  readonly [CHECKED]: true;
+};
+/** A tool of the account's: a call to it with nobody signed in is answered with the sign-in challenge before it
+    runs. */
+export type AccountTool = Described & { open?: false; run: Run<ToolContext> };
+export type Tool = OpenTool | AccountTool;
+
+/** An open tool, checked on its own: written among the account's tools it would be read as either kind, and one that
+    takes the account for granted would compile. Here it does not, and one written without this is no Tool at all. */
+export const openTool = (tool: Omit<OpenTool, typeof CHECKED>): Tool => tool as OpenTool;
 
 /** Claude Code loads a tool marked so with the server instead of waiting for a search to find it: for the two tools a
     palette request starts from. */
@@ -87,6 +120,12 @@ const COUNTED: Partial<Record<LimitName, string>> = {
   mcpAccount: "tool calls",
   mcpAccountDaily: "tool calls",
   mcpAccountBudget: "tool calls",
+  mcpOpen: "tool calls",
+  mcpOpenDaily: "tool calls",
+  mcpOpenBurst: "tool calls",
+  mcpOpenBudget: "tool calls",
+  mcpOpenTrial: "tool calls",
+  mcpOpenList: "requests to connect or list tools",
   mcpAdmin: "tool calls",
   mcpAdminDaily: "tool calls",
   mcpAdminItemsDay: "palettes and items written",
@@ -104,7 +143,9 @@ const COUNTED: Partial<Record<LimitName, string>> = {
 /** The site's ceilings that count connected apps' writes alone. */
 const APPS_ONLY: readonly LimitName[] = ["mcpLikesDaily", "mcpCollectionWritesSite"];
 
-const per = (seconds: number) =>
+/** What each limit counts, a tool call unless it says otherwise, and its window in words. */
+export const countedBy = (type: LimitName) => COUNTED[type] ?? "requests";
+export const per = (seconds: number) =>
   seconds === 60
     ? "a minute"
     : seconds === 3600

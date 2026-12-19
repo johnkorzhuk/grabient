@@ -1,12 +1,14 @@
 import { CONTACT_EMAIL } from "@grabient/email/addresses.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
+import { checkLimits } from "@grabient/server/limits/check.ts";
 import { LIMITS } from "@grabient/server/limits/config.ts";
 import { DATASETS } from "../mcp/admin/usage.ts";
 
-/* Emails to the site's own address from the scheduled jobs, about what nobody would otherwise see: the site failing,
-   and what shows only once an app fails to connect. At most one a day of each kind, by a marker in OAUTH_KV kept two
-   days. English and never translated: they go to the people who run the site. */
+/* Emails to the site's own address, about what nobody would otherwise see: from the scheduled jobs, the site failing
+   and what shows only once an app fails to connect; from the MCP server, its allowance for calls without sign-in
+   running out. At most one a day of each kind, by a marker in OAUTH_KV kept two days. English and never translated:
+   they go to the people who run the site. */
 
 const KEPT_SECONDS = 2 * 86_400;
 
@@ -34,8 +36,92 @@ export async function alertOwner(
     console.error("alert: not sent", key, error instanceof Error ? error.message : error);
     return false;
   }
-  await env.OAUTH_KV.put(marker, "1", { expirationTtl: KEPT_SECONDS });
+  // the alert went: a marker that cannot be kept is logged, never thrown, so the caller is not told it did not
+  try {
+    await env.OAUTH_KV.put(marker, "1", { expirationTtl: KEPT_SECONDS });
+  } catch (error) {
+    console.error(
+      "alert: sent, marker not kept",
+      key,
+      error instanceof Error ? error.message : error
+    );
+  }
   return true;
+}
+
+type OpenDayEnv = Pick<
+  Env,
+  "DEPLOYMENT" | "EMAIL" | "EMAIL_FROM" | "OAUTH_KV" | "RATE_LIMITER" | "USAGE"
+>;
+/** A day of the open door that ran out: the limiter's refusal, whose `reset` (when the day starts again) is the
+    same for every isolate that meets it, and so names the day. */
+type SpentDay = { limit: number; reset: number };
+
+/* The spent day this isolate last asked to tell of: an isolate asks once for each, however many calls it turns
+   away. */
+let openDayTold = 0;
+
+/** Tells the site's address that the MCP server's day of calls without sign-in ran out, once for each isolate and
+    spent day. An ask the limiter could not answer, or one that threw, is forgotten, so the isolate's next refusal
+    asks again: a deploy with one isolate has no other to tell of the day. */
+export async function openDaySpent(
+  env: OpenDayEnv,
+  spent: SpentDay,
+  now = Date.now()
+): Promise<boolean> {
+  if (openDayTold === spent.reset) return false;
+  // kept before the ask, so the calls this isolate turns away while it waits ask nothing
+  openDayTold = spent.reset;
+  const told = await tellOpenDay(env, spent, now).catch(() => null);
+  if (told === null && openDayTold === spent.reset) openDayTold = 0;
+  return told === true;
+}
+
+/** How long the day's mail waits before it is sent again, after each try that failed. */
+const MAIL_AGAIN_MS = [200, 600];
+
+/** The same without the isolate's own memory: once for each spent day for the whole site, by the limiter's count
+    under the day's own name (mcpOpenAlert). Every isolate meets its first refusal within the same minute, and the
+    marker alertOwner keeps takes about that long to show elsewhere; a day spent again within 24 hours of the last
+    is another day, and is told of. The isolate that takes the count is the only one that will ever send the day's
+    mail, so a send that fails, or a marker that cannot be read, is tried twice more before the day goes untold; a
+    send that threw though its mail went is sent again, three mails for a day at the worst, which is better than none.
+    True when the mail went, false when it is another isolate's to send or never went, and null when the limiter
+    could not say whose it is. */
+export async function tellOpenDay(
+  env: OpenDayEnv,
+  spent: SpentDay,
+  now = Date.now()
+): Promise<boolean | null> {
+  const first = await checkLimits(env, [[`mcp-open-alert:${spent.reset}`, "mcpOpenAlert"]]);
+  if (!first) return null;
+  if (!first.success) return false;
+  // a deploy that sends no mail, or keeps no markers, never will
+  if (!env.EMAIL || !env.OAUTH_KV) return false;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const sent = await alertOwner(
+        env,
+        `mcp-open-day:${spent.reset}`,
+        "Grabient: the MCP server's allowance without sign-in ran out",
+        [
+          `Apps nobody is signed in to made ${spent.limit.toLocaleString("en-US")} tool calls, this deploy's allowance for a day (mcpOpen in packages/server/src/limits/config.ts). Until ${new Date(spent.reset * 1000).toISOString()} a call without sign-in is told to sign in, and accounts' own calls go on as ever.`,
+          "It is many people or one program. The usage counts say which: the mcp events of tier open in Analytics Engine, by app and tool.",
+          'Nothing needs doing. Turning off "MCP without sign-in" in Settings shuts the door; raising the day allows more, each 10,000 calls a day about $1 a month as apps use the tools and about $3 at the worst.'
+        ],
+        now
+      );
+      if (sent) return true;
+    } catch (error) {
+      console.error(
+        "alert: the open day's mail threw",
+        error instanceof Error ? error.message : error
+      );
+    }
+    const wait = MAIL_AGAIN_MS[attempt];
+    if (wait === undefined) return false;
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
 }
 
 /** What the client document check (oauth) reports: a saved copy that changed, or one unreachable for a week. */

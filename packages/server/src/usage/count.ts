@@ -5,7 +5,9 @@ import type { Env } from "../env.ts";
    that is deleted when its day ends, so past its day it leads to no address (apps/web/src/server/visits/visits.ts). A
    deploy without the USAGE binding (a Preview) counts nothing. The first blob is the event, the rest say what
    happened:
-     mcp           server (account, admin), tool, outcome (ok, refused, failed), address, the app's name; or challenge
+     mcp           server (account, admin, or open: nobody signed in), tool (or connect, for an open app's;
+                   unknown-tool for a name the server has no tool of, never the name sent), outcome (ok, refused,
+                   failed, unknown; for open also sign-in, limited, uncounted), address, the app's name; or challenge
      oauth         step, what, outcome, client
      limit         the limit that refused, then site (a ceiling for the whole site) or client (an address or account)
      legacy        how an old palette address resolved, reader or crawler

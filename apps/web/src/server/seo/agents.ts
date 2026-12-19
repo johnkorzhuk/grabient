@@ -28,6 +28,10 @@ export interface Mcp {
   skill: string;
   /** an ordinary account's tools, in the order it lists them */
   tools: readonly { name: string; description: string }[];
+  /** the ones of them that run with nobody signed in */
+  open: readonly string[];
+  /** how many calls of those a day this deploy answers for every app nobody is signed in to together */
+  openDay: number;
   /** who it says it is: name, title, version, description, website and icons */
   info: (origin: string) => Record<string, unknown>;
   /** its name in the MCP Registry, which its card carries too */
@@ -148,7 +152,7 @@ function guide(base: string, mcp: Mcp): string {
   const seed = DEFAULT_SEED;
   return `# Grabient
 
-> Grabient is a free CSS gradient generator and color palette library at ${base}. A palette is 2 to 8 OKLCH keyframes held in a short seed, and the seed is the palette's address. An agent can search palettes by words, colors or a seed, read any palette as JSON, Markdown, CSS, SVG, PNG or a swatch file design apps import, and give a person a permanent link that opens in the editor, with no key and no sign-in. The MCP server makes, changes and saves palettes for a person signed in with a free Grabient account.
+> Grabient is a free CSS gradient generator and color palette library at ${base}. A palette is 2 to 8 OKLCH keyframes held in a short seed, and the seed is the palette's address. An agent can search palettes by words, colors or a seed, read any palette as JSON, Markdown, CSS, SVG, PNG or a swatch file design apps import, and give a person a permanent link that opens in the editor, with no key and no sign-in. The MCP server searches, makes and changes palettes with no sign-in too, and saves them for a person signed in with a free Grabient account.
 
 The data, Markdown and image routes are plain GET requests with CORS enabled. In the patterns below, replace \`{seed}\`, \`{slug}\` and \`{query}\`. A seed looks like \`${seed}\`. A collection's address is a slug such as \`ocean-gradients\`, and the collections list returns the real ones.
 
@@ -210,7 +214,7 @@ A list's page for a person (the home page, \`/palettes\`, a search, \`/collectio
 
 ## Tools for agents
 
-- [MCP server](${base}${mcp.path}): Streamable HTTP, JSON-RPC over POST, for a free Grabient account: the app signs the person in once through OAuth 2.1 when it is added. Tools: ${mcp.tools.map(tool => tool.name).join(", ")}. [How to connect](${base}/mcp-server).
+- [MCP server](${base}${mcp.path}): Streamable HTTP, JSON-RPC over POST. Searching, making, changing, inspecting and showing palettes need no sign-in, within a daily allowance that every app nobody is signed in to shares. The tools that keep palettes or read an account's own sign the person in to a free Grabient account through OAuth 2.1, the first time one is called. Tools: ${mcp.tools.map(tool => tool.name).join(", ")}. [How to connect](${base}/mcp-server).
 - [MCP server card](${base}${cardPath(mcp)}): the server's name, address and protocol versions as JSON
 - [Agent catalog](${base}/.well-known/ai-catalog.json): the AI Catalog entry that leads to the card
 
@@ -271,7 +275,7 @@ Words, emoji, color codes and seeds are answered from a snapshot of every public
 
 ## MCP
 
-POST JSON-RPC 2.0 to ${base}${mcp.path} with Content-Type application/json and an access token: one request a POST, no session. Protocol ${newest}, and the initialize handshake of ${handshake.join(", ")}. Every request needs the token. Without one the server answers 401 with a WWW-Authenticate challenge that names ${base}/.well-known/oauth-protected-resource${mcp.path}, and the app signs the person in once through OAuth 2.1, identifying itself with its published client metadata document or registering itself.
+POST JSON-RPC 2.0 to ${base}${mcp.path} with Content-Type application/json: one request a POST, no session. Protocol ${newest}, and the initialize handshake of ${handshake.join(", ")}. A request with no access token connects, lists every tool and calls the ones that only read or compute: ${mcp.open.join(", ")}. A call to any other tool without a token is answered 401 with a WWW-Authenticate challenge that names ${base}/.well-known/oauth-protected-resource${mcp.path}: the app signs the person in once through OAuth 2.1, identifying itself with its published client metadata document or registering itself, and calls again with the token. A request with a token is the account's, whatever it calls.
 
 A tool answers one text block of JSON. A palette in it is a card: {seed, url, title, colors, style, steps, angle, and soft and grain where it has them}, where \`colors\` are the bands a Swatches view draws (past 12, the ones nearest its own colors), and for a gradient the colors it blends between. One made, changed or inspected also has \`css\` (up to 32 steps) and a \`note\` when something needs saying, and for an app that draws no view of Grabient's, \`files\` (its PNG, SVG and CSS addresses and its card). One saved in a look of its own, such as fluted glass and its settings, also has \`look\`, its address after the seed, which its \`url\` plays and save_palette and save_collection take. The server also serves a skill, a one-page guide for a model, at \`${mcp.skill}\`. Tools:
 
@@ -286,9 +290,9 @@ Addresses from the earlier Grabient keep working. A seed that starts with an und
 A read a cache holds is never counted. Past a limit the answer is HTTP 429 with Retry-After, and an MCP tool says the limit and the wait in words.
 
 - A list or a search: ${allowed("listMiss")} a minute for an address.
-- Words outside the vocabulary: ${allowed("searchModel")} new queries a minute and ${allowed("searchModelDaily")} a day, for an address or for an account through MCP.
+- Words outside the vocabulary: ${allowed("searchModel")} new queries a minute and ${allowed("searchModelDaily")} a day, for an address, or through MCP for an account.
 - A PNG: ${allowed("imageRender")} a minute for an address. One of more pixels than 1200 by 630 shares ${allowed("largeImageDaily")} a day with the whole site. SVG, CSS, JSON and Markdown are never counted against these.
-- MCP tool calls: ${allowed("mcpAccount")} a minute and ${allowed("mcpAccountDaily")} a day for an account.
+- MCP tool calls: ${allowed("mcpAccount")} a minute and ${allowed("mcpAccountDaily")} a day for an account. Without sign-in, ${allowed("mcpOpen")} a minute and ${allowed("mcpOpenDaily")} a day for an address, and ${allowed("mcpOpenBurst")} in ten minutes and ${mcp.openDay.toLocaleString("en-US")} a day for every app nobody is signed in to together; past these a call is answered in words that say so and how to sign in, and the gallery's list ends at its first thousand palettes. An admin may close the server to requests without a token, which are then all answered 401.
 - A search takes 100 characters and answers 96 palettes at most.
 
 Other work no cache holds is counted too: any other page and a search's pictures, ${allowed("renderMiss")} a minute for an address, and the suggestions for searches and collections, ${allowed("suggestMiss")}; and for the whole site, ${allowed("pageRender")} pages and ${allowed("dataMiss")} reads of the lists' and searches' data in ten minutes. Crawlers Cloudflare verifies are never counted against these. Past them the site may answer a page with HTTP 503 and Retry-After, the app's frame, which a browser draws the page into; data with HTTP 429; and a search's share card with a redirect to the site's card.
@@ -332,7 +336,7 @@ export function aiCatalog(origin: string, mcp: Mcp) {
         identifier: "urn:air:grabient.com:mcp:palettes",
         displayName: "Grabient palettes",
         description:
-          "Search, make and change color palettes and CSS gradients, keep them, and browse collections of them, with a free Grabient account.",
+          "Search, make and change color palettes and CSS gradients and browse collections of them with no sign-in, and keep them in a free Grabient account.",
         type: "application/mcp-server-card+json",
         url: base(origin) + cardPath(mcp),
         tags: ["color", "palette", "gradient", "css", "design"],

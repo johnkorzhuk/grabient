@@ -44,6 +44,22 @@ const VIEW_CLIENTS: readonly string[] = [
 ];
 const VIEW_HOSTS: readonly string[] = ["claude.ai", "chatgpt.com"];
 
+/** What a 2026-07-28 request says of itself: whether it declares the extension with the view's type, or null where it
+    declares none. */
+function declared(meta: Record<string, unknown>): boolean | null {
+  const capabilities = meta["io.modelcontextprotocol/clientCapabilities"] as
+    | { extensions?: Record<string, unknown> }
+    | undefined;
+  const ui = capabilities?.extensions?.[UI_EXTENSION];
+  if (!ui || typeof ui !== "object") return null;
+  const types = (ui as { mimeTypes?: unknown }).mimeTypes;
+  return !Array.isArray(types) || types.includes(VIEW_MIME);
+}
+
+/** ChatGPT, by the hints of its own it puts in a handshake's `_meta`. */
+const hinted = (meta: Record<string, unknown>, modern: boolean) =>
+  !modern && Object.keys(meta).some(key => key.startsWith("openai/"));
+
 /** Whether a call comes from an app that draws the view. A 2026-07-28 request that declares the extension says so
     itself; any other comes from such an app where the app is one known to draw views (Claude's drew them before it
     declared the extension). ChatGPT is also known by the hints of its own it puts in a handshake's `_meta`. */
@@ -52,18 +68,22 @@ export function drawsView(
   modern: boolean,
   app: { clientId: string } & Pick<GrantProps, "kind" | "host">
 ): boolean {
-  const capabilities = meta["io.modelcontextprotocol/clientCapabilities"] as
-    | { extensions?: Record<string, unknown> }
-    | undefined;
-  const ui = capabilities?.extensions?.[UI_EXTENSION];
-  if (ui && typeof ui === "object") {
-    const types = (ui as { mimeTypes?: unknown }).mimeTypes;
-    return !Array.isArray(types) || types.includes(VIEW_MIME);
-  }
+  const says = declared(meta);
+  if (says !== null) return says;
   const known =
     VIEW_CLIENTS.includes(app.clientId) ||
     (app.kind === "registered" && VIEW_HOSTS.includes(app.host ?? ""));
-  return known || (!modern && Object.keys(meta).some(key => key.startsWith("openai/")));
+  return known || hinted(meta, modern);
+}
+
+/** The same for a call with nobody signed in, which names no client: what it declares, ChatGPT's hints, or Claude's
+    apps as they reach a server (`claude`: open.ts fromClaudeApp). */
+export function drawsViewOpen(
+  meta: Record<string, unknown>,
+  modern: boolean,
+  claude: boolean
+): boolean {
+  return declared(meta) ?? (hinted(meta, modern) || claude);
 }
 
 /** The view's data, which show_palettes answers in `_meta` where an app draws the view: the site, the set's name, and

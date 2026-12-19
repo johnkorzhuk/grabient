@@ -4,7 +4,7 @@
   {
    "identifier": "urn:air:grabient.com:mcp:palettes",
    "displayName": "Grabient palettes",
-   "description": "Search, make and change color palettes and CSS gradients, keep them, and browse collections of them, with a free Grabient account.",
+   "description": "Search, make and change color palettes and CSS gradients and browse collections of them with no sign-in, and keep them in a free Grabient account.",
    "type": "application/mcp-server-card+json",
    "url": "https://grabient.com/mcp/server-card",
    "tags": [

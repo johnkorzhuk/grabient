@@ -4,7 +4,8 @@ import type { Env } from "@grabient/server/env.ts";
    few minutes, so a crawler walking the site in sixteen languages and each new isolate read their rows once a data
    center instead of once a page. On 17 Oct 2026 three such reads (the public collections' titles, a list's strips and
    a search's palettes) were about three quarters of the rows read. Only public reads that may trail a write by as long
-   belong here, never an account's or an app's: each comes from a replica already. A copy's age adds to the time the
+   belong here, never an account's or its app's (an app nobody is signed in to reads as a visitor does): each comes
+   from a replica already. A copy's age adds to the time the
    edge keeps the page built from it, so a public page may show what D1 held up to about ten minutes before, which the
    deleting tab's overlay covers (features/collections/overlay.ts). Kept only where the site is live (production,
    staging), which the pipeline tells on each request (knowSite): a test's or a dev machine's database must show its

@@ -30,8 +30,9 @@ export type ModelEnv = Pick<Env, "ASSETS" | "DB"> &
   Partial<Pick<Env, "AI" | "RATE_LIMITER" | "DEPLOYMENT" | "USAGE">>;
 
 /** Who pays for an embedding beside the site's day: a connected app's account (`app`), a signed-in account
-    (`account`), or, when neither, the address asking. */
-export type Payer = { app: string } | { account: string };
+    (`account`), an app nobody is signed in to (`open`: the address it asks from, or null for an app whose servers
+    carry everyone's calls from a few addresses), or, when none, the address asking. */
+export type Payer = { app: string } | { account: string } | { open: string | null };
 
 export type ModelAnswer =
   | { vector: number[] }
@@ -64,11 +65,23 @@ const askedByPage = ({ headers }: Request): boolean =>
    for by its script, else the day every visitor shared before. The readers' is the newer counter, so it starts whole
    wherever this arrives, however much of the older programs have spent. An app's account counts in place of the
    address its people share, under the apps' own day; a signed-in account under its own allowance and the site's day
-   of account searches. */
+   of account searches. An app nobody is signed in to counts by its address, where it has one of its own, under a day
+   that is neither the visitors' nor the accounts'. */
 function allowances(
   payer: Payer | undefined,
   request?: Request
 ): { checks: LimitCheck[]; day: LimitName } {
+  if (payer && "open" in payer) {
+    return {
+      checks: [
+        ...(payer.open
+          ? [[`search-model:open:${payer.open}`, ["searchModel", "searchModelDaily"]] as const]
+          : []),
+        ["search-model-open", "searchModelOpen"]
+      ],
+      day: "searchModelOpen"
+    };
+  }
   if (payer && "app" in payer) {
     return {
       checks: [

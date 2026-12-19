@@ -193,11 +193,31 @@ await check("old link", async () => {
   const to = response.headers.get("location") ?? "";
   return response.status === 301 && to.includes(seed) ? true : `${response.status} to ${to}`;
 });
+/* with nobody signed in the server lists its tools, and asks for the sign-in where a tool is the account's; with its
+   open door shut (the mcp-open flag) it asks at the list too, which is no fault of the deploy */
+await check("mcp lists its tools", async () => {
+  const response = await get("/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })
+  });
+  if (response.status === 401) return true;
+  const listed =
+    response.status === 200
+      ? ((await response.json()) as { result?: { tools?: unknown[] } })
+      : null;
+  return listed?.result?.tools?.length ? true : `answered ${response.status}`;
+});
 await check("mcp asks for sign-in", async () => {
   const response = await get("/mcp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: "{}"
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "get_account", arguments: {} }
+    })
   });
   const challenge = response.headers.get("www-authenticate") ?? "";
   return response.status === 401 && challenge.startsWith("Bearer")

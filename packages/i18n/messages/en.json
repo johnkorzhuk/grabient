@@ -2,7 +2,7 @@
   "(opens in a new tab)": {
     "note": "Spoken after a link that opens a new tab.",
     "refs": [
-      "apps/web/src/features/list/ListAd.tsx:248",
+      "apps/web/src/features/list/ListAd.tsx:249",
       "packages/ui/src/Button.tsx:95",
       "packages/ui/src/CodeTabs.tsx:139",
       "packages/ui/src/Footer.tsx:59",
@@ -163,13 +163,25 @@
   "Ad": {
     "note": "The label on the advertisement in a palette list's first card: one short word, as an ad's label reads, shown small and in capitals.",
     "refs": [
-      "apps/web/src/features/list/ListAd.tsx:246"
+      "apps/web/src/features/list/ListAd.tsx:247"
     ]
   },
   "Add 1 to {max} palettes.": {
     "note": "Error: a collection needs palettes.",
     "refs": [
       "apps/web/src/features/collections/schema.ts:229"
+    ]
+  },
+  "Add Grabient to an AI app like Claude, ChatGPT or Cursor. It searches and makes palettes with no sign-in, and saves them to your account.": {
+    "note": "MCP page description in search results. At most 160 characters.",
+    "refs": [
+      "apps/web/src/lib/page-meta.ts:439"
+    ]
+  },
+  "Add Grabient to an AI app like Claude. It can search and make palettes with no sign-in, and save them to your account once you sign in.": {
+    "note": "MCP page line under the title.",
+    "refs": [
+      "apps/web/src/features/connect/McpServer.tsx:91"
     ]
   },
   "Add Grabient to your app": {
@@ -743,7 +755,7 @@
   "Client documents": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:52"
+      "apps/web/src/features/account/settings/flags.ts:58"
     ]
   },
   "Close": {
@@ -937,18 +949,6 @@
     "refs": [
       "apps/web/src/features/account/settings/Account.tsx:193",
       "packages/email/src/letters.ts:71"
-    ]
-  },
-  "Connect an AI app like Claude to your Grabient account. It can search, make and save palettes for you.": {
-    "note": "MCP page line under the title.",
-    "refs": [
-      "apps/web/src/features/connect/McpServer.tsx:91"
-    ]
-  },
-  "Connect an AI app like Claude, ChatGPT or Cursor to your Grabient account. It can search, make and save palettes and collections for you.": {
-    "note": "MCP page description in search results. At most 160 characters.",
-    "refs": [
-      "apps/web/src/lib/page-meta.ts:439"
     ]
   },
   "Connect an app": {
@@ -1425,7 +1425,7 @@
   "Count the palettes people open, copy and download, for the seeding agents. No address, account or cookie is kept.": {
     "note": "Admin: line under Palette use counts.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:47"
+      "apps/web/src/features/account/settings/flags.ts:53"
     ]
   },
   "Covers and cards": {
@@ -1604,7 +1604,7 @@
   "Draw every page and list for every reader past the site's ten-minute ceilings. When off, past them, readers who aren't signed in get the page drawn in their browser, and crawlers Cloudflare verifies are always drawn.": {
     "note": "Admin: line under Pages past the ceiling. When off, a reader who isn't signed in gets the app's empty frame, and their browser draws the page into it. Cloudflare is a company's name.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:86"
+      "apps/web/src/features/account/settings/flags.ts:92"
     ]
   },
   "Draw share cards and PNG files on the server. When off, links show the site's card.": {
@@ -2593,6 +2593,12 @@
       "apps/web/src/features/account/settings/flags.ts:35"
     ]
   },
+  "Let AI apps search, make and show palettes over MCP with nobody signed in, up to a daily allowance. When off, an app signs in before it does anything.": {
+    "note": "Admin: line under MCP without sign-in. MCP is a protocol's name. The allowance is a number of uses a day.",
+    "refs": [
+      "apps/web/src/features/account/settings/flags.ts:39"
+    ]
+  },
   "Let go of keyframes": {
     "note": "Shortcut list entry: lets go of (deselects) every held keyframe.",
     "refs": [
@@ -2602,7 +2608,7 @@
   "Let new apps sign in with the identity document their maker publishes. When off, new apps register themselves, and apps already connected keep working.": {
     "note": "Admin: line under Client documents.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:53"
+      "apps/web/src/features/account/settings/flags.ts:59"
     ]
   },
   "Letters, numbers, underscores and hyphens.": {
@@ -2758,6 +2764,12 @@
     "refs": [
       "apps/web/src/features/account/settings/flags.ts:34",
       "apps/web/src/features/collections/CollectionPage.tsx:1078"
+    ]
+  },
+  "MCP without sign-in": {
+    "note": "Admin feature switch. MCP is a protocol's name.",
+    "refs": [
+      "apps/web/src/features/account/settings/flags.ts:38"
     ]
   },
   "Make CSS gradients and explore popular color palettes. Edit colors, steps, angle and style, then copy CSS or export SVG and PNG.": {
@@ -2944,7 +2956,7 @@
     "refs": [
       "apps/web/src/app/site.ts:36",
       "apps/web/src/features/account/settings/Newsletter.tsx:62",
-      "apps/web/src/features/account/settings/flags.ts:66",
+      "apps/web/src/features/account/settings/flags.ts:72",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:142",
       "apps/web/src/lib/page-meta.ts:445"
     ]
@@ -3155,13 +3167,13 @@
   "Offer 1 year when a reader presses Rising again. When off, Rising skips it.": {
     "note": "Admin: line under Rising over 1 year.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:63"
+      "apps/web/src/features/account/settings/flags.ts:69"
     ]
   },
   "Offer 3 months when a reader presses Rising again. When off, Rising skips it.": {
     "note": "Admin: line under Rising over 3 months.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:59"
+      "apps/web/src/features/account/settings/flags.ts:65"
     ]
   },
   "Offline": {
@@ -3355,7 +3367,7 @@
   "Pages past the ceiling": {
     "note": "Admin feature switch: drawing every page on the server once the site has drawn as many as it allows in ten minutes. The ceiling is that allowance.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:85"
+      "apps/web/src/features/account/settings/flags.ts:91"
     ]
   },
   "Palette": {
@@ -3447,13 +3459,13 @@
   "Palette use counts": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:46"
+      "apps/web/src/features/account/settings/flags.ts:52"
     ]
   },
   "Palette view in AI apps": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:38"
+      "apps/web/src/features/account/settings/flags.ts:44"
     ]
   },
   "Palette {number}: {name}": {
@@ -3897,7 +3909,7 @@
   "Rebuild the search index as the site changes. When off, search keeps the last one.": {
     "note": "Admin: line under Search index updates.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:43"
+      "apps/web/src/features/account/settings/flags.ts:49"
     ]
   },
   "Reduce motion": {
@@ -4136,13 +4148,13 @@
   "Rising over 1 year": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:62"
+      "apps/web/src/features/account/settings/flags.ts:68"
     ]
   },
   "Rising over 3 months": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:58"
+      "apps/web/src/features/account/settings/flags.ts:64"
     ]
   },
   "Rising palettes and new features, about once a month, to {email}.": {
@@ -4240,7 +4252,7 @@
   "Save likes, collections and votes from accounts and their apps. When off, pages keep likes and changes to an account's collections until saving is back, other saves are refused, and reading still works.": {
     "note": "Settings, Site features (admins only): what the Saving switch does.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:73"
+      "apps/web/src/features/account/settings/flags.ts:79"
     ]
   },
   "Save or export": {
@@ -4324,7 +4336,7 @@
   "Saving": {
     "note": "Settings, Site features (admins only): the switch for every account's saves.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:72"
+      "apps/web/src/features/account/settings/flags.ts:78"
     ]
   },
   "Saving…": {
@@ -4376,14 +4388,14 @@
   "Search index updates": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:42"
+      "apps/web/src/features/account/settings/flags.ts:48"
     ]
   },
   "Search is busy. Try again later.": {
     "note": "Error: the site's daily search budget is spent.",
     "refs": [
       "apps/web/src/server/ceiling.ts:428",
-      "apps/web/src/server/search/model.ts:209"
+      "apps/web/src/server/search/model.ts:221"
     ]
   },
   "Search palettes": {
@@ -4409,6 +4421,12 @@
     "note": "Search error: characters a search cannot hold.",
     "refs": [
       "apps/web/src/features/gallery/field.ts:75"
+    ]
+  },
+  "Searching and making palettes need no account. Your app asks you to sign in the first time you save one: choose Allow. It stays connected until you disconnect it or don't use it for a year.": {
+    "note": "MCP page: signing in from an app. Allow is the button on Grabient's own consent page, as that page says it.",
+    "refs": [
+      "apps/web/src/features/connect/McpServer.tsx:135"
     ]
   },
   "Searching…": {
@@ -4497,7 +4515,7 @@
   "Send sign-in links and codes and contact messages. When off, sign-in offers Google, and deletion emails and owner alerts still go.": {
     "note": "Settings, Site features (admins only): what the Email switch does.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:80"
+      "apps/web/src/features/account/settings/flags.ts:86"
     ]
   },
   "Send test": {
@@ -4631,7 +4649,7 @@
   "Show palettes as cards inside AI apps. When off, apps get a link to each picture.": {
     "note": "Admin: line under Palette view in AI apps.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:39"
+      "apps/web/src/features/account/settings/flags.ts:45"
     ]
   },
   "Show panel": {
@@ -4651,7 +4669,7 @@
   "Show the newsletter to readers and send them its issues. Until it's on, only admins see its page and send themselves a test. Unsubscribing always works.": {
     "note": "Site features (admins): the newsletter switch's description.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:67"
+      "apps/web/src/features/account/settings/flags.ts:73"
     ]
   },
   "Show your display name on the palettes you liked first?": {
@@ -4911,7 +4929,7 @@
       "apps/web/src/features/newsletter/Picker.tsx:124",
       "apps/web/src/features/newsletter/Picker.tsx:151",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:25",
-      "apps/web/src/lib/query.ts:109",
+      "apps/web/src/lib/query.ts:120",
       "apps/web/src/server/editor/facts.ts:127",
       "apps/web/src/server/gallery/credit.ts:120",
       "apps/web/src/server/pipeline.ts:154"
@@ -5714,7 +5732,7 @@
     "note": "Error line: the search rate limit was reached.",
     "refs": [
       "apps/web/src/features/gallery/account.ts:33",
-      "apps/web/src/server/search/model.ts:210"
+      "apps/web/src/server/search/model.ts:222"
     ]
   },
   "Transparent": {
@@ -6225,12 +6243,6 @@
       "apps/web/src/app/AccountMenu.tsx:248"
     ]
   },
-  "Your app asks you to sign in when you add Grabient. Choose Allow. It stays connected until you disconnect it or don't use it for a year.": {
-    "note": "MCP page: signing in from an app.",
-    "refs": [
-      "apps/web/src/features/connect/McpServer.tsx:135"
-    ]
-  },
   "Your app's MCP settings": {
     "note": "MCP page: where the setup goes.",
     "refs": [
@@ -6531,7 +6543,7 @@
   "feature\u0004Email": {
     "note": "Settings, Site features (admins only): the switch for sign-in and contact email.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:78"
+      "apps/web/src/features/account/settings/flags.ts:84"
     ]
   },
   "file\u0004Random": {

@@ -1,7 +1,8 @@
 /* Who the MCP server says it is, and what it tells a model before any tool: the same for every era. */
 
-/** Which tools and instructions a call is given: an account's, or an admin's. */
-export type Tier = "account" | "admin";
+/** Whose call it is: an account's, an admin's, or with nobody signed in the open door's (open.ts). The tools and the
+    instructions are the tier's. */
+export type Tier = "account" | "admin" | "open";
 
 /** The server's name in the MCP Registry (server.json at the repository's root) and on its card. Its namespace is
     grabient.com's, which /.well-known/mcp-registry-auth proves (directories.ts). */
@@ -27,12 +28,18 @@ export const serverInfo = (origin: string) => ({
 /* ChatGPT reads the first 512 characters most surely, so the first two lines say what Grabient is, a palette's address
    and its files; Claude Code cuts the instructions at 2,048, so the admins' lines, last, keep both tiers under it. The
    order of work is said here once, naming the tools: their descriptions name no other tool. A picture's address is
-   said to be a link, since a model sets one in its reply as a picture some chat apps hold back. */
+   said to be a link, since a model sets one in its reply as a picture some chat apps hold back. An app nobody is
+   signed in to is told which tools ask for the sign-in, so its model never sends a person to sign in for a search. */
 export const instructions = (origin: string, tier: Tier): string =>
   [
     `Grabient is a gallery and editor of color palettes and CSS gradients. A palette's seed, a short string starting with k, is its identity and its address: ${origin}/{seed}.`,
     `Its file is its address plus .png (up to 2,400 pixels a side and 3 million pixels in all), .svg, .css or .json, with style, steps, angle and size: ${origin}/{seed}.png?style=radialSwatches&steps=6&size=1200x630.`,
     "Find palettes with search_palettes or make them with compose_palette, change one with adjust_palette, and keep them with save_palette or save_collection when the person asks.",
+    ...(tier === "open"
+      ? [
+          "Nobody is signed in, and searching, making, changing, inspecting and showing palettes need no sign-in. The tools that keep palettes or read an account's own ask the person to sign in to a free Grabient account, once."
+        ]
+      : []),
     "An answer's `css` is exact, so an app that draws its own pictures draws a palette as Grabient does. In an app that draws none, show_palettes shows palettes in Grabient's view. A file's address is a link: some chat apps draw no picture from one.",
     "Styles: linearGradient blends along the angle and linearSwatches draws hard bands; angularGradient and angularSwatches sweep around the center; radialGradient and radialSwatches are rings from it.",
     "Angle: 0 runs bottom to top, 90 left to right.",

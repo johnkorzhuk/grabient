@@ -16,7 +16,7 @@ export const Route = createFileRoute("/llms-full.txt")({
         /* a flag's read is the isolate's own, kept a few seconds: the week's alone where it fails */
         const frames = await framesOffered(env).catch((): RisingFrame[] => [DEFAULT_FRAME]);
         return textResponse(
-          llmsText(publicOrigin(env, request), mcpFacts(), true, frames),
+          llmsText(publicOrigin(env, request), mcpFacts(env), true, frames),
           "text/plain",
           AGENT_DATA
         );

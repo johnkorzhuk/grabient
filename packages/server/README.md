@@ -19,6 +19,7 @@ counts no failure for it. "At switchover" is the state production starts in.
 | `share-images` | Drawing cards and PNGs | Kept pictures still answer; a share card goes to `/grabient.png`, a palette's PNG to its SVG in the same view and size; a PNG of several palettes answers 503 | On |
 | `videos` | Drawing a palette's MP4 (`/{seed}.mp4`) | Kept clips still answer; a clip not kept goes to its first frame's PNG (302) | On |
 | `mcp` | `/mcp`, app registration, new consents | 503 with `Retry-After: 300`; `/connect` says connecting apps is paused | On |
+| `mcp-open` | The MCP server's open door: the tools that only read or compute, run with nobody signed in within a day's allowance for the site | Every request without a token gets the sign-in challenge (401), as an account's tools always do | On |
 | `mcp-view` | The palette view inside AI apps | Tiles come as words, each with its PNG's address | On |
 | `search-rebuild` | The ten-minute snapshot build | Search keeps the last snapshot | On |
 | `palette-use` | `/api/used` writes | 204, nothing counted | On |

@@ -252,9 +252,9 @@ export async function searchPalettes(
   const limit = searchLimit(options.limit);
   const offset = Math.max(0, Math.min(SEARCH_ANSWER, Math.floor(options.offset || 0)));
   const end = Math.min(SEARCH_ANSWER, offset + limit);
-  /* the public search's palettes are the data center's to share; an account's or an app's search (it has a payer)
-     reads its own */
-  const shared = !options.payer;
+  /* the public search's palettes are the data center's to share, an app's with nobody signed in among them; an
+     account's or its app's search (it has a payer of its own) reads its own */
+  const shared = !options.payer || "open" in options.payer;
   const none = (tier: SearchTier, more: Partial<SearchResult> = {}): SearchResult => ({
     query,
     items: [],

@@ -5,9 +5,22 @@ import { live } from "./live.ts";
    (test/mcp.test.ts, test/oauth.test.ts); these pin that their addresses reach them. They need the local sign-in
    secret (.dev.vars): without one no app is told to connect. */
 
-test("an app is challenged at /mcp and reads where to sign in", async ({ request, baseURL }) => {
-  const challenged = await request.post("/mcp", {
+test("an app lists the tools at /mcp with nobody signed in, and is challenged where a tool needs the account", async ({
+  request,
+  baseURL
+}) => {
+  const listed = await request.post("/mcp", {
     data: { jsonrpc: "2.0", id: 1, method: "tools/list" }
+  });
+  expect(listed.status()).toBe(200);
+  expect((await listed.json()).result.tools.length).toBeGreaterThan(0);
+  const challenged = await request.post("/mcp", {
+    data: {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "get_account", arguments: {} }
+    }
   });
   expect(challenged.status()).toBe(401);
   expect(challenged.headers()["www-authenticate"]).toContain(

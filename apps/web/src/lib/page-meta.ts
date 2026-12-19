@@ -437,7 +437,7 @@ const FIXED = {
     /* its share card (scripts/page-cards.ts) */
     image: shareCard("mcp-server.png"),
     description: msg(
-      "Connect an AI app like Claude, ChatGPT or Cursor to your Grabient account. It can search, make and save palettes and collections for you."
+      "Add Grabient to an AI app like Claude, ChatGPT or Cursor. It searches and makes palettes with no sign-in, and saves them to your account."
     )
   },
   newsletter: {

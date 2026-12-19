@@ -9,6 +9,8 @@
    - share-images: drawing share cards and PNG downloads
    - videos: drawing a palette's glass or blob as an MP4 (/{seed}.mp4), seconds of CPU each
    - mcp: the MCP server and connecting new apps
+   - mcp-open: the MCP server's open door, the tools that only read or compute run with nobody signed in, within a
+     day's allowance for the whole site (limits/config.ts mcpOpen); off, every app signs in before anything
    - mcp-view: the palette view AI apps draw, free, but drawn by other apps
    - search-rebuild: the ten-minute job's search snapshot
    - palette-use: counting public palettes used
@@ -30,6 +32,7 @@ export const FLAG_NAMES = [
   "share-images",
   "videos",
   "mcp",
+  "mcp-open",
   "mcp-view",
   "search-rebuild",
   "palette-use",

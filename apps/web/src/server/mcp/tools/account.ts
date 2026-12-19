@@ -13,6 +13,7 @@ import { queryColor } from "@grabient/search/colors.ts";
 import { QUERY_MAX } from "@grabient/search/text.ts";
 import { first } from "@grabient/server/db/d1.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
+import { clientAddress } from "@grabient/server/limits/address.ts";
 import { PALETTE_TITLE_MAX } from "../../../features/account/wire.ts";
 import { itemKey } from "../../../features/collections/address.ts";
 import {
@@ -91,10 +92,11 @@ import {
   type Grant,
   limited,
   list,
+  type OpenContext,
+  openTool,
   READS,
   shape,
   type Tool,
-  type ToolContext,
   text,
   waitWords,
   whole,
@@ -106,12 +108,19 @@ import { viewData } from "../view.ts";
    saved palettes and private collections. Each call comes with its arguments read as the tool's schema says (args.ts),
    and works through the same functions and allowances as the site's pages. Nothing here names the admins' tools.
 
+   The ones marked `open` read only what any visitor of the site may, or compute from what they are given, and run
+   with nobody signed in too (open.ts): they take the account only where there is one, which `openTool` has the
+   compiler hold each to. What one leaves behind is what a visitor's search leaves: its words counted for the site's
+   own reading of what people look for, with no address or account. Every other is the account's own, and waits for
+   the sign-in.
+
    Apps find a tool by its words (claude.ai drops the instructions and searches names and descriptions), so each
    description opens with the words people ask with and says what the tool does; the order of work is the
    instructions'. Claude asks again before a tool whose words changed: change them together. */
 
-const place = (c: ToolContext, path: string) => `${c.origin}/${path}`;
-const savedPage = (c: ToolContext) => place(c, "palettes/saved");
+type Placed = Pick<OpenContext, "origin">;
+const place = (c: Placed, path: string) => `${c.origin}/${path}`;
+const savedPage = (c: Placed) => place(c, "palettes/saved");
 /** A palette a call named, in the view an answer draws it in. */
 const drawn = (given: PaletteGiven, held?: ViewGiven): Shown =>
   shown(given.seed, decodePalette(given.seed)!, given, held);
@@ -122,7 +131,7 @@ const unreadLooks = (looks: readonly string[]) =>
     ? `${looks.map(quoted).join(", ")} ${looks.length > 1 ? "say" : "says"} no more than the palette's view, so no look is kept. A look is its address after the seed, such as style=glass&speed=2.`
     : "";
 
-const summaryOf = (c: ToolContext, s: Omit<CollectionSummary, "preview">) => ({
+const summaryOf = (c: Placed, s: Omit<CollectionSummary, "preview">) => ({
   slug: s.slug,
   url: place(c, s.slug),
   title: s.title,
@@ -134,19 +143,21 @@ const summaryOf = (c: ToolContext, s: Omit<CollectionSummary, "preview">) => ({
 });
 /** What a call is told of an address no collection of the account's and no public one has: the public collections its
     words come near, read without the search model, never refused. */
-async function missing(c: ToolContext, slug: string) {
+async function missing(c: OpenContext, slug: string) {
   const words = slug.replace(/[-_/]+/g, " ").trim();
   const near = words
     ? await publicCollections(
         c.env,
         { query: words, sort: "popular", page: 1, limit: 3 },
-        { model: false, request: c.request, ctx: c.ctx, who: c.grant.userId, previews: false }
+        { model: false, request: c.request, ctx: c.ctx, previews: false }
       ).catch(() => null)
     : null;
   return answer({
     found: false,
     slug,
-    note: "No collection of yours and no public one has this address. search_collections finds collections by words, and list_my_collections lists the account's own.",
+    note: c.grant
+      ? "No collection of yours and no public one has this address. search_collections finds collections by words, and list_my_collections lists the account's own."
+      : "No public collection has this address, and nobody is signed in, so no account's own was looked for. search_collections finds collections by words.",
     ...(near?.items.length
       ? { near: near.items.map(s => ({ slug: s.slug, url: place(c, s.slug), title: s.title })) }
       : {})
@@ -197,7 +208,7 @@ const guessed = (words: readonly string[], found: string) =>
   `The search does not know ${WORDS.format(words.map(word => `"${word}"`))}, so the search model read the query whole: these ${found} are its best guess and may not fit.`;
 /** What a search has to say beside its palettes: what it could not leave out, words only the model read, a color
     nothing comes near, and why nothing answered, where an empty answer alone would read as "no such palettes". */
-async function searchNote(c: ToolContext, result: SearchResult, total: number): Promise<string> {
+async function searchNote(c: OpenContext, result: SearchResult, total: number): Promise<string> {
   const said: string[] = [];
   if (result.read.excluded.length)
     said.push(
@@ -247,6 +258,8 @@ const FINISH_FIELDS = {
 const PAGE = whole("Page, from 1.", 1, 10000);
 /** The orders a search with neither words nor colors lists the gallery in. */
 const ORDERS = ["popular", "rising", "newest", "hot"] as const;
+/** How far into the gallery's list a call with nobody signed in reads: a page past it reads every row before it. */
+const OPEN_GALLERY = 1000;
 /** A palette and its view, as a tool's list holds one: `more` is what else the tool reads of it. */
 const paletteItem = (more: Record<string, Record<string, unknown>> = {}) =>
   shape({ seed: PALETTE_SEED, ...VIEW_FIELDS, ...more }, ["seed"]);
@@ -310,9 +323,10 @@ export const accountTools: readonly Tool[] = [
       });
     }
   },
-  {
+  openTool({
     name: "search_palettes",
     title: "Search palettes",
+    open: true,
     hints: READS,
     meta: ALWAYS_LOAD,
     description:
@@ -349,9 +363,21 @@ export const accountTools: readonly Tool[] = [
       if (!typed && !colors.length && notHex.length)
         return answer({ total: 0, page: 1, limit, palettes: [], note: said.join(" ") });
       if (!typed && !colors.length) {
+        /* a page deep in the gallery reads every row before it, so with nobody signed in the list ends at its first
+           thousand: a search narrows the rest, and an account reads on */
+        const asked = (args.page as number | undefined) ?? 1;
+        if (!c.grant && (asked - 1) * limit >= OPEN_GALLERY) {
+          return answer({
+            order: order ?? "popular",
+            page: asked,
+            limit,
+            palettes: [],
+            note: `Without sign-in the gallery lists its first ${OPEN_GALLERY.toLocaleString("en-US")} palettes in an order. A search by words or colors reaches every palette, and a signed-in account reads on.`
+          });
+        }
         const gallery = await listPalettes(c.env, {
           sort: order ?? "popular",
-          page: args.page as number | undefined,
+          page: asked,
           limit
         });
         return answer({
@@ -367,14 +393,15 @@ export const accountTools: readonly Tool[] = [
       const named = paletteNamed(typed);
       let result: SearchResult;
       /* a palette's address may be longer than words may be; the model reads new words within the account's own
-         allowance; and a palette asked about is left out of its own answer */
+         allowance, or the open door's where nobody is signed in; and a palette asked about is left out of its own
+         answer */
       const search = (query: string) =>
         searchPalettes(c.env, query, {
           limit,
           offset: before,
           request: c.request,
           ctx: c.ctx,
-          payer: { app: c.grant.userId },
+          payer: c.payer,
           self: false,
           colors
         });
@@ -409,12 +436,14 @@ export const accountTools: readonly Tool[] = [
         said.push(`query takes ${QUERY_MAX} characters at most: "${shorter}" was searched.`);
         typed = shorter;
       }
-      /* a person's words, counted once per account and words a day as the site counts its readers' searches; an
-         admin's apps search for the site's own work, and a palette or colors are nobody's words */
-      if (typed && page === 1 && c.grant.role !== "admin" && !named) {
-        c.ctx.waitUntil(
-          countSearch(c.env, "mcp", typed, `account:${c.grant.userId}`).catch(() => {})
-        );
+      /* a person's words, counted once per account and words a day as the site counts its readers' searches, and
+         with nobody signed in once per address; an admin's apps search for the site's own work, and a palette or
+         colors are nobody's words */
+      if (typed && page === 1 && c.grant?.role !== "admin" && !named) {
+        const who = c.grant
+          ? `account:${c.grant.userId}`
+          : `open:${clientAddress(c.request) ?? "local"}`;
+        c.ctx.waitUntil(countSearch(c.env, "mcp", typed, who).catch(() => {}));
       }
       // the search counts by its snapshot until the site is asked: a page that came up short is where the answer ends
       const found = result.items.length;
@@ -443,10 +472,11 @@ export const accountTools: readonly Tool[] = [
         ...(note ? { note } : {})
       });
     }
-  },
-  {
+  }),
+  openTool({
     name: "search_collections",
     title: "Search collections",
+    open: true,
     hints: READS,
     description: `Search Grabient's public collections of color palettes and gradients by theme or use, or list the most popular. Each is an ordered list of up to ${MAX_COLLECTION_ITEMS} palettes with a title, a description and tags. \`first\` is the addresses of its first six, each in its view there.`,
     inputSchema: shape({
@@ -459,7 +489,8 @@ export const accountTools: readonly Tool[] = [
     async run(args, c) {
       const query = (args.query as string | undefined) ?? "";
       /* the most saved first; words are read as a list's search reads them, the model within the account's own
-         allowance; each collection's first palettes are read by position, since no card is drawn of them */
+         allowance or the open door's; each collection's first palettes are read by position, since no card is drawn
+         of them */
       const page = await publicCollections(
         c.env,
         {
@@ -468,7 +499,7 @@ export const accountTools: readonly Tool[] = [
           page: args.page as number | undefined,
           limit: (args.limit as number | undefined) ?? 12
         },
-        { model: !!query, request: c.request, ctx: c.ctx, who: c.grant.userId, previews: "first" }
+        { model: !!query, request: c.request, ctx: c.ctx, payer: c.payer, previews: "first" }
       );
       return answer({
         total: page.total,
@@ -486,10 +517,11 @@ export const accountTools: readonly Tool[] = [
         ...(page.guessed && page.total ? { note: guessed(page.guessed, "collections") } : {})
       });
     }
-  },
-  {
+  }),
+  openTool({
     name: "get_collection",
     title: "Read a collection",
+    open: true,
     hints: READS,
     description:
       "Read one collection of color palettes and gradients in order, each palette with its colors and view. A public collection or one of the account's own, by its slug or its address. A palette it names is `named`, with any `description`. `total` counts its palettes, which `page` reads on.",
@@ -503,9 +535,16 @@ export const accountTools: readonly Tool[] = [
     ),
     async run(args, c) {
       const slug = slugOf(args.slug);
-      const record = slug ? await collectionRecord(c.env, slug) : null;
-      const mine = !!record && ownedBy(record, { kind: "user", id: c.grant.userId });
-      const doc = record && (await collectionBySlug(c.env, slug, mine));
+      /* With nobody signed in no collection is anyone's own: a public one is read, by the one read an address nothing
+         has takes too, so a private collection's address answers as no address does, in what it reads as in what it
+         says. An account's own is told from another's by its record. */
+      const record = slug && c.grant ? await collectionRecord(c.env, slug) : null;
+      const mine = !!record && !!c.grant && ownedBy(record, { kind: "user", id: c.grant.userId });
+      const doc = c.grant
+        ? record && (await collectionBySlug(c.env, slug, mine))
+        : slug
+          ? await collectionBySlug(c.env, slug)
+          : null;
       if (!doc) return missing(c, slug || String(args.slug ?? ""));
       const page = (args.page as number | undefined) ?? 1;
       const limit = (args.limit as number | undefined) ?? 48;
@@ -525,10 +564,11 @@ export const accountTools: readonly Tool[] = [
         }))
       });
     }
-  },
-  {
+  }),
+  openTool({
     name: "compose_palette",
     title: "Make a palette",
+    open: true,
     hints: READS,
     meta: ALWAYS_LOAD,
     description:
@@ -564,10 +604,11 @@ export const accountTools: readonly Tool[] = [
       }
       return eachMade(made, refused);
     }
-  },
-  {
+  }),
+  openTool({
     name: "adjust_palette",
     title: "Change a palette",
+    open: true,
     hints: READS,
     description:
       "Change a color palette or gradient from its seed: lighter, darker, calmer, more vivid, warmer, cooler, reversed, or with fewer or more colors. Each of `variants` makes one new palette, its fields applied together, and `hold` keeps colors such as a brand color as they are. Nothing is saved. `from` is the palette asked about, and a `note` says what a change could not reach.",
@@ -612,10 +653,11 @@ export const accountTools: readonly Tool[] = [
       // the palette asked about goes by its title on Grabient, as every list and tile names it
       return eachMade(made, refused, { from: card(c.origin, from, titleOf(from, written)) });
     }
-  },
-  {
+  }),
+  openTool({
     name: "inspect_palettes",
     title: "Inspect palettes",
+    open: true,
     hints: READS,
     description:
       "Read color palettes in full, up to 12: each color's hex, its name and its WCAG 2 contrast on white and on black, with the CSS. Each is read in the view given, else the one Grabient shows it in: the colors of a Swatches view are its bands, and of a gradient the ones it blends between. `gallery` is null for a palette the gallery lacks, `collections` are the public ones that hold it, and `credit` names who brought it.",
@@ -671,10 +713,11 @@ export const accountTools: readonly Tool[] = [
         })
       });
     }
-  },
-  {
+  }),
+  openTool({
     name: "show_palettes",
     title: "Show palettes",
+    open: true,
     hints: READS,
     description: `Show color palettes and gradients side by side as numbered tiles, up to ${SHEET_MAX}, each in the view given, else the one Grabient shows it in. One palette may come in several views. An app that draws Grabient's view shows each with its colors, and copies its address, CSS, SVG or PNG in full screen; in any other, each tile has \`png\`, its picture's address. \`own\` marks a title given or written for the palette on Grabient; any other names its colors.`,
     inputSchema: shape(
@@ -752,7 +795,7 @@ export const accountTools: readonly Tool[] = [
         ...(c.view ? { _meta: viewData(c.origin, tiles, name, credits) } : {})
       };
     }
-  },
+  }),
   {
     name: "list_saved_palettes",
     title: "Saved palettes",

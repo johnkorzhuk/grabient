@@ -790,7 +790,7 @@
   "path": "/mcp-server",
   "facts": {},
   "title": "MCP | Grabient",
-  "description": "Connect an AI app like Claude, ChatGPT or Cursor to your Grabient account. It can search, make and save palettes and collections for you.",
+  "description": "Add Grabient to an AI app like Claude, ChatGPT or Cursor. It searches and makes palettes with no sign-in, and saves them to your account.",
   "descriptionLength": 137,
   "canonical": "https://grabient.com/mcp-server",
   "robots": "index,follow,max-image-preview:large",

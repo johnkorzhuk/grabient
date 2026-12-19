@@ -6,7 +6,7 @@ import { paletteId } from "../../lib/words.ts";
 import { isCrawler } from "../crawlers.ts";
 import { loadModel, loadVocabulary, phraseVector, type Vocabulary } from "../search/files.ts";
 import { keep } from "../search/kept.ts";
-import { type ModelEnv, modelQuery } from "../search/model.ts";
+import { type ModelEnv, modelQuery, type Payer } from "../search/model.ts";
 import { popularLists } from "../search/popular.ts";
 import {
   answerBar,
@@ -44,8 +44,9 @@ export interface SpaceOptions {
       read */
   request?: Request;
   ctx?: Background;
-  /** the account a connected app asks for: the model's allowance is then that account's own */
-  who?: string;
+  /** who a connected app asks for: the model's allowance is then that account's own, or the open door's where nobody
+      is signed in (search/model.ts) */
+  payer?: Payer;
 }
 
 /** A palette named in place of words: its canonical seed, from its seed or an old id the legacy maps hold. */
@@ -143,7 +144,7 @@ export async function searchSpace(
       if (said?.whole) return { reading: ofVocabulary(said) };
       if (!options.model) return { reading: ofVocabulary(known) };
       const text = tag && !formAlone(tag) ? tag : query;
-      const payer = options.who ? { app: options.who } : undefined;
+      const payer = options.payer;
       const read = await modelQuery(bound, text, {
         request: options.request,
         ctx: options.ctx,
