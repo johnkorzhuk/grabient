@@ -70,6 +70,7 @@ import {
   toggleLike
 } from "../account/likes.ts";
 import { similarHref } from "../gallery/similar.ts";
+import { rememberedView } from "../list/appearance.ts";
 import { useInEditor } from "../palette-use/use.ts";
 import { createSelectionScreen } from "../selection/SelectionScreen.tsx";
 import {
@@ -838,7 +839,7 @@ function Stage(
       }
     }
   };
-  const similar = () => similarHref(e.seed());
+  const similar = () => similarHref(e.seed(), rememberedView());
   /* the fluted glass over the gradient while it plays, its colors held by the flash guard as the gradient's are: a
      held key turns the palette faster than three times a second, and the glass repaints the whole picture */
   const calmPalette = createFlashGuard(e.shownPalette, P => lights(stopsOf6(P)));

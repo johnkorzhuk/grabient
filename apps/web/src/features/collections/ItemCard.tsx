@@ -94,7 +94,7 @@ export function ItemCard(props: {
   /* the palette as the selection takes it: in the view the card shows, with the effect it plays */
   const chosen = () => ({ ...shown(), effect: plays() });
   const href = () => paletteHref(shown(), props.view.size, plays(), true);
-  const similar = () => similarHref(seed());
+  const similar = () => similarHref(seed(), props.view);
   /* the palette as a save keeps it: in the view the card shows, with the look it plays where that says more */
   const collect = props.collect(() => {
     const look = savedLook(seed(), shown(), plays());

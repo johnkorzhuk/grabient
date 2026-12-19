@@ -88,7 +88,7 @@ export function GalleryCard(props: {
     const look = savedLook(seed(), shown(), plays());
     return look ? { ...shown(), look } : shown();
   };
-  const similar = () => similarHref(seed());
+  const similar = () => similarHref(seed(), page.params());
   const where = () => props.at?.() ?? {};
   const words = () => cardWords(shown(), props.words, plays()?.kind);
   const name = () => props.words?.title ?? nameOf(shown());

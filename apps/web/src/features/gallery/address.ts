@@ -21,7 +21,7 @@ export const LIST_PATHS = {
   rising: "/palettes/rising",
   saved: "/palettes/saved"
 } as const;
-const DEFAULT_LIMIT = 24;
+export const DEFAULT_LIMIT = 24;
 const LIMIT_MIN = 12;
 const LIMIT_MAX = 96;
 const PAGE_MAX = 1_000_000;
