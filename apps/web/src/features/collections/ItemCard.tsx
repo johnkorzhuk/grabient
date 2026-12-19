@@ -54,7 +54,7 @@ export function ItemCard(props: {
   const seed = () => props.own.seed;
   const words = () => cardWords(shown(), props.words);
   const href = () => paletteHref(shown(), props.view.size);
-  const similar = () => similarHref(seed());
+  const similar = () => similarHref(seed(), props.view);
   const collect = props.collect(shown);
   const take = cardTakings({
     palette: shown,

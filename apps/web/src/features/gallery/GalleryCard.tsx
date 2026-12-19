@@ -50,7 +50,7 @@ export function GalleryCard(props: {
     picturedAs(ownOf(props.item), page.params(), look.draft(), look.peek())
   );
   const path = () => paletteHref(shown(), page.params().size);
-  const similar = () => similarHref(seed());
+  const similar = () => similarHref(seed(), page.params());
   const where = () => props.at?.() ?? {};
   const words = () => cardWords(shown(), props.words);
   onSettled(() => {

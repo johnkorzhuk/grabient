@@ -50,6 +50,7 @@ import {
   toggleLike
 } from "../account/likes.ts";
 import { similarHref } from "../gallery/similar.ts";
+import { rememberedView } from "../list/appearance.ts";
 import { useInEditor } from "../palette-use/use.ts";
 import { createSelectionScreen } from "../selection/SelectionScreen.tsx";
 import {
@@ -663,7 +664,7 @@ function Stage(
       () => props.used("download", f),
       () => toast(t("Couldn't download the file."))
     );
-  const similar = () => similarHref(e.seed());
+  const similar = () => similarHref(e.seed(), rememberedView());
   return (
     /* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a tap on the artwork shows its presses to a finger; a mouse and the keyboard have them anyway */
     <div

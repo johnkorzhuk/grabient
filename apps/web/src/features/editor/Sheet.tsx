@@ -42,7 +42,7 @@ import { framesQuery } from "../gallery/queries.ts";
 import { similarHref } from "../gallery/similar.ts";
 import { sortSearch } from "../gallery/sort.ts";
 import { cardWords } from "../gallery/words.ts";
-import { drawnIn, type ListView, viewParams } from "../list/appearance.ts";
+import { drawnIn, type ListView, rememberedView, viewParams } from "../list/appearance.ts";
 import { ListAd } from "../list/ListAd.tsx";
 import { useOpened, useTaken } from "../palette-use/use.ts";
 import { roomNote, selected, toggle } from "../selection/selection.ts";
@@ -386,7 +386,7 @@ export function Sheet(props: {
     const seed = () => item().kseed;
     const words = () => cardWords(palette());
     const address = () => seedAddress({ seed: seed(), view: { ...palette(), size: e.size() } });
-    const similar = () => similarHref(seed());
+    const similar = () => similarHref(seed(), rememberedView());
     /* a card's pictures are the stage's size once the reader set one, and its files' addresses name it */
     const taken = (): Taken => {
       const decoded = decodePalette(seed());
