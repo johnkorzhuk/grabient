@@ -36,7 +36,10 @@ const TITLE_MAX = 80;
 /* the names a call and each of its palettes may carry: the server refuses a call with any other */
 const CALL = ["name", "palettes"];
 const ITEM = ["seed", "style", "steps", "angle", "soft", "grain", "title"];
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+// the server's own pattern and length for a number written as text (server/mcp/args.ts), which reads any text in
+// time in step with its length
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const NUMBER_TEXT_MAX = 40;
 
 export interface TileView {
   style: Style;
@@ -66,7 +69,7 @@ const typed = (v: unknown): unknown => (typeof v === "string" ? v.normalize("NFC
 const whole = (v: unknown): number =>
   typeof v === "number"
     ? v
-    : typeof v === "string" && NUMBER.test(v.trim())
+    : typeof v === "string" && v.length <= NUMBER_TEXT_MAX && NUMBER.test(v.trim())
       ? Number(v)
       : Number.NaN;
 

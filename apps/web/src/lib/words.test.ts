@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { grabientHost, listWords, readLink } from "./words.ts";
+import { grabientHost, listWords, looksLikeLink, readLink } from "./words.ts";
 
 // A seed whose letters hold a hyphen: read as words, the hyphen would become a space.
 const SEED = "kY4mpDazO-mUuu_fuLqXU49dvVP6";
@@ -44,4 +44,42 @@ test("words are written one way, and a palette's seed keeps its case", () => {
   expect(listWords("x".repeat(101))).toBe("");
   expect(listWords("a\u0000b")).toBe("");
   expect(listWords(null)).toBe("");
+});
+
+test("text reads as an address by its scheme, by a host and a path, or by a path of the site, however long it is", () => {
+  for (const link of [
+    "https://grabient.com/x",
+    "HTTP://x",
+    "  grabient.com/kAbc",
+    "a.b/",
+    "a..b/c",
+    "..a/",
+    "\t/palettes",
+    "/"
+  ])
+    expect([link, looksLikeLink(link)]).toEqual([link, true]);
+  for (const words of [
+    "sunset",
+    "a.b",
+    ".a/",
+    "a./",
+    "./",
+    "a. b/",
+    "x y.z/",
+    "htt://x",
+    "https:/a.b",
+    ""
+  ])
+    expect([words, looksLikeLink(words)]).toEqual([words, false]);
+  /* read in time in step with the text's length: a run of dots took the square of it, 4 s of 64,000 and 12 s of
+     these, so the fault come back fails here in seconds, where each now takes under a millisecond */
+  const began = performance.now();
+  for (const text of [
+    `?${".".repeat(100_000)}`,
+    " ".repeat(100_000),
+    "a".repeat(100_000),
+    `a.${"a".repeat(100_000)}`
+  ])
+    expect(looksLikeLink(text)).toBe(false);
+  expect(performance.now() - began).toBeLessThan(2000);
 });

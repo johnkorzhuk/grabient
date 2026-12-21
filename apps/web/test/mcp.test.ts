@@ -3300,6 +3300,33 @@ describe("an app's call, through a busy moment and a model's slips", () => {
     expect(listed.value).toMatchObject({ total: 0, collections: [] });
   });
 
+  it("answers a call whose text was built to be slow to read as fast as any other, with nobody signed in", async () => {
+    /* four calls of one 64 KiB body each, which took 3.9 s, 4.4 s, 0.9 s and 2.3 s of the Worker's CPU (a review of
+       21 Dec 2026), each past or near the three seconds production allows a request: a number of 64,000 digits and a
+       letter, an address of 64,000 dots, a slug of 64,000 slashes, and words of 31,000 combining marks in the wrong
+       order. Each is answered as the slip it is, and all four in a fraction of what one took. */
+    const env = testEnv();
+    const began = performance.now();
+    const digits = await open(env, "search_palettes", { limit: `${"9".repeat(64_000)}x` });
+    expect(digits.value.note).toMatch(
+      /^limit is a whole number from 1 to 48: "9+… was sent\. It was left out\./
+    );
+    for (const slug of [`?${".".repeat(64_000)}`, `a${"/".repeat(64_000)}b`]) {
+      const missed = await open(env, "get_collection", { slug });
+      expect([missed.response.status, missed.error]).toEqual([200, null]);
+      expect(missed.value.found).toBe(false);
+      expect(missed.value.slug.length).toBeLessThanOrEqual(400);
+    }
+    const marks = await open(env, "search_palettes", {
+      query: `${"\u0344".repeat(15_500)}${"\u0316".repeat(15_500)}`
+    });
+    expect([marks.response.status, marks.error]).toEqual([200, null]);
+    expect(marks.value.note).toMatch(
+      /query takes 400 characters at most: the first 400 were read\./
+    );
+    expect(performance.now() - began).toBeLessThan(3000);
+  });
+
   it("answers a model's slips and says what it read: names a tool does not take, a style's plain name, a palette nothing has, a tag too short", async () => {
     const env = testEnv();
     const { token } = await connected(env);

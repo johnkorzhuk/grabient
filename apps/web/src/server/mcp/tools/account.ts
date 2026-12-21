@@ -184,9 +184,14 @@ const listedAs = (key: string, named: readonly string[]) =>
   named.length ? { [key]: [...new Set(named)] } : {};
 /** An ordinary account's collections are private; an admin's own may be public, and a change then shows on the site. */
 const ownMayBePublic = (grant: Grant | null) => grant?.role === "admin";
-/** A collection's slug as a call names it: the slug, or its address on any origin and in any of the site's languages. */
-const slugOf = (value: unknown): string => {
+/** The most of a call's text a collection's slug or address is read from: no address of one is longer. */
+const SLUG_TEXT_MAX = 400;
+/** A collection's slug as a call names it: the slug, or its address on any origin and in any of the site's languages.
+    The text is cut before it is trimmed: trimming a run of slashes that is not at the end takes the square of its
+    length, most of a second of 64,000 of them. */
+export const slugOf = (value: unknown): string => {
   const path = String(value ?? "")
+    .slice(0, SLUG_TEXT_MAX)
     .replace(/[?#].*$/s, "")
     .replace(/^https?:\/\/[^/]*/i, "")
     .replace(/^\/+/, "");
@@ -545,7 +550,7 @@ export const accountTools: readonly Tool[] = [
         : slug
           ? await collectionBySlug(c.env, slug)
           : null;
-      if (!doc) return missing(c, slug || String(args.slug ?? ""));
+      if (!doc) return missing(c, slug || String(args.slug ?? "").slice(0, SLUG_TEXT_MAX));
       const page = (args.page as number | undefined) ?? 1;
       const limit = (args.limit as number | undefined) ?? 48;
       const { palettes: total, ...summary } = summaryOf(c, doc);

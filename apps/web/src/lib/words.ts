@@ -28,9 +28,12 @@ export function paletteId(raw: string): string | null {
   return palette ? encodePalette(palette) : OLD_SEED.test(raw) ? raw : alignedLegacySeed(raw);
 }
 
-/** Text that reads as an address: with its scheme, a host and a path, or a path of this site. */
+/** Text that reads as an address: with its scheme, a host and a path, or a path of this site. The host is read up to
+    its first dot that has a character before it, so the pattern has one way through any text and takes time in step
+    with its length: written as `[^/\s]+\.[^/\s]+` it took the square of it, 4 s of a 64,000-character run of dots,
+    which a search's address or an MCP call may carry. */
 export const looksLikeLink = (raw: string): boolean =>
-  /^\s*(?:https?:\/\/|[^/\s]+\.[^/\s]+\/|\/)/i.test(raw);
+  /^\s*(?:https?:\/\/|[^/\s][^/\s.]*\.[^/\s]+\/|\/)/i.test(raw);
 
 const decoded = (part: string) => {
   try {

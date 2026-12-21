@@ -4,6 +4,7 @@ import { paletteNamed, readArgs } from "./args.ts";
 import namedGolden from "./fixtures/paletteNamed.json" with { type: "json" };
 import readGolden from "./fixtures/read-args.json" with { type: "json" };
 import accountGolden from "./fixtures/tools-account.json" with { type: "json" };
+import { slugOf } from "./tools/account.ts";
 
 // the old addresses' maps load on first need; these tests read them through the plain functions
 beforeAll(readyOldIds);
@@ -16,6 +17,64 @@ describe("an account tool's arguments", () => {
       const schema = accountGolden.find(tool => tool.name === golden.tool)!.inputSchema;
       expect(readArgs(schema, golden.args), golden.tool).toEqual(golden.read);
     }
+  });
+
+  it("are read in time in step with their length, whatever text a call is built from", () => {
+    const schemaOf = (tool: string) => accountGolden.find(t => t.name === tool)!.inputSchema;
+    const began = performance.now();
+    /* a number written as text is read only where it is short: digits and a letter took the square of their length
+       to refuse, 4 s of one call's 64,000 and several times that of these, so the fault come back fails here in
+       seconds */
+    expect(readArgs(schemaOf("search_palettes"), { limit: `${"9".repeat(100_000)}x` })).toEqual({
+      args: {},
+      notes: [
+        `limit is a whole number from 1 to 48: "${"9".repeat(58)}… was sent. It was left out.`
+      ]
+    });
+    // forty characters are a number still, and one more is none
+    expect(readArgs(schemaOf("search_palettes"), { limit: `${" ".repeat(37)}12 ` })).toEqual({
+      args: { limit: 12 },
+      notes: []
+    });
+    expect(
+      (readArgs(schemaOf("search_palettes"), { limit: `${"0".repeat(40)}7` }) as { args: object })
+        .args
+    ).toEqual({});
+    /* a text whose schema names no length is read to 2,000 characters, and said so: a tool is never handed a call's
+       whole body as one text */
+    const long = readArgs(schemaOf("get_collection"), { slug: "a".repeat(100_000) }) as {
+      args: { slug: string };
+      notes: string[];
+    };
+    expect(long.args.slug).toBe("a".repeat(2000));
+    expect(long.notes).toEqual(["slug takes 2000 characters at most: the first 2000 were read."]);
+    /* a text is cut before it is composed: composing takes the square of a run of combining marks in the wrong
+       order, 2 s of the 31,000 one call holds and 7 s of these, with a length of its own or with none */
+    const marks = `${"\u0344".repeat(30_000)}${"\u0316".repeat(30_000)}`;
+    for (const [tool, field, most] of [
+      ["search_palettes", "query", 400],
+      ["get_collection", "slug", 2000]
+    ] as const) {
+      const read = readArgs(schemaOf(tool), { [field]: `a${marks}` }) as {
+        args: Record<string, string>;
+        notes: string[];
+      };
+      expect(read.args[field]?.length).toBeLessThanOrEqual(most);
+      expect(read.notes).toEqual([
+        `${field} takes ${most} characters at most: the first ${most} were read.`
+      ]);
+    }
+    // a letter and its marks compose to one character, so text four times its length may still be whole
+    expect(readArgs(schemaOf("search_palettes"), { query: "e\u0301".repeat(400) })).toEqual({
+      args: { query: "\u00e9".repeat(400) },
+      notes: []
+    });
+    // a slug is cut before its slashes are trimmed, which took the square of a run that is not at its end
+    expect(slugOf(`a${"/".repeat(100_000)}b`)).toBe("a");
+    expect(slugOf(`https://grabient.com/ja/warm-sunsets/?x=${"/".repeat(100_000)}`)).toBe(
+      "warm-sunsets"
+    );
+    expect(performance.now() - began).toBeLessThan(2000);
   });
 
   it("name a palette by its seed or any of its addresses, carrying the address's view", () => {

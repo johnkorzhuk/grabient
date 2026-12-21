@@ -67,7 +67,15 @@ interface Schema {
 const BROUGHT = ["limit", "page", "steps"];
 // none of it at 0, below the 1 its range starts at
 const NONE_AT_ZERO = ["soft", "grain"];
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+/* A number written as text. Its digits before the point are read one way only, so text that is no number is refused
+   in time in step with its length: with the point optional between two runs of digits (`\d+\.?\d*`) 64,000 digits
+   and a letter took the square of it, 4 s of one call's CPU. */
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+/** The longest text read as a number: none a call means is longer. */
+const NUMBER_TEXT_MAX = 40;
+/** The most characters of a text read where its schema names no length: an address, a slug or a look is far shorter,
+    and what a tool then does with the text (its patterns, its searches) is bounded by it. */
+const TEXT_MAX = 2000;
 class Refused extends Error {}
 /** A palette a call named that no seed or address reads. */
 class Unknown extends Error {}
@@ -202,7 +210,7 @@ function read(s: Schema, value: unknown, name: string, notes: string[]): unknown
     const n =
       typeof value === "number"
         ? value
-        : typeof value === "string" && NUMBER.test(value.trim())
+        : typeof value === "string" && value.length <= NUMBER_TEXT_MAX && NUMBER.test(value.trim())
           ? Number(value)
           : Number.NaN;
     if (!Number.isFinite(n)) return wrong();
@@ -230,7 +238,13 @@ function read(s: Schema, value: unknown, name: string, notes: string[]): unknown
         ? String(value)
         : null;
   if (typed === null) return wrong();
-  const text = typed.normalize("NFC").trim();
+  /* The text is cut before it is composed, to four times what it may hold (a letter and its marks compose to one
+     character) and to TEXT_MAX at most: composing takes the square of a run of combining marks, 2 s of the 31,000 one
+     call's body holds, and under ten milliseconds of 2,000. */
+  const most = s.maxLength ?? TEXT_MAX;
+  const raw = Math.max(most, Math.min(4 * most, TEXT_MAX));
+  const long = typed.length > raw;
+  const text = (long ? cut(typed, raw) : typed).normalize("NFC").trim();
   if (s.enum) {
     if (s.enum.includes(text)) return text;
     const key = plain(text);
@@ -239,11 +253,10 @@ function read(s: Schema, value: unknown, name: string, notes: string[]): unknown
     if (plain(meant) !== key) notes.push(`${name} ${sent(value)} was read as ${meant}.`);
     return meant;
   }
-  if (s.maxLength !== undefined && text.length > s.maxLength) {
-    notes.push(
-      `${name} takes ${s.maxLength} characters at most: the first ${s.maxLength} were read.`
-    );
-    return cut(text, s.maxLength).trim();
+  // a text whose schema names no length is still read to a length: no tool is handed a call's whole body as one
+  if (long || text.length > most) {
+    notes.push(`${name} takes ${most} characters at most: the first ${most} were read.`);
+    return cut(text, most).trim();
   }
   return text;
 }
