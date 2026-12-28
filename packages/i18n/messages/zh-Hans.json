@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}。",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}。编辑并导出 CSS、SVG、PNG 或着色器。",
   "× each later keyframe": "× 之后的每个关键帧",
-  "Δ hue": "Δ 色相"
+  "Δ hue": "Δ 色相",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "供 AI 应用使用：<md>此页面的 Markdown 版本</md>、<guide>智能体指南</guide>和 <mcp>MCP 服务器</mcp>。",
+  "{format} codes": "{format} 色值"
 }

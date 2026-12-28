@@ -133,8 +133,8 @@ test("a search for one color answers its codes, a search of other words none", a
     name: "burgundy",
     hex: "#900020",
     rgb: "rgb(144 0 32)",
-    hsl: "hsl(347 100% 28%)",
-    oklch: "oklch(41.3% 0.166 20.8)"
+    hsl: "hsl(346.7 100% 28.2%)",
+    oklch: "oklch(41.30% 0.1661 20.77)"
   });
   expect(await color("/api/search.json?query=%23800020")).toMatchObject({ hex: "#800020" });
   expect(await color("/api/search.json?query=sunset")).toBeUndefined();

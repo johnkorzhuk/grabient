@@ -7,8 +7,10 @@ import { clamp01, DEG, onWheel } from "./math.ts";
 const K1 = 0.206;
 const K2 = 0.03;
 const K3 = (1 + K1) / (1 + K2);
-const toe = (x: number) => 0.5 * (K3 * x - K1 + Math.sqrt((K3 * x - K1) ** 2 + 4 * K2 * K3 * x));
-const toeInv = (x: number) => (x * x + K1 * x) / (K3 * (x + K2));
+/** An OKLab lightness as an eye steps through it, 0 to 1, near black as elsewhere, and back. */
+export const toe = (x: number) =>
+  0.5 * (K3 * x - K1 + Math.sqrt((K3 * x - K1) ** 2 + 4 * K2 * K3 * x));
+export const toeInv = (x: number) => (x * x + K1 * x) / (K3 * (x + K2));
 
 /** The most saturation (C / L) sRGB holds at the hue whose unit direction in OKLab is (a, b): a polynomial for the
     channel that leaves the cube first, then one step of Halley's method. */

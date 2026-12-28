@@ -1,0 +1,11 @@
+@layer components {
+  /* A color's code as the server wrote it, in hex (`data-as="hex"`), for a reader whose choice is another spelling,
+     which <html> says from before the first paint (`data-colors`, the web app's lib/color-format.ts): it keeps its
+     room and stays unseen until it is in the reader's own, so no code is ever read in a spelling that is about to
+     change. */
+  .spelled {
+    :root[data-colors] &[data-as="hex"] {
+      visibility: hidden;
+    }
+  }
+}

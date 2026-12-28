@@ -1,7 +1,6 @@
 @layer components {
-  /* a color's code to copy, as a collection's hex codes and a color's byline both show it: a coin of the color from
-     `--c` as the site's coins are, then its code in the system's numbers. A copy says Copied in the code's place
-     for a moment (`data-said`) */
+  /* a color's code to copy, as a color's byline shows it: a coin of the color from `--c` as the site's coins are, then
+     its code in the system's numbers. A copy says Copied in the code's place for a moment (`data-said`) */
   .chip {
     display: inline-grid;
     grid-template-columns: auto auto;
@@ -39,10 +38,12 @@
       outline-offset: 2px;
     }
     /* the code and Copied (`--copied`, the word in the reader's language) share one cell, so the code holds Copied's
-       room and a copy moves nothing; the code steps aside for it a moment, the coin kept */
+       room and a copy moves nothing; the code steps aside for it a moment, the coin kept. The chip's line is theirs and
+       not the coin's foot, so a code stands on the line of the words beside it */
     & > span,
     &::after {
       grid-area: 1 / 2;
+      align-self: baseline;
     }
     &::after {
       content: var(--copied, "Copied");

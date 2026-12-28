@@ -1,0 +1,201 @@
+/* The lower part of a collection's page: its colors in the room the window gives, and the export column at their end,
+   as the export screen stands its column beside the palettes; on a page with no room for both, the export comes first. */
+@layer components {
+  /* a section's room under the cards, then the rule that sets it apart */
+  .apart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s8);
+    padding-top: var(--space-s10);
+  }
+  .foot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s12);
+    @container page (min-width: 1100px) {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      align-items: flex-start;
+      /* the Tab key goes as the eye does: through the colors, then to the export */
+      reading-flow: flex-visual;
+    }
+  }
+  /* a collection of a few palettes (`--n`) takes a few strips' room, so the export stands beside them, as its few cards
+     stand together above */
+  .colors {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--space-s10);
+    container: colors / inline-size;
+    @container page (min-width: 1100px) {
+      max-width: calc(max(3, var(--n)) * var(--size-card));
+    }
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s5);
+    min-width: 0;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s3) var(--space-s4);
+    min-height: var(--size-control);
+  }
+  /* the picture, then what takes the files away: under it in a column's width, beside it where there is room for two */
+  .export {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--size-panel), 100%), 1fr));
+    align-items: start;
+    gap: var(--space-s4) var(--space-s8);
+    & > .head {
+      grid-column: 1 / -1;
+    }
+    @container page (min-width: 1100px) {
+      flex: 0 0 var(--size-panel);
+      /* a window as tall as the column keeps it in view */
+      @media (min-height: 700px) {
+        position: sticky;
+        top: calc(var(--size-top) + var(--space-s6));
+      }
+    }
+  }
+  .taking {
+    display: grid;
+    gap: var(--space-s4);
+    justify-items: start;
+  }
+  .sheet {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-surface);
+  }
+  /* as many strips to a row as leave each room for the longest code, two on a phone. Every row's names stand on one
+     line and its strips end on one, whatever each holds: a strip's bars share the height of its row's longest */
+  .strips {
+    /* a bar's height at the least: a small press under a mouse, and under a finger, which has a strip's whole width to
+       land on, a control's */
+    --bar: var(--size-control-sm);
+    @media (pointer: coarse) {
+      --bar: var(--size-control);
+    }
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(172px, 100% / 2 - var(--space-s3)), 1fr));
+    gap: var(--space-s6) var(--space-s5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* a color's shades run light to dark across the whole room, a ramp; the four sets that go with it stand under it, two
+     by two where the room is a phone's, which stands the ramp up too */
+  .kin {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+    @container colors (min-width: 640px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      & > :first-child .bars {
+        flex-direction: row;
+        direction: ltr;
+      }
+      & > :first-child .bar {
+        --fit: var(--font-fs2);
+        flex-basis: 0;
+        min-height: var(--space-s16);
+      }
+    }
+  }
+  .strip {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-s2);
+    min-width: 0;
+  }
+  .name {
+    composes: inline from "./collections.module.css";
+    align-self: end;
+    text-wrap: pretty;
+  }
+  .bars {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    border-radius: var(--radius-control);
+    /* a palette's colors are the content: forced colors leave them as they are */
+    forced-color-adjust: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 var(--size-hairline) var(--color-edge2);
+      pointer-events: none;
+    }
+  }
+  .bar {
+    position: relative;
+    flex: 1 0 var(--bar);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--c);
+    color: var(--color-on-light);
+    font-family: var(--font-system);
+    font-weight: normal;
+    /* on the narrowest phones an hsl() is set to stand on one line too, some 11em of it */
+    font-size: var(--fit, clamp(10px, (50vw - 42px) / 11, var(--font-fs2)));
+    /* half a bar: a code over two lines is no taller than one */
+    line-height: calc(var(--bar) / 2);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    outline: 0 solid currentColor;
+    outline-offset: -4px;
+    &[data-dark] {
+      color: var(--color-on-dark);
+    }
+    &:focus-visible {
+      outline-width: 1px;
+    }
+    /* the longest spelling, oklch(45.72% 0.1666 350.02), is set to stand on one line, some 14em in the widest of the
+       systems' faces: in half a phone's room, two strips to a row, and in the least a strip has on a wider page. A
+       wider face runs it over two, which a bar has the height for. The room is counted from the window's width: a size
+       taken from the list's own (cqi) has every layout of the page work out each bar's again, ten times its time */
+    [data-long] & {
+      --fit: clamp(10px, (50vw - 42px) / 14, var(--font-fs1));
+      --pad: var(--space-s2);
+    }
+    /* the code and Copied (`--copied`, the word in the reader's language) in one place, laid out by itself: a bar's size
+       is its strip's, so a copy moves nothing, and a change of spelling lays out each code alone and nothing round it */
+    & > span,
+    &[data-said]::after {
+      contain: size layout;
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-items: center;
+      padding-inline: var(--pad, var(--space-s3));
+    }
+    /* a code reads left to right in every language, and stands on the side its strip's name does */
+    & > span {
+      direction: ltr;
+      unicode-bidi: isolate;
+      &:dir(rtl) {
+        text-align: right;
+      }
+      [data-said] > & {
+        visibility: hidden;
+      }
+    }
+    &[data-said]::after {
+      content: var(--copied);
+    }
+  }
+}

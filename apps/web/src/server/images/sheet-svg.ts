@@ -15,7 +15,8 @@ import {
   PAPER,
   type Rgb,
   type SheetRow,
-  sheetBoxes
+  sheetBoxes,
+  stripBox
 } from "./paint.ts";
 import { MARGIN, WORDMARK } from "./size.ts";
 
@@ -55,6 +56,7 @@ export function sheetSvg(
   }
   rows.forEach((row, i) => {
     const box = boxes[i];
+    const strip = stripBox(row, box);
     const look = across(row.look);
     defs.push(
       `<linearGradient id="g${i}">${stopsOf(look)}</linearGradient>`,
@@ -63,7 +65,7 @@ export function sheetSvg(
     const chips = chipsAcross(row.chips, box.chips.width);
     const letters = chipLetters(chips, box.chips.height);
     shapes.push(
-      `<g clip-path="url(#c${i})"><rect x="${box.strip.x}" y="${box.strip.y}" width="${box.strip.width}" height="${box.strip.height}" fill="url(#g${i})"/>${chips
+      `<g clip-path="url(#c${i})"><rect x="${strip.x}" y="${strip.y}" width="${strip.width}" height="${strip.height}" fill="url(#g${i})"/>${chips
         .map(
           chip =>
             `<rect x="${box.chips.x + chip.x}" y="${box.chips.y}" width="${chip.width}" height="${box.chips.height}" fill="${chip.hex}"/>`

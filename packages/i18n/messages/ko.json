@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. 편집하고 CSS, SVG, PNG 또는 셰이더로 내보내세요.",
   "× each later keyframe": "× 이후 키프레임마다",
-  "Δ hue": "Δ 색조"
+  "Δ hue": "Δ 색조",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "AI 앱용: <md>이 페이지의 Markdown 버전</md>, <guide>에이전트용 안내</guide>, <mcp>MCP 서버</mcp>.",
+  "{format} codes": "{format} 코드"
 }

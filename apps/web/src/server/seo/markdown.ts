@@ -1,9 +1,10 @@
-import { decodePalette, sampleStops } from "@grabient/engine";
+import { decodePalette } from "@grabient/engine";
+import { KIN_WORDS } from "@grabient/engine/kin.ts";
+import { listedColors } from "@grabient/engine/listed.ts";
 import { type PaletteWords, paletteMarkdown, plain } from "@grabient/engine/markdown.ts";
 import { seedName } from "@grabient/engine/name.ts";
-import { colorFacts, namedColor } from "@grabient/engine/named-colors.ts";
 import type { Namer } from "@grabient/engine/precise-names.ts";
-import { drawnView, type Style, styleWords, viewSearch } from "@grabient/engine/view.ts";
+import { type Style, styleWords, viewSearch } from "@grabient/engine/view.ts";
 import { PAGE, TEXT } from "../../lib/cache.ts";
 import {
   collectionCard,
@@ -12,6 +13,7 @@ import {
   paletteAddress
 } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
+import { type ColorAnswer, collectionColorAt } from "../collections/color.ts";
 import { addressParams, viewAt } from "../files/address.ts";
 import { resolvePalette } from "../files/resolve.ts";
 import { AGENT_DATA } from "./agents.ts";
@@ -67,29 +69,38 @@ const markdown = (page: string, cache: Record<string, string>) => ({
   Link: `<${page}>; rel="alternate"; type="text/html"`
 });
 
-/** A collection as Markdown: its words, then every palette in its order and the view it was saved in, with what the
-    collection says of it. */
-export function collectionMarkdown(doc: CollectionWords, origin: string): string {
+const codes = (hexes: readonly string[]) => hexes.map(hex => `\`${hex}\``).join(" ");
+
+/** A collection as Markdown: its words, then every palette in its order and the view it was saved in, with its colors as
+    the collection's page lists them (engine/listed.ts) and what the collection says of it. A collection of one color
+    gives the color's codes (`color`, server/collections/color.ts), and its shades and the colors that go with it before
+    the palettes, as its page does. */
+export function collectionMarkdown(
+  doc: CollectionWords,
+  origin: string,
+  color: ColorAnswer | null = null
+): string {
   const base = origin.replace(/\/$/, "");
-  /* a collection of one color, by its address, gives the color's codes as its page does */
-  const color = colorFacts(namedColor(doc.slug));
   const rows = doc.items.map((item, i) => {
     const P = decodePalette(item.seed);
-    const colors = P ? sampleStops(P, drawnView(P, item).steps).map(stop => `\`${stop.hex}\``) : [];
+    const colors = P ? codes(listedColors(P, item)) : "";
     const name = item.title ?? (seedName(item.seed, item.style, item.steps) || item.seed);
     const address = `${base}/${item.seed}${viewSearch(item)}`;
     const said = item.description ? `\n   ${plain(item.description)}` : "";
-    return `${i + 1}. [${plain(name)}](${address}): ${styleWords(item.style)}, ${colors.join(" ")}${said}`;
+    return `${i + 1}. [${plain(name)}](${address}): ${styleWords(item.style)}, ${colors}${said}`;
   });
+  const related = color?.related.map(
+    ({ kind, url, colors }) => `- [${KIN_WORDS[kind]}](${url}): ${codes(colors)}\n`
+  );
   return `# ${plain(doc.title)}
 
 ${doc.description ? `${plain(doc.description)}\n\n` : ""}![${plain(doc.title)}: a collection of color palettes](${collectionSheet(doc.slug, doc.updatedAt, origin)})
 
 - Page: ${base}/${doc.slug}
 - Palettes: ${doc.itemCount}
-${color ? `- Color: ${[color.hex, color.rgb, color.hsl, color.oklch].map(code => `\`${code}\``).join(" ")}\n` : ""}${doc.tags.length ? `- Tags: ${doc.tags.map(plain).join(", ")}\n` : ""}- Collected by: ${plain(doc.owner)}
+${color ? `- Color: ${codes([color.hex, color.rgb, color.hsl, color.oklch])}\n` : ""}${doc.tags.length ? `- Tags: ${doc.tags.map(plain).join(", ")}\n` : ""}- Collected by: ${plain(doc.owner)}
 - Updated: ${isoDay(doc.updatedAt) ?? ""}
-
+${related ? `\n## Shades and matching colors\n\n${related.join("")}` : ""}
 ## Palettes
 
 ${rows.join("\n")}
@@ -137,7 +148,7 @@ export async function markdownFile(
     const doc = await reads.collection(name);
     /* a collection changes as palettes join it: its Markdown follows within five minutes, as its page does */
     return doc
-      ? new Response(collectionMarkdown(doc, origin), {
+      ? new Response(collectionMarkdown(doc, origin, await collectionColorAt(doc.slug, origin)), {
           headers: markdown(`${base}/${doc.slug}`, PAGE)
         })
       : json({ error: "No collection has this address." }, { status: 404 });

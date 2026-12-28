@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. Chỉnh sửa và xuất CSS, SVG, PNG hoặc shader.",
   "× each later keyframe": "× mỗi keyframe tiếp theo",
-  "Δ hue": "Δ tông màu"
+  "Δ hue": "Δ tông màu",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "Cho ứng dụng AI: <md>trang này dạng Markdown</md>, <guide>hướng dẫn cho tác nhân</guide> và <mcp>máy chủ MCP</mcp>.",
+  "{format} codes": "Mã {format}"
 }

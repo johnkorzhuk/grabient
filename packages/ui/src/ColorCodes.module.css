@@ -14,4 +14,23 @@
       }
     }
   }
+  /* The server's hex, for a reader whose choice is another spelling, which <html> says from before the first paint
+     (`data-colors`, the web app's lib/color-format.ts): the code in theirs, from its own style, until the page is live
+     and writes it so. */
+  :root[data-colors="rgb"] .code {
+    --said: var(--rgb);
+  }
+  :root[data-colors="hsl"] .code {
+    --said: var(--hsl);
+  }
+  :root[data-colors="oklch"] .code {
+    --said: var(--oklch);
+  }
+  :root[data-colors] [data-as="hex"] .code {
+    font-size: 0;
+    &::before {
+      content: var(--said);
+      font-size: var(--font-fs3);
+    }
+  }
 }

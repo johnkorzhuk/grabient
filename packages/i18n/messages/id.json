@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. Edit dan ekspor CSS, SVG, PNG, atau shader.",
   "× each later keyframe": "× setiap keyframe berikutnya",
-  "Δ hue": "Δ rona"
+  "Δ hue": "Δ rona",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "Untuk aplikasi AI: <md>halaman ini sebagai Markdown</md>, <guide>panduan untuk agen</guide>, dan <mcp>server MCP</mcp>.",
+  "{format} codes": "Kode {format}"
 }

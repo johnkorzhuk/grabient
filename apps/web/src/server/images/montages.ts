@@ -3,12 +3,13 @@
    what it is handed, each palette as it was saved unless the address sets style, steps or angle for all of them.
    Turned off for the site, a montage is refused before its palettes are read. */
 import { decodePalette, encodePalette } from "@grabient/engine/codec.ts";
+import { listedStops } from "@grabient/engine/listed.ts";
 import { joined } from "@grabient/server/shared-work.ts";
 import { PAGE } from "../../lib/cache.ts";
 import { json } from "../../lib/responses.ts";
 import { addressParams, type Saved, viewAt } from "../files/address.ts";
 import { MONTAGE_PALETTES } from "./montage-address.ts";
-import { drawSheet, drawWedges, keyframeColors, lookOf } from "./paint.ts";
+import { drawSheet, drawWedges, lookOf, sheetRow } from "./paint.ts";
 import { answerPicture, drawingPaused, failure, type Keep, type PictureEnv } from "./serve.ts";
 import { sheetSvg } from "./sheet-svg.ts";
 import { CARD, montageSize, SHEET } from "./size.ts";
@@ -16,7 +17,7 @@ import { CARD, montageSize, SHEET } from "./size.ts";
 /* How the wedges are drawn: a new drawing names itself anew, so a card kept in R2 is drawn again */
 const WEDGES = "wedges-smooth";
 /* How a sheet is drawn, named as the wedges are */
-const SHEET_DRAWING = "sheet-1";
+const SHEET_DRAWING = "sheet-2";
 /** The most palettes a sheet shows: its rows. */
 export const SHEET_PALETTES = 8;
 
@@ -148,10 +149,9 @@ function sheetRows(palettes: readonly MontagePalette[]) {
     ];
   });
 }
-const drawnRow = ({ palette, view }: ReturnType<typeof sheetRows>[number]) => ({
-  look: lookOf(palette, view),
-  chips: keyframeColors(palette)
-});
+/* its chips are the palette's colors as its page and its files list them, in the view its row draws */
+const drawnRow = ({ palette, view }: ReturnType<typeof sheetRows>[number]) =>
+  sheetRow(lookOf(palette, view), listedStops(palette, view));
 
 /** A sheet's answer: refused while drawing is off, as a montage is, else its palettes read once per `key` in this
     isolate and the first eight drawn as rows, each as it was saved: a search's first eight, or the eight that show a

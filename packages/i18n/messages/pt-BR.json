@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. Edite e exporte CSS, SVG, PNG ou um shader.",
   "× each later keyframe": "× cada quadro-chave seguinte",
-  "Δ hue": "Δ matiz"
+  "Δ hue": "Δ matiz",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "Para um app de IA: <md>esta página em Markdown</md>, o <guide>guia para agentes</guide> e o <mcp>servidor MCP</mcp>.",
+  "{format} codes": "Códigos {format}"
 }

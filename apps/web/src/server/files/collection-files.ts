@@ -5,6 +5,7 @@
 import { decodePalette, sampleStops } from "@grabient/engine";
 import { type ColorKind, colorKind, cssLine, cssP3 } from "@grabient/engine/css.ts";
 import { paletteJson } from "@grabient/engine/document.ts";
+import { listedColors } from "@grabient/engine/listed.ts";
 import { seedName } from "@grabient/engine/name.ts";
 import {
   SWATCH_FILES,
@@ -17,6 +18,7 @@ import type { Env } from "@grabient/server/env.ts";
 import { PAGE } from "../../lib/cache.ts";
 import { collectionSheet } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
+import { type ColorAnswer, collectionColorAt } from "../collections/color.ts";
 import {
   type CollectionForFiles,
   collectionForFiles,
@@ -47,7 +49,10 @@ export async function collectionFile(
   }
   const names = await colorNames(env);
   if (format === "json")
-    return Response.json(collectionJson(doc, origin, names), { headers: DATA });
+    return Response.json(
+      collectionJson(doc, origin, names, await collectionColorAt(doc.slug, origin)),
+      { headers: DATA }
+    );
   const palettes = doc.items.flatMap(
     item => swatchPalette(item.seed, item, origin, { names }) ?? []
   );
@@ -85,11 +90,14 @@ export function collectionCss(doc: CollectionForFiles, origin: string, kind: Col
   return `/* ${said(doc.title)}: ${base}/${doc.slug}\n   A class to each palette, in the collection's order: <div class="${prefix}-1"></div> */\n${rules.join("")}`;
 }
 
-/** A collection as JSON: its words, its files' addresses, and each palette as its own JSON writes it, in its order. */
+/** A collection as JSON: its words, its files' addresses, the color it is of where its address names one, and each
+    palette as its own JSON writes it, in its order, with `codes`, its colors as the collection's page lists them (its
+    `colors` are every stop its CSS draws). */
 export function collectionJson(
   doc: CollectionForFiles,
   origin: string,
-  names: Parameters<typeof paletteJson>[3]
+  names: Parameters<typeof paletteJson>[3],
+  color: ColorAnswer | null = null
 ) {
   const base = origin.replace(/\/$/, "");
   const at = (ext: string) => `${base}/${doc.slug}.${ext}`;
@@ -102,6 +110,7 @@ export function collectionJson(
     count: doc.itemCount,
     updatedAt: new Date(doc.updatedAt).toISOString(),
     url: `${base}/${doc.slug}`,
+    ...(color ? { color } : {}),
     files: {
       png: collectionSheet(doc.slug, undefined, origin),
       svg: at("svg"),
@@ -115,7 +124,9 @@ export function collectionJson(
     palettes: doc.items.flatMap(item => {
       const view = { style: item.style, steps: item.steps, angle: item.angle };
       const written = item.title ? { title: item.title, view } : null;
-      return paletteJson(item.seed, origin, view, names, written) ?? [];
+      const doc = paletteJson(item.seed, origin, view, names, written);
+      const P = decodePalette(item.seed);
+      return doc && P ? [{ ...doc, codes: listedColors(P, view) }] : [];
     })
   };
 }

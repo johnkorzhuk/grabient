@@ -660,7 +660,7 @@ describe("copying", () => {
     expect(tags(hex, "button").map(b => b["aria-label"])).toEqual(["Copy #900020"]);
     const oklch = html(() => <ColorCodes hex="#900020" format="oklch" />);
     expect(tags(oklch, "button").map(b => b["aria-label"])).toEqual([
-      "Copy oklch(41.3% 0.166 20.8)"
+      "Copy oklch(41.30% 0.1661 20.77)"
     ]);
   });
 

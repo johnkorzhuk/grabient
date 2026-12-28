@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. ویرایش کنید و خروجی CSS، SVG، PNG یا شیدر بگیرید.",
   "× each later keyframe": "× هر کی‌فریم بعدی",
-  "Δ hue": "Δ فام"
+  "Δ hue": "Δ فام",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "برای یک برنامه هوش مصنوعی: <md>این صفحه به‌صورت Markdown</md>، <guide>راهنمای عامل‌ها</guide> و <mcp>سرور MCP</mcp>.",
+  "{format} codes": "کدهای {format}"
 }

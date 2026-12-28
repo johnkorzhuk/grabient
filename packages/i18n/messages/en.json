@@ -61,7 +61,7 @@
   "<signin>Sign in</signin> as its owner to see it.": {
     "note": "Line under the private collection title; <signin> is a link to sign in.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:814"
+      "apps/web/src/features/collections/CollectionPage.tsx:745"
     ]
   },
   "<text/> on <ground/>": {
@@ -191,8 +191,8 @@
     "refs": [
       "apps/web/src/features/collections/Actions.tsx:330",
       "apps/web/src/features/collections/Actions.tsx:331",
-      "apps/web/src/features/collections/CollectionPage.tsx:771",
-      "apps/web/src/features/collections/CollectionPage.tsx:772"
+      "apps/web/src/features/collections/CollectionPage.tsx:702",
+      "apps/web/src/features/collections/CollectionPage.tsx:703"
     ]
   },
   "Add keyframe": {
@@ -335,7 +335,7 @@
   "Analogous": {
     "note": "Name of a row under 'Shades and matching colors': the color with its two neighbors on the color wheel.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:422"
+      "apps/web/src/features/collections/strips-draw.ts:74"
     ]
   },
   "Angle": {
@@ -505,7 +505,7 @@
     "note": "Press or link: opens the palettes list.",
     "refs": [
       "apps/web/src/app/NotFound.tsx:37",
-      "apps/web/src/features/collections/CollectionPage.tsx:1089",
+      "apps/web/src/features/collections/CollectionPage.tsx:991",
       "apps/web/src/features/collections/CollectionsPage.tsx:554",
       "apps/web/src/features/connect/Connect.tsx:125"
     ]
@@ -547,7 +547,7 @@
       "apps/web/src/features/account/settings/NewsletterSends.tsx:295",
       "apps/web/src/features/account/settings/NewsletterSends.tsx:313",
       "apps/web/src/features/account/settings/NewsletterSends.tsx:330",
-      "apps/web/src/features/collections/Heading.tsx:249",
+      "apps/web/src/features/collections/Heading.tsx:255",
       "apps/web/src/features/connect/Connect.tsx:331",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/Curation.tsx:323"
@@ -687,20 +687,20 @@
   "Collection not found": {
     "note": "Title on a collection page that has no collection.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:808"
+      "apps/web/src/features/collections/CollectionPage.tsx:739"
     ]
   },
   "Collection not found. It may have been deleted.": {
     "note": "Error line: the collection is gone.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1076"
+      "apps/web/src/features/collections/CollectionPage.tsx:978"
     ]
   },
   "Collections": {
     "note": "The collections list, its tab and links to it.",
     "refs": [
       "apps/web/src/app/AccountMenu.tsx:118",
-      "apps/web/src/features/collections/CollectionPage.tsx:754",
+      "apps/web/src/features/collections/CollectionPage.tsx:685",
       "apps/web/src/features/editor/StaticPalette.tsx:143",
       "apps/web/src/lib/page-meta.ts:1034",
       "apps/web/src/lib/page-meta.ts:867",
@@ -763,7 +763,8 @@
   "Color format": {
     "note": "Settings heading: how the colors in CSS a reader takes are written: OKLCH, Hex, RGB or HSL.",
     "refs": [
-      "apps/web/src/features/account/settings/Appearance.tsx:197"
+      "apps/web/src/features/account/settings/Appearance.tsx:197",
+      "apps/web/src/features/collections/Colors.tsx:54"
     ]
   },
   "Color format: {state}": {
@@ -819,7 +820,7 @@
   "Complementary": {
     "note": "Name of a row under 'Shades and matching colors': the color and the one across the color wheel from it. Colors, plural where the language marks it.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:421"
+      "apps/web/src/features/collections/strips-draw.ts:73"
     ]
   },
   "Confirm account deletion": {
@@ -898,12 +899,12 @@
     "note": "Status on a press after a copy.",
     "refs": [
       "apps/web/src/app/keys.ts:19",
-      "apps/web/src/features/collections/HexCodes.tsx:119",
-      "apps/web/src/features/collections/HexCodes.tsx:73",
-      "apps/web/src/features/collections/HexCodes.tsx:75",
-      "packages/ui/src/ColorCodes.tsx:26",
-      "packages/ui/src/ColorCodes.tsx:30",
-      "packages/ui/src/ColorCodes.tsx:38",
+      "apps/web/src/features/collections/Colors.tsx:123",
+      "apps/web/src/features/collections/strips.ts:71",
+      "apps/web/src/features/collections/strips.ts:72",
+      "packages/ui/src/ColorCodes.tsx:37",
+      "packages/ui/src/ColorCodes.tsx:41",
+      "packages/ui/src/ColorCodes.tsx:53",
       "packages/ui/src/CopyButton.tsx:28",
       "packages/ui/src/CopyButton.tsx:34",
       "packages/ui/src/CopyButton.tsx:48",
@@ -964,8 +965,8 @@
   "Copy {hex}": {
     "note": "Screen reader name of a color in the row: copies its hex.",
     "refs": [
-      "apps/web/src/features/collections/HexCodes.tsx:33",
-      "packages/ui/src/ColorCodes.tsx:40",
+      "apps/web/src/features/collections/strips.ts:14",
+      "packages/ui/src/ColorCodes.tsx:57",
       "packages/ui/src/StopStrip.tsx:172"
     ]
   },
@@ -1034,9 +1035,9 @@
     "note": "Status after a refused copy.",
     "refs": [
       "apps/web/src/app/keys.ts:19",
-      "apps/web/src/features/collections/HexCodes.tsx:70",
+      "apps/web/src/features/collections/strips.ts:68",
       "apps/web/src/mcp-view/PaletteView.tsx:280",
-      "packages/ui/src/ColorCodes.tsx:27",
+      "packages/ui/src/ColorCodes.tsx:38",
       "packages/ui/src/CopyButton.tsx:38",
       "packages/ui/src/StopStrip.tsx:102"
     ]
@@ -1097,7 +1098,7 @@
   "Couldn't load collections.": {
     "note": "Error line where collections failed to load, beside Retry.",
     "refs": [
-      "apps/web/src/features/collections/queries.ts:171"
+      "apps/web/src/features/collections/queries.ts:177"
     ]
   },
   "Couldn't load palettes.": {
@@ -1122,21 +1123,21 @@
   "Couldn't load this collection.": {
     "note": "Title and error line where a collection failed to load, beside Retry.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:807",
-      "apps/web/src/features/collections/queries.ts:124"
+      "apps/web/src/features/collections/CollectionPage.tsx:738",
+      "apps/web/src/features/collections/queries.ts:130"
     ]
   },
   "Couldn't load your collections.": {
     "note": "Error line.",
     "refs": [
-      "apps/web/src/features/collections/queries.ts:249"
+      "apps/web/src/features/collections/queries.ts:255"
     ]
   },
   "Couldn't put the palette back.": {
     "note": "Error line after a failed undo of a removal.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:511",
-      "apps/web/src/features/collections/CollectionPage.tsx:574"
+      "apps/web/src/features/collections/CollectionPage.tsx:442",
+      "apps/web/src/features/collections/CollectionPage.tsx:505"
     ]
   },
   "Couldn't read this image.": {
@@ -1172,7 +1173,7 @@
   "Couldn't remove the palette.": {
     "note": "Error line after a failed removal.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:517",
+      "apps/web/src/features/collections/CollectionPage.tsx:448",
       "apps/web/src/server/collections/me.ts:367"
     ]
   },
@@ -1197,7 +1198,7 @@
   "Couldn't save your vote.": {
     "note": "Error line after a failed fit vote.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:647",
+      "apps/web/src/features/collections/CollectionPage.tsx:578",
       "apps/web/src/features/collections/fit.ts:66",
       "apps/web/src/features/search/fit.ts:72"
     ]
@@ -1213,8 +1214,8 @@
       "apps/web/src/features/account/settings/Profile.tsx:237",
       "apps/web/src/features/account/settings/Profile.tsx:254",
       "apps/web/src/features/account/sync.ts:148",
-      "apps/web/src/features/collections/CollectionPage.tsx:537",
-      "apps/web/src/features/collections/CollectionPage.tsx:543",
+      "apps/web/src/features/collections/CollectionPage.tsx:468",
+      "apps/web/src/features/collections/CollectionPage.tsx:474",
       "apps/web/src/features/collections/ItemCard.tsx:76",
       "apps/web/src/features/collections/collect.ts:456",
       "apps/web/src/features/editor/Sheet.tsx:442",
@@ -1346,7 +1347,7 @@
   "Description": {
     "note": "Field: a collection's description.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:237"
+      "apps/web/src/features/collections/Heading.tsx:243"
     ]
   },
   "Descriptions are up to {max} characters.": {
@@ -1569,7 +1570,7 @@
   "Export": {
     "note": "Heading and tab of the export panel; also its screen reader name, and the heading of a collection's section of files under its cards.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1013",
+      "apps/web/src/features/collections/Foot.tsx:37",
       "packages/ui/src/ExportPanel.tsx:141",
       "packages/ui/src/ExportPanel.tsx:143",
       "packages/ui/src/ExportPanel.tsx:149"
@@ -1666,6 +1667,12 @@
     "note": "Settings: Reduce motion is System and the device asks for less motion.",
     "refs": [
       "apps/web/src/features/account/settings/Appearance.tsx:50"
+    ]
+  },
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": {
+    "note": "A line under a collection's export strip, for a person who works with an AI app: three links it can read or connect to. <md>, <guide> and <mcp> are the links; the guide is llms.txt, for AI agents.",
+    "refs": [
+      "apps/web/src/features/collections/Foot.tsx:62"
     ]
   },
   "For developers, the formula: <c>t</c> runs from 0 at the start of the gradient to 1 at the end. With <c>K</c> keyframes, keyframe <c>i</c> sits at <c>t = i / (K − 1)</c>, counting from 0. Each curve is a Catmull–Rom spline, a curve from computer graphics that passes through every point it is given, and <c>gamut()</c> fits the color to the screen (section 6):": {
@@ -1832,8 +1839,7 @@
   "Guide for AI agents": {
     "note": "Title of the link in the page's head to llms.txt.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1042",
-      "apps/web/src/routes/__root.tsx:106"
+      "apps/web/src/routes/__root.tsx:113"
     ]
   },
   "Hard steps where a blend was meant": {
@@ -1858,7 +1864,7 @@
   "Hex codes": {
     "note": "Heading of a section under a collection's cards: a list of every palette in the collection with its colors' hex codes (#ff9347), each a press that copies it.",
     "refs": [
-      "apps/web/src/features/collections/HexCodes.tsx:112"
+      "apps/web/src/features/collections/Colors.tsx:44"
     ]
   },
   "Hex color": {
@@ -2015,7 +2021,7 @@
       "apps/web/src/server/account/flags.ts:15",
       "apps/web/src/server/account/profile.ts:37",
       "apps/web/src/server/account/sync.ts:151",
-      "apps/web/src/server/collections/api.ts:212",
+      "apps/web/src/server/collections/api.ts:213",
       "apps/web/src/server/collections/api.ts:94",
       "apps/web/src/server/collections/http.ts:44",
       "apps/web/src/server/contact/contact.ts:25",
@@ -2074,7 +2080,7 @@
   "It may have been deleted.": {
     "note": "Line under Collection not found.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:824"
+      "apps/web/src/features/collections/CollectionPage.tsx:755"
     ]
   },
   "It says it is <name>{name}</name>.": {
@@ -2288,7 +2294,7 @@
   "Liked by someone": {
     "note": "Tooltip on a disabled admin press: a person liked the palette, so it can't change.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:128",
+      "apps/web/src/features/collections/CollectionPage.tsx:124",
       "apps/web/src/features/collections/CollectionsPage.tsx:97",
       "apps/web/src/features/editor/save.ts:133",
       "apps/web/src/features/gallery/curate.tsx:62"
@@ -2355,8 +2361,7 @@
   "MCP server": {
     "note": "Admin feature switch.",
     "refs": [
-      "apps/web/src/features/account/settings/flags.ts:28",
-      "apps/web/src/features/collections/CollectionPage.tsx:1045"
+      "apps/web/src/features/account/settings/flags.ts:28"
     ]
   },
   "MCP without sign-in": {
@@ -2759,7 +2764,7 @@
     "note": "Error.",
     "refs": [
       "apps/web/src/server/account/collections.ts:194",
-      "apps/web/src/server/collections/api.ts:217"
+      "apps/web/src/server/collections/api.ts:218"
     ]
   },
   "Only admins see the newsletter until it's on in Site features.": {
@@ -2852,7 +2857,7 @@
   "Order": {
     "note": "Screen reader name of the tabs for a list's order (Popular, Rising, Saved).",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:700",
+      "apps/web/src/features/collections/CollectionPage.tsx:631",
       "apps/web/src/features/editor/Sheet.tsx:510",
       "packages/ui/src/ListNav.tsx:102"
     ]
@@ -2919,7 +2924,7 @@
   "Palette deleted.": {
     "note": "Status after an admin deletes a palette.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:610",
+      "apps/web/src/features/collections/CollectionPage.tsx:541",
       "apps/web/src/features/collections/CollectionsPage.tsx:231",
       "apps/web/src/features/gallery/curate.tsx:70"
     ]
@@ -2945,15 +2950,15 @@
   "Palette put back.": {
     "note": "Status after an undo puts a removed palette back.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:504",
-      "apps/web/src/features/collections/CollectionPage.tsx:560"
+      "apps/web/src/features/collections/CollectionPage.tsx:435",
+      "apps/web/src/features/collections/CollectionPage.tsx:491"
     ]
   },
   "Palette removed.": {
     "note": "Status after a palette is taken out of a collection.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:509",
-      "apps/web/src/features/collections/CollectionPage.tsx:515"
+      "apps/web/src/features/collections/CollectionPage.tsx:440",
+      "apps/web/src/features/collections/CollectionPage.tsx:446"
     ]
   },
   "Palette title": {
@@ -3295,7 +3300,7 @@
   "Private": {
     "note": "Label on a private collection.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:147",
+      "apps/web/src/features/collections/Heading.tsx:151",
       "packages/ui/src/CollectionCard.tsx:102",
       "packages/ui/src/CollectionGroup.tsx:100"
     ]
@@ -3563,7 +3568,7 @@
     "refs": [
       "apps/web/src/app/ErrorPage.tsx:40",
       "apps/web/src/features/account/settings/Admin.tsx:230",
-      "apps/web/src/features/collections/CollectionPage.tsx:1083",
+      "apps/web/src/features/collections/CollectionPage.tsx:985",
       "apps/web/src/features/collections/CollectionsPage.tsx:528",
       "apps/web/src/features/collections/CollectionsPage.tsx:533",
       "apps/web/src/features/connect/ConnectedApps.tsx:94",
@@ -3688,8 +3693,8 @@
       "apps/web/src/features/account/settings/Profile.tsx:356",
       "apps/web/src/features/collections/Actions.tsx:345",
       "apps/web/src/features/collections/Actions.tsx:346",
-      "apps/web/src/features/collections/CollectionPage.tsx:777",
-      "apps/web/src/features/collections/Heading.tsx:252",
+      "apps/web/src/features/collections/CollectionPage.tsx:708",
+      "apps/web/src/features/collections/Heading.tsx:258",
       "apps/web/src/features/editor/Controls.tsx:459",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/Curation.tsx:45",
@@ -3737,7 +3742,7 @@
   "Saved from <source>{title}</source>": {
     "note": "Line on a saved copy of a collection, naming the original; <source> links to it.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:166"
+      "apps/web/src/features/collections/Heading.tsx:170"
     ]
   },
   "Saved palettes": {
@@ -3794,7 +3799,7 @@
       "apps/web/src/features/account/settings/Profile.tsx:197",
       "apps/web/src/features/account/settings/Profile.tsx:356",
       "apps/web/src/features/collections/Actions.tsx:345",
-      "apps/web/src/features/collections/Heading.tsx:252",
+      "apps/web/src/features/collections/Heading.tsx:258",
       "apps/web/src/features/editor/Controls.tsx:459",
       "packages/ui/src/Curation.tsx:45"
     ]
@@ -4013,13 +4018,13 @@
   "Shades": {
     "note": "Name of a row under 'Shades and matching colors': the one color from light to dark, seven steps.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:420"
+      "apps/web/src/features/collections/strips-draw.ts:72"
     ]
   },
   "Shades and matching colors": {
     "note": "Heading of a section on a collection's page whose collection is of one color (magenta, navy): a list of that color's lighter and darker shades and of the colors that go with it, each row's colors as hex codes.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1007"
+      "apps/web/src/features/collections/Colors.tsx:158"
     ]
   },
   "Share images": {
@@ -4329,7 +4334,7 @@
   "Split complementary": {
     "note": "Name of a row under 'Shades and matching colors': the color with the two colors beside its complement.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:424"
+      "apps/web/src/features/collections/strips-draw.ts:76"
     ]
   },
   "Square": {
@@ -4729,19 +4734,19 @@
   "This collection is empty.": {
     "note": "Empty state of a collection.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1078"
+      "apps/web/src/features/collections/CollectionPage.tsx:980"
     ]
   },
   "This collection is private.": {
     "note": "Title on a private collection opened signed out.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:805"
+      "apps/web/src/features/collections/CollectionPage.tsx:736"
     ]
   },
   "This collection opens offline once you've seen it online.": {
     "note": "A collection with no connection, never opened online on this device: why it shows no palettes.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:791"
+      "apps/web/src/features/collections/CollectionPage.tsx:722"
     ]
   },
   "This deploy sends only to admins and Resend's test addresses.": {
@@ -4783,7 +4788,6 @@
   "This page as Markdown": {
     "note": "Title of the link in the page's head to its Markdown version.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1039",
       "apps/web/src/lib/page-meta.ts:1318"
     ]
   },
@@ -4815,8 +4819,8 @@
   "This palette can't be put back.": {
     "note": "Error line: an undo of a removal came too late.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:501",
-      "apps/web/src/features/collections/CollectionPage.tsx:556",
+      "apps/web/src/features/collections/CollectionPage.tsx:432",
+      "apps/web/src/features/collections/CollectionPage.tsx:487",
       "apps/web/src/server/account/collections.ts:178",
       "apps/web/src/server/collections/me.ts:323",
       "apps/web/src/server/collections/me.ts:353"
@@ -4849,7 +4853,7 @@
   "Title": {
     "note": "Field: a collection's title.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:224",
+      "apps/web/src/features/collections/Heading.tsx:230",
       "packages/ui/src/CollectList.tsx:224",
       "packages/ui/src/CollectList.tsx:225"
     ]
@@ -4925,7 +4929,7 @@
   "Triadic": {
     "note": "Name of a row under 'Shades and matching colors': three colors evenly spaced around the color wheel.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:423"
+      "apps/web/src/features/collections/strips-draw.ts:75"
     ]
   },
   "Try a color, mood or theme, like navy, cozy or sunset. Or sign in to search in any language.": {
@@ -5137,7 +5141,7 @@
   "View saved.": {
     "note": "Status after an admin saves a palette's style, steps and angle.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:599",
+      "apps/web/src/features/collections/CollectionPage.tsx:530",
       "apps/web/src/features/gallery/curate.tsx:76"
     ]
   },
@@ -5284,7 +5288,7 @@
   "You can't change this collection.": {
     "note": "Error.",
     "refs": [
-      "apps/web/src/server/collections/api.ts:258",
+      "apps/web/src/server/collections/api.ts:259",
       "apps/web/src/server/collections/me.ts:355",
       "apps/web/src/server/collections/me.ts:369",
       "apps/web/src/server/collections/me.ts:381",
@@ -5304,7 +5308,7 @@
       "apps/web/src/app/ErrorPage.tsx:32",
       "apps/web/src/app/OfflineList.tsx:38",
       "apps/web/src/features/account/settings/Profile.tsx:352",
-      "apps/web/src/features/collections/CollectionPage.tsx:786"
+      "apps/web/src/features/collections/CollectionPage.tsx:717"
     ]
   },
   "You're subscribed again.": {
@@ -5900,7 +5904,7 @@
   "order\u0004Popular": {
     "note": "List order and its tab: the most liked first.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:111",
+      "apps/web/src/features/collections/CollectionPage.tsx:107",
       "apps/web/src/features/editor/Sheet.tsx:513",
       "apps/web/src/features/gallery/Palettes.tsx:329",
       "packages/ui/src/ListNav.tsx:15"
@@ -5909,7 +5913,7 @@
   "order\u0004Rising": {
     "note": "List order and its tab: palettes gaining likes now.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:112",
+      "apps/web/src/features/collections/CollectionPage.tsx:108",
       "apps/web/src/features/editor/Sheet.tsx:262",
       "apps/web/src/features/gallery/Palettes.tsx:328",
       "packages/ui/src/ListNav.tsx:16"
@@ -6336,6 +6340,12 @@
       "packages/engine/src/name.ts:808"
     ]
   },
+  "{format} codes": {
+    "note": "Heading over a collection's list of color codes when the reader chose another format than hex: {format} is RGB, HSL or OKLCH, never translated. Hex has a message of its own, \"Hex codes\".",
+    "refs": [
+      "apps/web/src/features/collections/Colors.tsx:45"
+    ]
+  },
   "{keyframes, plural, one {# editable OKLCH keyframe} other {# editable OKLCH keyframes}}.": {
     "note": "Line on a palette page without scripts, after the line that says how it is drawn: how many keyframes the palette has, each editable in OKLCH.",
     "refs": [
@@ -6594,7 +6604,7 @@
   "{title}: a collection of color palettes": {
     "note": "Alt text of a collection's share image.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1018",
+      "apps/web/src/features/collections/Foot.tsx:43",
       "apps/web/src/lib/page-meta.ts:1028"
     ]
   },

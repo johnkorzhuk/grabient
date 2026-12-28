@@ -25,7 +25,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 286 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.49 KB of the start every page shares, took it from 278.76 KB to 281.25 */
-  "a collection": { route: "src/routes/$id/index.tsx", budget: 282 },
+  /* the lower part of its page made anew (28 Dec 2026, John: "feels sloppily done ... perhaps we should add a toggle here
+     or read the global color user options so the user can see and copy the different color formats"): the Color format
+     control, the strips' presses and arrows and every code written in another format as they stand
+     (features/collections/Foot.tsx, Colors.tsx, strips.ts) took it from 281.80 KB to 282.45. The shades' and matching
+     colors' math left it, being the server's now (server/collections/color.ts), and what draws a list anew loads once
+     the page is idle (strips-draw.ts) */
+  "a collection": { route: "src/routes/$id/index.tsx", budget: 282.6 },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026),
      2.48 KB of the start every page shares, took it from 349.53 KB to 352.01; the collection's page, whose code this
@@ -34,7 +40,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   "a palette": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
-    budget: 352.8
+    /* and that page's lower part made anew, as "a collection" (28 Dec 2026), from 352.60 to 353.35 */
+    budget: 353.5
   },
   "/newsletter": { route: "src/routes/newsletter.tsx", budget: 225 },
   "/about": { route: "src/routes/about.tsx", budget: 250 }
@@ -44,8 +51,10 @@ const EVERY_PAGE = ["src/app/tab-icon.ts"];
 
 const BUDGETS = {
   // the blob's controls and a collection's For the bots section (its bot, its picture and its strip) took the one
-  // stylesheet from 28.8 KB to 29.1 on 30 Oct 2026
-  stylesheet: 30,
+  // stylesheet from 28.8 KB to 29.1 on 30 Oct 2026; the strips of a collection's colors and the column its export stands
+  // in (features/collections/colors.module.css), and a color's code shown in the reader's own format from the first
+  // paint (ui/spelled.module.css and ColorCodes.module.css), from 29.4 to 30.1 on 28 Dec 2026
+  stylesheet: 30.3,
   onDemand: 12,
   names: 285,
   // the Worker counts the pages browsers load with the admins' reader of those counts (server/visits,
@@ -63,7 +72,9 @@ const BUDGETS = {
   // the agents' files (server/seo/agents.ts, whose words ride in the router's chunk with the routes that serve
   // them) say what the MCP server answers with nobody signed in and what it allows then (20 Dec 2026): 0.3 KiB of
   // words took the first request from 165.4 KiB to 165.69
-  firstRequest: 165.8
+  // the strips of a collection's colors as the server writes them (features/collections/strips-draw.ts, 28 Dec 2026) and
+  // the page's lower part, Foot.tsx and Colors.tsx, took it from 165.71 to 166.14
+  firstRequest: 166.3
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

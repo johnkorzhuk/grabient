@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}.",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes}. حرّرها وصدّر CSS أو SVG أو PNG أو Shader.",
   "× each later keyframe": "× لكل إطار رئيسي تالٍ",
-  "Δ hue": "Δ الصبغة"
+  "Δ hue": "Δ الصبغة",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "لتطبيق ذكاء اصطناعي: <md>هذه الصفحة بصيغة Markdown</md>، و<guide>دليل الوكلاء</guide>، و<mcp>خادم MCP</mcp>.",
+  "{format} codes": "رموز {format}"
 }

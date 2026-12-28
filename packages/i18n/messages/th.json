@@ -1023,5 +1023,7 @@
   "{words} {hexes}.": "{words} {hexes}",
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": "{words} {hexes} แก้ไขและส่งออกเป็น CSS, SVG, PNG หรือเชดเดอร์",
   "× each later keyframe": "× คีย์เฟรมถัดไปแต่ละอัน",
-  "Δ hue": "Δ เฉดสี"
+  "Δ hue": "Δ เฉดสี",
+  "For an AI app: <md>this page as Markdown</md>, the <guide>guide for agents</guide> and the <mcp>MCP server</mcp>.": "สำหรับแอป AI: <md>หน้านี้ในรูปแบบ Markdown</md> <guide>คู่มือสำหรับเอเจนต์</guide> และ<mcp>เซิร์ฟเวอร์ MCP</mcp>",
+  "{format} codes": "รหัสสี {format}"
 }

@@ -39,12 +39,12 @@ describe("named colors", () => {
     expect(colorCodes("#900020")).toEqual({
       hex: "#900020",
       rgb: "rgb(144 0 32)",
-      hsl: "hsl(347 100% 28%)",
-      oklch: "oklch(41.3% 0.166 20.8)"
+      hsl: "hsl(346.7 100% 28.2%)",
+      oklch: "oklch(41.30% 0.1661 20.77)"
     });
     expect(colorCodes("#808080")).toMatchObject({
-      hsl: "hsl(0 0% 50%)",
-      oklch: "oklch(60.0% 0.000 none)"
+      hsl: "hsl(0 0% 50.2%)",
+      oklch: "oklch(59.99% 0 none)"
     });
     expect(colorCodes("FFFFFF")?.hex).toBe("#ffffff");
     expect(colorCodes("navy")).toBeNull();

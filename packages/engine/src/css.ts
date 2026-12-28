@@ -3,9 +3,20 @@
    angular take the angle and radial ignores it. Only the oklch spelling of a gradient style names an interpolation
    space: the sRGB spellings blend as hex always has, and a band has nothing to blend. */
 import { decodePalette } from "./codec.ts";
-import { fitChroma, hexBytes, lchToP3, srgbToLch, type Triple, toCssP3 } from "./color.ts";
+import {
+  fitChroma,
+  hexBytes,
+  lchToP3,
+  lchToSrgb,
+  oklabToLinear,
+  srgbToLch,
+  type Triple,
+  toCssP3,
+  toEncoded,
+  toHex
+} from "./color.ts";
 import { type Stop, sampleStops } from "./curve.ts";
-import { clamp01, onWheel } from "./math.ts";
+import { clamp01, DEG, onWheel } from "./math.ts";
 import { isSwatchStyle, type Size, type Style, type View } from "./view.ts";
 
 /** The spellings of a color in CSS. OKLCH is the default; hex, rgb() and hsl() are the same sRGB color. */
@@ -21,8 +32,8 @@ export const colorKind = (v: unknown): ColorKind =>
   COLOR_KINDS.find(([kind]) => kind === v)?.[0] ?? "oklch";
 
 /* Two decimals of L% and hue: with one, about a fifth of stops land a channel 1/255 off the hex. */
-const oklchText = ([L, C, H]: readonly number[]) =>
-  `oklch(${(L * 100).toFixed(2)}% ${C.toFixed(4)} ${onWheel(H).toFixed(2)})`;
+const oklchText = ([L, C, H]: readonly number[], more = 0) =>
+  `oklch(${(L * 100).toFixed(2 + more)}% ${C.toFixed(4 + more)} ${onWheel(+H.toFixed(2 + more)).toFixed(2 + more)})`;
 /** A stop's delivered color read back out of sRGB, so the oklch() text paints the hex's pixels. */
 export const oklchOf = (stop: Stop) => oklchText(srgbToLch(stop.rgb));
 const tenth = (x: number) => Math.round(x * 10) / 10;
@@ -40,11 +51,27 @@ function hslOf(hex: string): string {
   const s = d && (100 * (max - l)) / Math.min(l, 1 - l);
   return `hsl(${tenth(h) % 360} ${tenth(s)}% ${tenth(l * 100)}%)`;
 }
+const srgbText = (kind: Exclude<ColorKind, "oklch">, hex: string) =>
+  kind === "rgb" ? `rgb(${hexBytes(hex).join(" ")})` : kind === "hsl" ? hslOf(hex) : hex;
 /** A stop's color in a spelling. */
-export function spell(kind: ColorKind, stop: Stop): string {
-  if (kind === "oklch") return oklchOf(stop);
-  if (kind === "rgb") return `rgb(${hexBytes(stop.hex).join(" ")})`;
-  return kind === "hsl" ? hslOf(stop.hex) : stop.hex;
+export const spell = (kind: ColorKind, stop: Stop): string =>
+  kind === "oklch" ? oklchOf(stop) : srgbText(kind, stop.hex);
+
+/** One #rrggbb color alone, in a spelling, as a page shows its code and a press copies it: read back, each is the same
+    color (listed.test.ts), whether a reader cuts each channel at sRGB's edge, as browsers do, or lowers the chroma to
+    it, as other tools do. A few at that edge take a digit more in oklch() for it, as do the ones that would round
+    nearly either way. A gray has no hue, which CSS writes as none. */
+export function colorCode(kind: ColorKind, hex: string): string {
+  if (kind !== "oklch") return srgbText(kind, hex);
+  const bytes = hexBytes(hex);
+  const lch = srgbToLch(bytes.map(v => v / 255));
+  if (lch[1] < 5e-5) return `oklch(${(lch[0] * 100).toFixed(2)}% 0 none)`;
+  const [L, C, H] = [+lch[0].toFixed(4), +lch[1].toFixed(4), +lch[2].toFixed(2)];
+  const holds =
+    oklabToLinear(L, C * Math.cos(H * DEG), C * Math.sin(H * DEG)).every(
+      (v, i) => Math.abs(clamp01(toEncoded(v)) * 255 - bytes[i]) < 0.49
+    ) && toHex(lchToSrgb(L, C, H)) === hex;
+  return oklchText(lch, holds ? 0 : 1);
 }
 
 const percent = (x: number, digits: number) => `${(x * 100).toFixed(digits)}%`;
