@@ -69,6 +69,8 @@ export const CARD_VERSION = "k4";
 export { CARD_SIZE };
 /** A collection's sheet, square as image searches show palettes (server/images/montages.ts). */
 export const SHEET_SIZE = { width: 1200, height: 1200 } as const;
+/** The most palettes a sheet shows: its rows. */
+export const SHEET_PALETTES = 8;
 /** The palette of the site's own card: what a share card shows when its address names none. */
 export const DEFAULT_SEED = "kS7Q8Yy5S_SChv0";
 /** Grabient's code. */

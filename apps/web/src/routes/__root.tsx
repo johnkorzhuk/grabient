@@ -17,6 +17,7 @@ import type { SiteFacts } from "../app/site.ts";
 import { iconLinks } from "../app/tab-icon.ts";
 import { effectScript } from "../features/editor/effect-page.ts";
 import { NO_STORE } from "../lib/cache.ts";
+import { colorFormatScript } from "../lib/color-format.ts";
 import { pageHead, siteOrigin } from "../lib/page-meta.ts";
 import { agentSearchTags } from "../server/seo/agent-search.ts";
 import { readSite } from "../server/site/facts.ts";
@@ -50,6 +51,12 @@ const tabIcons = createIsomorphicFn()
 const agentTags = createIsomorphicFn()
   .server(() => agentSearchTags(siteOrigin()))
   .client((): ReturnType<typeof agentSearchTags> => []);
+
+/* The reader's color spelling on <html> before the first paint (lib/color-format.ts). Only the server names it: a
+   browser that already runs the app knows the choice. */
+const colorFormat = createIsomorphicFn()
+  .server(() => [{ children: colorFormatScript }])
+  .client((): { children: string }[] => []);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // a deploy happened since this page loaded: the next page loads whole, with the build that serves it
@@ -117,7 +124,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { children: effectScript },
         { children: motionScript },
         { children: scrollbarScript },
-        ...(catalog ? [{ children: `self.$catalog=fetch(${JSON.stringify(catalog)})` }] : [])
+        ...(catalog ? [{ children: `self.$catalog=fetch(${JSON.stringify(catalog)})` }] : []),
+        ...colorFormat()
       ]
     };
   },

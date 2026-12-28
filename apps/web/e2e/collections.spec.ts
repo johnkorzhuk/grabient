@@ -1426,7 +1426,7 @@ for (const [width, words] of [
     }
   });
 
-test("a public collection lists every palette's hex codes under its files: each by its name and a link where its card leads, a press copies a code and says so over it, and the arrows walk the codes from one Tab stop", async ({
+test("a public collection lists every palette's colors under its cards: each by its name and a link where its card leads, a press copies a code and says so over it, and the arrows walk the codes from one Tab stop", async ({
   page,
   context
 }) => {
@@ -1506,11 +1506,12 @@ test("a public collection lists every palette's hex codes under its files: each 
     /^\/kcgI_BPOBA0BgwZI1sK2LpDueoxrwLsS764_g\?style=silk/
   );
   await expect(rows.nth(3).getByRole("link")).toHaveText("Silk harbor at dusk");
-  // its own colors, one to a keyframe, each a code
+  // the colors its card shows, each a code: a blend's own, and a band each of a palette drawn as bands
   const first = rows.nth(0).getByRole("button");
   const count = await first.count();
   expect(count).toBeGreaterThanOrEqual(2);
   for (const text of await first.allTextContents()) expect(text).toMatch(/^#[0-9a-f]{6}$/);
+  await expect(rows.nth(1).getByRole("button")).toHaveCount(5);
   // a press copies the code, which says so over itself for a moment and stands where it stood
   const code = (await first.nth(0).textContent()) ?? "";
   await first.nth(0).scrollIntoViewIfNeeded();
@@ -1520,18 +1521,18 @@ test("a public collection lists every palette's hex codes under its files: each 
   await expect(first.nth(0)).toHaveAttribute("data-said", "Copied");
   expect(await first.nth(0).boundingBox()).toEqual(stood);
   await expect(first.nth(0)).not.toHaveAttribute("data-said", "Copied");
-  // one Tab stop however many codes, on the code focused last: a press moves it, and so do the arrows, down a palette
-  // at a time, End to the last, Home to the first
-  const stops = codes.locator('button[tabindex="0"]');
+  // one Tab stop however many codes, on the code focused last: a press moves it, and so do the arrows, down a strip and
+  // across to the one beside it, End to the last, Home to the first
+  const stops = codes.getByRole("list").locator('button[tabindex="0"]');
   await expect(stops).toHaveCount(1);
   await expect(first.nth(0)).toHaveAttribute("tabindex", "0");
-  await page.keyboard.press("ArrowRight");
-  await expect(first.nth(1)).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(first.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(rows.nth(1).getByRole("button").nth(1)).toBeFocused();
   await expect(stops).toHaveCount(1);
   await rows.nth(2).getByRole("button").first().click();
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowLeft");
   await expect(rows.nth(1).getByRole("button").first()).toBeFocused();
   await expect(stops).toHaveCount(1);
   await expect(rows.nth(1).getByRole("button").first()).toHaveAttribute("tabindex", "0");
@@ -1543,6 +1544,276 @@ test("a public collection lists every palette's hex codes under its files: each 
   await page.keyboard.press("Home");
   await expect(first.nth(0)).toBeFocused();
   await expect(stops).toHaveCount(1);
+});
+
+/* an address that names one color, as the heading reads it */
+const PINK = "pink-colors";
+/** A public collection of one color, as its public read brings it: two palettes, the color, its shades and one set that
+    goes with it. */
+const pinks = () => {
+  const { preview, ...words } = summary;
+  const item = { ...preview[0], seed: undefined };
+  return {
+    ...words,
+    slug: PINK,
+    title: "End to end pinks",
+    itemCount: 2,
+    items: [
+      { ...item, kseed: SEED, written: "Violet hour" },
+      // four colors saved as six bands: its card shows six, four of which are none of its own
+      { ...item, kseed: "kEf_W4H_cKYToMoxTMnwA", style: "linearSwatches", steps: 6, position: 1 }
+    ],
+    color: {
+      name: "pink",
+      hex: "#ffc0cb",
+      related: [
+        { kind: "shades", colors: ["#ffeaed", "#ffc0cb", "#471422"], seed: SEED },
+        { kind: "complementary", colors: ["#ffc0cb", "#b5fff7"], seed: SEED }
+      ]
+    }
+  };
+};
+/** Opens a collection the way a reader in the app does, from Rising, its public read answered with `doc`. */
+async function openIn(page: Page, doc: { slug: string; [key: string]: unknown }) {
+  const { items: _items, color: _color, ...words } = doc as Record<string, unknown>;
+  await page.route(
+    url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
+    risingWith({ ...words, preview: summary.preview })
+  );
+  await page.route(
+    url => url.pathname === `/api/collections/${doc.slug}`,
+    route => route.fulfill({ json: doc })
+  );
+  await page.goto("/collections");
+  await live(page);
+  await page.locator('main a[href="/collections/rising"]').click();
+  await page.locator(`main a[href="/${doc.slug}/rising"]`).click();
+}
+
+/** Where every name and every bar of a page's color lists stands on it. */
+const places = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("section li a, section li button")].map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x, y + scrollY, width, height].map(Math.round).join();
+    })
+  );
+
+test("the Color format over a collection's codes is the reader's own: every code is shown and copied in it, here and in the heading, and nothing moves", async ({
+  page,
+  context
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openIn(page, pinks());
+  const kin = page.getByRole("region", { name: "Shades and matching colors" });
+  const codes = page.getByRole("region", { name: /^(Hex|RGB|HSL|OKLCH) codes$/ });
+  const format = page.getByRole("radiogroup", { name: "Color format" });
+  // one control for both lists, at the head of the first
+  await expect(format).toHaveCount(1);
+  await expect(kin.getByRole("radiogroup")).toHaveCount(1);
+  await expect(format.getByRole("radio", { name: "Hex" })).toBeChecked();
+  const shade = kin.getByRole("listitem").first().getByRole("button").nth(1);
+  const heading = page
+    .locator("main h1")
+    .locator("xpath=..")
+    .getByRole("button", { name: /^Copy / });
+  // the lists stand once their code has come
+  await expect(shade).toHaveText("#ffc0cb");
+  await expect(codes.getByRole("listitem")).toHaveCount(2);
+  const drawn = await places(page);
+  for (const [name, pink, bars] of [
+    ["RGB", "rgb(255 192 203)", /^rgb\(\d+ \d+ \d+\)$/],
+    ["HSL", "hsl(349.5 100% 87.6%)", /^hsl\([\d.]+ [\d.]+% [\d.]+%\)$/],
+    ["OKLCH", "oklch(86.77% 0.0735 7.09)", /^oklch\([\d.]+% [\d.]+ ([\d.]+|none)\)$/],
+    ["Hex", "#ffc0cb", /^#[0-9a-f]{6}$/]
+  ] as const) {
+    await format.getByRole("radio", { name }).click();
+    await expect(shade).toHaveText(pink);
+    await expect(shade).toHaveAccessibleName(`Copy ${pink}`);
+    await expect(heading).toHaveText(pink);
+    await expect(codes.getByRole("heading", { level: 2 })).toHaveText(`${name} codes`);
+    // the strips on screen change with the press, and the ones past it a moment after
+    await expect(codes.getByRole("button").last()).toHaveText(bars);
+    for (const text of await codes.getByRole("button").allTextContents())
+      expect(text).toMatch(bars);
+    // every name and every bar stands where it stood
+    expect(await places(page)).toEqual(drawn);
+    await shade.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(pink);
+    await expect(shade).not.toHaveAttribute("data-said", "Copied");
+  }
+  // a palette drawn as bands lists the bands its card shows, not the colors it was made of
+  await expect(codes.getByRole("listitem").nth(1).getByRole("button")).toHaveCount(6);
+});
+
+test("on a phone the heading's code finds its room in every Color format, and nothing under it moves", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openIn(page, pinks());
+  const codes = page.getByRole("region", { name: /^(Hex|RGB|HSL|OKLCH) codes$/ });
+  await expect(codes.getByRole("listitem")).toHaveCount(2);
+  const facts = page.locator("main h1").locator("xpath=..").locator("> span").last();
+  const heading = facts.getByRole("button", { name: /^Copy / });
+  const drawn = await places(page);
+  for (const [name, pink] of [
+    ["RGB", "rgb(255 192 203)"],
+    ["HSL", "hsl(349.5 100% 87.6%)"],
+    ["OKLCH", "oklch(86.77% 0.0735 7.09)"],
+    ["Hex", "#ffc0cb"]
+  ] as const) {
+    await page
+      .getByRole("radiogroup", { name: "Color format" })
+      .getByRole("radio", { name })
+      .click();
+    await expect(heading).toHaveText(pink);
+    expect(await places(page)).toEqual(drawn);
+    // whole: every word on one line of its own, and none past the page's edge
+    const cut = await facts.evaluate(row =>
+      [...row.children]
+        .filter(el => {
+          const { right, height } = el.getBoundingClientRect();
+          return right > innerWidth - 16 || height > 24 || el.scrollWidth > el.clientWidth + 1;
+        })
+        .map(el => el.textContent)
+    );
+    expect(cut).toEqual([]);
+  }
+});
+
+test("Settings says the Color format chosen over a collection's codes, and a choice there is the codes'", async ({
+  page
+}) => {
+  await openIn(page, pinks());
+  const format = page.getByRole("radiogroup", { name: "Color format" });
+  const kept = () => page.evaluate(() => localStorage.getItem("grabient-colors"));
+  // codes are hex until a reader chooses, and a press on the Hex they already show is a choice as any other
+  expect(await kept()).toBeNull();
+  await format.getByRole("radio", { name: "Hex" }).click();
+  expect(await kept()).toBe("hex");
+  await format.getByRole("radio", { name: "RGB" }).click();
+  await expect(page.getByRole("region", { name: "RGB codes" })).toBeVisible();
+  expect(await kept()).toBe("rgb");
+  // as another tab's Settings writes it
+  const settings = await page.context().newPage();
+  await settings.goto("/settings");
+  await live(settings);
+  const setting = settings.locator("#color-format").getByRole("button");
+  await expect(setting).toHaveAccessibleName("Color format: RGB");
+  await setting.click();
+  await expect(setting).toHaveAccessibleName("Color format: HSL");
+  await expect(format.getByRole("radio", { name: "HSL" })).toBeChecked();
+  await expect(
+    page.getByRole("region", { name: "HSL codes" }).getByRole("button").last()
+  ).toHaveText(/^hsl\(/);
+});
+
+test("a collection's codes follow its cards: drawn as another style or in another order, the strips are drawn anew", async ({
+  page
+}) => {
+  await openIn(page, pinks());
+  const codes = page.getByRole("region", { name: "Hex codes" });
+  const second = codes.getByRole("listitem").nth(1);
+  await expect(second.getByRole("button")).toHaveCount(6);
+  const link = second.getByRole("link");
+  await expect(link).toHaveAttribute("href", /style=linearSwatches&steps=6/);
+  // the selection opened over the page changes its address, and nothing the lists show: they stand as they are
+  const drawn = await second.elementHandle();
+  await page
+    .locator("main article")
+    .last()
+    .getByRole("button", { name: "Add to selection" })
+    .focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("button", { name: /^Selection/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]selection/);
+  await page.getByRole("button", { name: "Close selection" }).click();
+  await expect(page).not.toHaveURL(/[?&]selection/);
+  expect(await drawn!.evaluate(li => li.isConnected)).toBe(true);
+  await page.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("button", { name: "Linear", exact: true }).click();
+  // blended, it shows no color of its own but the ones it runs between
+  await expect(second.getByRole("button")).toHaveCount(4);
+  await expect(link).toHaveAttribute("href", /^\/kEf_W4H_cKYToMoxTMnwA(\?steps=6)?$/);
+});
+
+test("an owner's page of their public collection of one color, drawn from the account's copy, holds its shades as every reader's does", async ({
+  page
+}) => {
+  const teal = { ...summary, slug: "teal-gradients", title: "Teal gradients", owner: blues.owner };
+  await signIn(page, "ada", false, [
+    { ...blues, ...teal, id: "e2e-teal", visibility: "public", url: "/teal-gradients" }
+  ]);
+  await page.route(
+    url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
+    risingWith(teal)
+  );
+  /* the copy holds it, so no public read brings the color */
+  await page.route(
+    url => url.pathname === "/api/collections/teal-gradients",
+    route => route.abort()
+  );
+  await page.goto("/collections");
+  await live(page);
+  await page.locator('main a[href="/collections/rising"]').click();
+  await page.locator('main a[href="/teal-gradients/rising"]').click();
+  await expect(page.locator("main h1")).toHaveText("Teal gradients");
+  const kin = page.getByRole("region", { name: "Shades and matching colors" });
+  await expect(kin.getByRole("listitem")).toHaveCount(5);
+  await expect(kin.getByRole("button", { name: "Copy #008080" })).toHaveCount(5);
+  await expect(page.getByRole("radiogroup", { name: "Color format" })).toHaveCount(1);
+});
+
+test("a reader who chose a format is never shown another: not in the heading and not in the codes, as the page's document is drawn and taken over", async ({
+  page
+}) => {
+  const list = await page.request.get("/api/collections?limit=24");
+  const slugs: string[] = (await list.json()).items.map((c: { slug: string }) => c.slug);
+  const slug = slugs.find(slug => /^(pink|blue|red|green)-/.test(slug)) ?? slugs[0];
+  test.skip(!slug, "the local database holds no collection");
+  await page.addInitScript(() => {
+    localStorage.setItem("grabient-colors", "rgb");
+    /* what a reader can see of each code, frame by frame, from the document's first */
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      for (const el of document.querySelectorAll(
+        "main section li button span, main [data-as] > button > span"
+      )) {
+        const { top, bottom } = el.getBoundingClientRect();
+        if (bottom < 0 || top > innerHeight) continue;
+        const { visibility, fontSize } = getComputedStyle(el);
+        const before = getComputedStyle(el, "::before").content;
+        const text = before.startsWith('"')
+          ? before.slice(1, -1)
+          : fontSize === "0px"
+            ? ""
+            : el.textContent;
+        const kind =
+          visibility === "visible" && text ? text.replace(/[^a-z#].*/, "").slice(0, 3) : "";
+        if (kind && !seen.includes(kind)) seen.push(kind);
+      }
+      /* deep in the page from the first frame that holds it, as a reload leaves a reader */
+      document.querySelector("main section ol")?.scrollIntoView();
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(`/${slug}`);
+  await live(page);
+  await expect(
+    page.getByRole("region", { name: "RGB codes" }).getByRole("button").first()
+  ).toHaveText(/^rgb\(/);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([
+    "rgb"
+  ]);
+  // and the document itself says the codes in hex, which is what a search reads
+  const sent = await (await page.request.get(`/${slug}`)).text();
+  expect(sent).toMatch(/<span>#[0-9a-f]{6}<\/span>/);
+  expect(sent).not.toContain("<span>rgb(");
 });
 
 test("an admin's page of a public collection names its hex codes' palettes as every reader's does, once the read of the collection as an admin sees it lands", async ({

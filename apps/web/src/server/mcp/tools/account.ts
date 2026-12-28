@@ -1,5 +1,5 @@
 import { decodePalette, encodePalette } from "@grabient/engine/codec.ts";
-import { colorFacts, namedColor } from "@grabient/engine/named-colors.ts";
+import { colorFacts } from "@grabient/engine/named-colors.ts";
 import {
   GRAIN_MAX,
   isStyle,
@@ -30,6 +30,7 @@ import type { CollectionSummary } from "../../../features/collections/types.ts";
 import { keptLook } from "../../../features/editor/look.ts";
 import type { Credit } from "../../../features/gallery/credit.ts";
 import { SHEET_MAX } from "../../../mcp-view/tiles.ts";
+import { collectionColorAt } from "../../collections/color.ts";
 import { texts as paletteTexts, writtenWords } from "../../collections/files.ts";
 import {
   collectionBySlug,
@@ -554,9 +555,10 @@ export const accountTools: readonly Tool[] = [
       const page = (args.page as number | undefined) ?? 1;
       const limit = (args.limit as number | undefined) ?? 48;
       const { palettes: total, ...summary } = summaryOf(c, doc);
+      const color = await collectionColorAt(doc.slug, c.origin);
       return answer({
         ...summary,
-        ...colorAnswer(namedColor(slug ?? "")),
+        ...(color ? { color } : {}),
         mine,
         total,
         page,

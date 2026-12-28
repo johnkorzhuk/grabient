@@ -1,7 +1,8 @@
 /* The colors people ask about by name. Every CSS named color stands at the value CSS gives it, the one a web page
    writes; the common names CSS has no word for stand at the precise list's value (color-name-list, see NOTICE). A page
    about one of them, a collection of it or a search for it, shows its codes. */
-import { hexToSrgb, srgbToOklab } from "./color.ts";
+import { hexToSrgb, toHex } from "./color.ts";
+import { colorCode } from "./css.ts";
 
 const CSS_COLORS =
   "alice blue f0f8ff,antique white faebd7,aqua 00ffff,aquamarine 7fffd4,azure f0ffff,beige f5f5dc,bisque ffe4c4," +
@@ -93,35 +94,16 @@ export interface ColorCodes {
   readonly oklch: string;
 }
 
-/** The codes of a #rrggbb color; null for anything else. */
+/** The codes of a #rrggbb color, each of which reads back as it (css.ts); null for anything else. */
 export function colorCodes(hex: string): ColorCodes | null {
   const srgb = hexToSrgb(hex);
   if (!srgb) return null;
-  const [r, g, b] = srgb;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const chroma = max - min;
-  const light = (max + min) / 2;
-  const saturation = chroma && chroma / (1 - Math.abs(2 * light - 1));
-  const sector = !chroma
-    ? 0
-    : max === r
-      ? (g - b) / chroma
-      : max === g
-        ? (b - r) / chroma + 2
-        : (r - g) / chroma + 4;
-  const hue = (sector * 60 + 360) % 360;
-  const [L, A, B] = srgbToOklab(r, g, b);
-  const C = Math.hypot(A, B);
-  /* a gray has no hue: CSS writes it as none */
-  const H = C < 0.0005 ? "none" : (((Math.atan2(B, A) * 180) / Math.PI + 360) % 360).toFixed(1);
-  const byte = (v: number) => Math.round(v * 255);
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const own = toHex(srgb);
   return {
-    hex: `#${hex.replace(/^#/, "").toLowerCase()}`,
-    rgb: `rgb(${byte(r)} ${byte(g)} ${byte(b)})`,
-    hsl: `hsl(${Math.round(hue) % 360} ${pct(saturation)} ${pct(light)})`,
-    oklch: `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${H})`
+    hex: own,
+    rgb: colorCode("rgb", own),
+    hsl: colorCode("hsl", own),
+    oklch: colorCode("oklch", own)
   };
 }
 

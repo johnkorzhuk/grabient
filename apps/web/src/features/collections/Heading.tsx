@@ -142,7 +142,11 @@ export function Heading(props: {
             {props.doc.description}
           </p>
         </Show>
-        <span class={styles.facts} data-saved={props.savedFrom ? "" : undefined}>
+        <span
+          class={styles.facts}
+          data-saved={props.savedFrom ? "" : undefined}
+          data-color={props.color ? "" : undefined}
+        >
           <Show when={props.visibility === "private"}>
             <Label>{t("Private")}</Label>
           </Show>
@@ -201,7 +205,9 @@ export function Heading(props: {
           <Show when={props.color}>
             {color => (
               <>
-                <Text variant="ui">·</Text>
+                <span class={styles.wide}>
+                  <Text variant="ui">·</Text>
+                </span>
                 <ColorCodes hex={color().hex} format={codeFormat()} />
               </>
             )}

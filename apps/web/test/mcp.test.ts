@@ -1744,8 +1744,8 @@ describe("the tools", () => {
       name: "burgundy",
       hex: "#900020",
       rgb: "rgb(144 0 32)",
-      hsl: "hsl(347 100% 28%)",
-      oklch: "oklch(41.3% 0.166 20.8)"
+      hsl: "hsl(346.7 100% 28.2%)",
+      oklch: "oklch(41.30% 0.1661 20.77)"
     });
     expect(
       (await call(env, token, "search_palettes", { query: "#800020", limit: 1 })).value.color

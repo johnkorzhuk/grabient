@@ -9,7 +9,7 @@ import {
   slugWords,
   sortCollectionItems
 } from "../../features/collections/address.ts";
-import { DEFAULT_SEED } from "../../lib/page-meta.ts";
+import { DEFAULT_SEED, SHEET_PALETTES } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
 import { listWords } from "../../lib/words.ts";
 import { collectionBySlug } from "../collections/read.ts";
@@ -31,7 +31,6 @@ import {
   keptReads,
   type MontagePalette,
   montageAnswer,
-  SHEET_PALETTES,
   sheetAnswer,
   sheetSvgAnswer
 } from "./montages.ts";
@@ -99,7 +98,8 @@ const collectionOf = (env: Pick<PictureEnv, "DB">, slug: string, changed: number
           style: item.style,
           steps: item.steps,
           angle: item.angle,
-          likes: item.likes
+          likes: item.likes,
+          ...(item.look ? { look: item.look } : {})
         }));
       return {
         title: doc.title,

@@ -331,18 +331,29 @@ export async function drawCardOver(
   return encodePng(width, height, canvas.data);
 }
 
-/* A sheet's paper (the light theme's solid paper), the room between its rows, their corners' radius, and the share of
-   a row its chips take. */
+/* A sheet's paper (the light theme's solid paper), the room between its rows, their corners' radius, the share of a
+   row its chips take, and the paper between a row's look and its chips where they are apart. */
 export const PAPER: Rgb = [250, 249, 247];
 const ROW_GAP = 24;
 export const CORNER = 14;
 const CHIP_SHARE = 0.42;
+const SPLIT = 8;
 
-/** A palette as a sheet's row shows it: its look blended or banded left to right, and its keyframes' colors as chips. */
+/** A palette as a sheet's row shows it: its look blended or banded left to right, and its colors as chips. */
 export interface SheetRow {
   look: Look;
   chips: readonly Rgb[];
+  /** the look is not its chips' own bands (a blend, or more bands than are listed): a line of paper between the two
+      keeps bands over chips of other widths from reading as one row drawn wrong */
+  apart?: boolean;
 }
+/** The row of a look and the colors its palette is listed by (engine/listed.ts): one band to a chip where they are the
+    same colors, else the look over its chips. */
+export const sheetRow = (look: Look, listed: readonly Stop[]): SheetRow => ({
+  look,
+  chips: listed.map(stop => toRgb(stop.rgb)),
+  apart: !isSwatchStyle(look.style) || look.colors.length !== listed.length
+});
 
 /** A look laid left to right: a swatch style as bands, any other as a blend. */
 export const across = (look: Look): Look => ({
@@ -398,8 +409,12 @@ export function sheetBoxes(count: number, width: number, height: number): SheetB
   });
 }
 
+/** Where a row's look is drawn: over its chips, a line of paper between them where they are apart. */
+export const stripBox = (row: Pick<SheetRow, "apart">, { strip }: SheetBox): Box =>
+  row.apart ? { ...strip, height: strip.height - SPLIT } : strip;
+
 /** Several palettes as a sheet, the picture a collection's page shows of it: on the paper under the wordmark, a row to
-    each, its look running left to right over a chip to each of its keyframes with its hex, as image searches show
+    each, its look running left to right over a chip to each of its colors with its hex, as image searches show
     palettes. The rows share the height under the wordmark's bar; the wordmark's bar runs the first row's colors. */
 export async function drawSheet(
   rows: readonly SheetRow[],
@@ -411,7 +426,7 @@ export async function drawSheet(
   for (let at = 0; at < canvas.data.length; at += 3) canvas.data.set(paper, at);
   const boxes = sheetBoxes(rows.length, width, height);
   for (const [i, row] of rows.entries()) {
-    paintLook(canvas, across(row.look), boxes[i].strip);
+    paintLook(canvas, across(row.look), stripBox(row, boxes[i]));
     await paintChips(canvas, row.chips, boxes[i].chips);
     roundCorners(canvas, boxes[i].row, CORNER);
   }

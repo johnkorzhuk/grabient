@@ -3,12 +3,16 @@
    what it is handed, each palette as it was saved unless the address sets style, steps or angle for all of them.
    Turned off for the site, a montage is refused before its palettes are read. */
 import { decodePalette, encodePalette } from "@grabient/engine/codec.ts";
+import { effectView } from "@grabient/engine/effect.ts";
+import { listedStops } from "@grabient/engine/listed.ts";
 import { joined } from "@grabient/server/shared-work.ts";
+import { lookKind } from "../../features/editor/look.ts";
 import { PAGE } from "../../lib/cache.ts";
+import { SHEET_PALETTES } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
 import { addressParams, type Saved, viewAt } from "../files/address.ts";
 import { MONTAGE_PALETTES } from "./montage-address.ts";
-import { drawSheet, drawWedges, keyframeColors, lookOf } from "./paint.ts";
+import { drawSheet, drawWedges, lookOf, sheetRow } from "./paint.ts";
 import {
   answerPicture,
   drawingPaused,
@@ -23,14 +27,14 @@ import { CARD, montageSize, SHEET } from "./size.ts";
 /* How the wedges are drawn: a new drawing names itself anew, so a card kept in R2 is drawn again */
 const WEDGES = "wedges-smooth";
 /* How a sheet is drawn, named as the wedges are */
-const SHEET_DRAWING = "sheet-1";
-/** The most palettes a sheet shows: its rows. */
-export const SHEET_PALETTES = 8;
+const SHEET_DRAWING = "sheet-2";
 
 export interface MontagePalette extends Saved {
   seed: string;
   /** How many like it, where its read knows: a collection's sheet weighs it between palettes that look alike. */
   likes?: number;
+  /** The whole look its collection keeps it in, where it keeps one (features/editor/look.ts). */
+  look?: string | null;
 }
 
 /* What a picture reads, kept a few minutes in this isolate: every size, view, HEAD and refused retry of one card reads
@@ -152,21 +156,22 @@ export async function montageAnswer(
   return montagePicture(request, env, palettes, branded, keep);
 }
 
-/** A sheet's rows: the first eight of the palettes that are palettes, each as it was saved. */
+/** A sheet's rows: the first eight of the palettes that are palettes, each as it was saved; one its collection keeps
+    playing an effect as the blend the effect is drawn from, which is how its page and its files read it. */
 function sheetRows(palettes: readonly MontagePalette[]) {
   const none = new URLSearchParams();
   return palettes.slice(0, SHEET_PALETTES).flatMap(saved => {
     const palette = decodePalette(saved.seed);
     if (!palette) return [];
+    const own = lookKind(saved.look) ? { ...saved, ...effectView(palette) } : saved;
     return [
-      { seed: encodePalette(palette), palette, view: viewAt(none, palette.anchors.length, saved) }
+      { seed: encodePalette(palette), palette, view: viewAt(none, palette.anchors.length, own) }
     ];
   });
 }
-const drawnRow = ({ palette, view }: ReturnType<typeof sheetRows>[number]) => ({
-  look: lookOf(palette, view),
-  chips: keyframeColors(palette)
-});
+/* its chips are the palette's colors as its page and its files list them, in the view its row draws */
+const drawnRow = ({ palette, view }: ReturnType<typeof sheetRows>[number]) =>
+  sheetRow(lookOf(palette, view), listedStops(palette, view));
 
 /** A sheet's answer: refused while drawing is off, as a montage is, else its palettes read once per `key` in this
     isolate and the first eight drawn as rows, each as it was saved: a search's first eight, or the eight that show a

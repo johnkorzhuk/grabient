@@ -1,4 +1,3 @@
-import { colorFacts, namedColor } from "@grabient/engine/named-colors.ts";
 import { msg } from "@grabient/i18n";
 import { json } from "@grabient/server/auth/http.ts";
 import { replica } from "@grabient/server/db/d1.ts";
@@ -14,6 +13,7 @@ import { NO_STORE } from "../../lib/cache.ts";
 import { askedLocale, localizeCollections } from "../mcp/admin/translations.ts";
 import { tagColors } from "../search/tags.ts";
 import { publicOrigin } from "../seo/site.ts";
+import { collectionColor } from "./color.ts";
 import { copyStanding, forkCollection, heldCopy } from "./copies.ts";
 import { withWritten } from "./files.ts";
 import {
@@ -164,8 +164,9 @@ export async function collectionAnswer(request: Request, env: Env): Promise<Resp
       localizeCollections(db, askedLocale(url), [found]),
       tagColors(env, found.tags)
     ]);
-    /* a collection of one color, by its address, gives the color's codes as its page does */
-    const color = colorFacts(namedColor(at.slug));
+    /* a collection of one color, by its address, gives the color's codes, its shades and the colors that go with it, as
+       its page does */
+    const color = await collectionColor(at.slug);
     return publicJson(
       withUrl(publicOrigin(env, request), {
         ...doc!,

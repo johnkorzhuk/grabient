@@ -9,6 +9,7 @@ import { untrack } from "solid-js";
 import * as v from "valibot";
 import { offline } from "../../app/connection.ts";
 import { attempt, type Failed, failed, freshFor, getJson } from "../../lib/query.ts";
+import { collectionColor } from "../../server/collections/color.ts";
 import { withWritten } from "../../server/collections/files.ts";
 import { collectionBySlug, collectionVisibility } from "../../server/collections/read.ts";
 import { publicCollections, suggestCollections } from "../../server/collections/search.ts";
@@ -91,8 +92,13 @@ const readCollection = createIsomorphicFn()
       localizeDocument(db, asked(), doc),
       tagColors(env, doc.tags)
     ]);
+    const color = await collectionColor(slug);
     return {
-      doc: { ...shown, tagColors: colors },
+      doc: {
+        ...shown,
+        tagColors: colors,
+        ...(color ? { color: { related: color.related } } : {})
+      },
       ...(languages.length ? { languages } : {}),
       fetchedAt: Date.now()
     };

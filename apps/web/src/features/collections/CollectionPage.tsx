@@ -1,18 +1,14 @@
 import { decodePalette } from "@grabient/engine";
-import { colorKin, type KinKind } from "@grabient/engine/color-kin.ts";
-import { effectView } from "@grabient/engine/effect.ts";
 import { namedColor } from "@grabient/engine/named-colors.ts";
-import { DEFAULT_LOCALE, locale, localHref, msg, rich, t } from "@grabient/i18n";
+import { localHref, msg, rich, t } from "@grabient/i18n";
 import { Button } from "@grabient/ui/Button.tsx";
 import { Curation } from "@grabient/ui/Curation.tsx";
 import { Fit, type FitVote } from "@grabient/ui/Fit.tsx";
-import { FormatStrip, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { PaletteGrid } from "@grabient/ui/PaletteGrid.tsx";
 import { PaletteCardPlaceholder } from "@grabient/ui/PalettePlaceholder.tsx";
 import { Placeholder } from "@grabient/ui/Placeholder.tsx";
 import { RemovePress, UndoPress } from "@grabient/ui/RemovePress.tsx";
-import { Rule } from "@grabient/ui/Rule.tsx";
 import { SaveToCollection } from "@grabient/ui/SaveToCollection.tsx";
 import { Segmented } from "@grabient/ui/Segmented.tsx";
 import { Status } from "@grabient/ui/Status.tsx";
@@ -43,7 +39,7 @@ import list from "../../app/list.module.css";
 import { OfflineWays } from "../../app/OfflineList.tsx";
 import { ShellContext } from "../../app/shell.ts";
 import { isNextUndo, record, type Step, undo } from "../../app/undo.ts";
-import { collectionSheet, relTo, SHEET_SIZE } from "../../lib/page-meta.ts";
+import { relTo } from "../../lib/page-meta.ts";
 import { hexesOf } from "../../lib/palette.ts";
 import { failed } from "../../lib/query.ts";
 import { listWords } from "../../lib/words.ts";
@@ -58,7 +54,7 @@ import {
 } from "../account/collections.ts";
 import { account, isAdmin, loginHref, sessionReady } from "../account/session.ts";
 import { accountView, onAccountChange, syncStatus } from "../account/state.ts";
-import { minuteOf, nameOf, paletteHref, relativeAge } from "../gallery/drawing.ts";
+import { minuteOf, relativeAge } from "../gallery/drawing.ts";
 import {
   cardPlays,
   drawnIn,
@@ -86,8 +82,8 @@ import {
 import { createChecklists, failedWrite } from "./collect.ts";
 import styles from "./collections.module.css";
 import { createDeletable } from "./deletable.ts";
+import { Foot } from "./Foot.tsx";
 import { Heading } from "./Heading.tsx";
-import { type CodeRow, HexCodes } from "./HexCodes.tsx";
 import { ItemCard } from "./ItemCard.tsx";
 import { Notes } from "./Notes.tsx";
 import { listBack, recallList, rememberOrder } from "./navigation.ts";
@@ -95,7 +91,6 @@ import { collectionGone, forgetPalette, paletteGone, recallCollection } from "./
 import { listSearch, pageSearch } from "./params.ts";
 import { collectionQuery, type Found, forgetStates, stateQuery } from "./queries.ts";
 import { ITEM_TITLE_MAX, type Visibility } from "./schema.ts";
-import { COLLECTION_FORMATS, collectionTakings } from "./take.ts";
 import type { CollectionDocument, CollectionItem, CopyStanding, ViewerState } from "./types.ts";
 
 type ViewerRead = ViewerState & { collection?: CollectionDocument };
@@ -160,11 +155,6 @@ export function CollectionPage(props: {
     setNote(message);
     setError(isError);
   };
-  /* the collection's own files, for its strip under the cards */
-  const files = collectionTakings(() => {
-    const c = doc();
-    return { slug: c?.slug ?? props.slug, updatedAt: c?.updatedAt ?? 0 };
-  }, say);
   /* the loader read the collection before the page was drawn, so its answer is always at hand */
   const answer = () => found.data;
   /* what the page was read as: a read that failed keeps what it showed, a list's summary or the collection */
@@ -404,73 +394,6 @@ export function CollectionPage(props: {
     const gone = [...removals().values()].map(r => r.item).filter(item => !held.has(keyOf(item)));
     return gone.length ? sortCollectionItems([...ordered(), ...gone], props.order) : ordered();
   });
-  /* the collection's palettes as its list of hex codes says them, in the page's order. Each row is its card in
-     words: linked where the card's Edit leads (the palette in the page's view over the one the collection saved it
-     in, playing the look the collection keeps it in while the page draws every palette as saved) and named as the
-     card is, by the collection's own title, else, on the English page, the title written for it, whatever view or
-     effect the page draws it in, else what its colors call it, read as an effect's page reads them where it plays
-     one. Its codes are its own colors, one to a keyframe, as the sheet's chips are */
-  /* the titles written for the collection's palettes, in English, as its public read brought them: an admin's and an
-     owner's page is drawn from another read of the same collection, which brings none, and its list names its
-     palettes as every reader's does. None on a page in another language, which names its palettes in its own */
-  const written = createMemo(
-    () =>
-      new Map(
-        locale() === DEFAULT_LOCALE
-          ? (data()?.doc?.items ?? []).flatMap(item =>
-              item.written ? [[keyOf(item), item.written] as const] : []
-            )
-          : []
-      )
-  );
-  /* a collection of one color, by its address: the color's shades and the colors that go with it by their hues, each
-     a palette of its own, listed as the collection's palettes' codes are and linked to its page as bands, a band a
-     color. No page of its own (John, 22 Nov 2026, of a page per color: "if we can make it work then maybe its worth
-     pursuing", and of this list on staging: "if its just collections your adding go ahead and get that into prod") */
-  const KIN: Record<KinKind, () => string> = {
-    shades: () => t("Shades"),
-    complementary: () => t("Complementary"),
-    analogous: () => t("Analogous"),
-    triadic: () => t("Triadic"),
-    split: () => t("Split complementary")
-  };
-  const kinRows = createMemo((): CodeRow[] => {
-    const color = namedColor(props.slug);
-    return color
-      ? colorKin(color.hex).map(kin => {
-          const href = paletteHref(
-            { seed: kin.seed, style: "linearSwatches", steps: kin.hexes.length, angle: 90 },
-            props.view.size
-          );
-          return { key: kin.kind, name: KIN[kin.kind](), href, rel: relTo(href), hexes: kin.hexes };
-        })
-      : [];
-  });
-  const codeRows = createMemo((): CodeRow[] =>
-    ordered().map(item => {
-      const own = inputOf(item);
-      const shown = drawnIn(own, props.view, null, lookFinish(item.look));
-      const plays = cardPlays(
-        props.view,
-        null,
-        item.kseed,
-        item.look ? lookEffect(item.kseed, item.look) : null
-      );
-      const palette = plays ? decodePalette(item.kseed) : null;
-      const href = paletteHref(shown, props.view.size, plays, true);
-      return {
-        key: keyOf(item),
-        name:
-          item.title ??
-          item.written ??
-          written().get(keyOf(item)) ??
-          nameOf(palette ? { ...shown, ...effectView(palette) } : shown),
-        href,
-        rel: relTo(href),
-        hexes: hexesOf({ seed: item.kseed, steps: 0 })
-      };
-    })
-  );
   const removedKey = (item: CollectionItem) => {
     const key = keyOf(item);
     return removals().has(key) && !doc()?.items.some(i => keyOf(i) === key) ? key : null;
@@ -1023,8 +946,6 @@ export function CollectionPage(props: {
                     )}
                   </For>
                 </PaletteGrid>
-                {/* its own section under the cards, set apart by the rule: its first palettes as one picture, which
-                    image searches show, and the files it is written as, for readers and for programs alike */}
                 <Show
                   when={
                     !provisional() &&
@@ -1032,55 +953,13 @@ export function CollectionPage(props: {
                     current().items.length > 0
                   }
                 >
-                  <div class={styles.apart}>
-                    <Rule />
-                    <Show when={kinRows().length}>
-                      <HexCodes
-                        rows={kinRows()}
-                        heading={t("Shades and matching colors")}
-                        id="collection-kin"
-                      />
-                    </Show>
-                    <section class={styles.files} aria-labelledby="collection-export">
-                      <Text variant="h2" as="h2" id="collection-export">
-                        {t("Export")}
-                      </Text>
-                      <img
-                        class={styles.sheetPicture}
-                        src={collectionSheet(current().slug, current().updatedAt)}
-                        alt={t("{title}: a collection of color palettes", {
-                          title: current().title
-                        })}
-                        width={SHEET_SIZE.width}
-                        height={SHEET_SIZE.height}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <FormatStrip
-                        size="md"
-                        variant="paper"
-                        copy={COLLECTION_FORMATS.copy}
-                        download={COLLECTION_FORMATS.download}
-                        link={COLLECTION_FORMATS.link}
-                        swatches={SWATCH_CHIPS}
-                        onCopy={files.copy}
-                        onDownload={files.download}
-                        onLink={files.link}
-                      />
-                      <div class={styles.fileLinks}>
-                        <a class={styles.inline} href={`/${current().slug}.md`}>
-                          {t("This page as Markdown")}
-                        </a>
-                        <a class={styles.inline} href="/llms.txt">
-                          {t("Guide for AI agents")}
-                        </a>
-                        <a class={styles.inline} href={localHref("/mcp-server")}>
-                          {t("MCP server")}
-                        </a>
-                      </div>
-                    </section>
-                    <HexCodes rows={codeRows()} />
-                  </div>
+                  <Foot
+                    doc={current()}
+                    items={ordered()}
+                    read={data()?.doc}
+                    view={props.view}
+                    say={say}
+                  />
                 </Show>
               </div>
             </>

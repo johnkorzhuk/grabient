@@ -1,3 +1,4 @@
+import { KIN_KINDS } from "@grabient/engine/kin.ts";
 import { STYLES } from "@grabient/engine/view.ts";
 import * as v from "valibot";
 import { RISING_FRAMES } from "../../lib/orders.ts";
@@ -85,7 +86,19 @@ export const CollectionDocumentSchema = v.object({
   items: v.array(CollectionItemSchema),
   /** each tag's colors, in the tags' order: what a search of its words shows. The reads a page is drawn from bring
       them; the account's copy and a write's answer bring none */
-  tagColors: v.optional(v.array(v.array(v.string())))
+  tagColors: v.optional(v.array(v.array(v.string()))),
+  /** the one color the collection is of, by its address: its shades and the colors that go with it, each the palette
+      they make (server/collections/color.ts). The public reads bring it, as they do the tags' colors; an answer kept
+      from before 28 Dec 2026 gives a color without them, and is read all the same */
+  color: v.optional(
+    v.object({
+      related: v.optional(
+        v.array(
+          v.object({ kind: v.picklist(KIN_KINDS), colors: v.array(v.string()), seed: v.string() })
+        )
+      )
+    })
+  )
 });
 export type CollectionDocument = v.InferOutput<typeof CollectionDocumentSchema>;
 

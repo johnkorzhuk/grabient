@@ -68,7 +68,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      say the server searches and makes palettes with no sign-in (18 Dec 2026), is 0.014 KB more gzipped though a
      character shorter, its words being new to the start, and the new names of the two chunks whose words changed
      with it (the page's and the settings') are the rest: from 298.96 to 299.02 */
-  "/": { route: "src/routes/index.tsx", budget: 299.1 },
+  /* a color's code exact in every format and shown in the reader's own from the first paint (engine/css.ts colorCode,
+     lib/color-format.ts, ui/ColorCodes.tsx, 28 Dec 2026), 0.02 to 0.1 KB of the start every page shares, by the build,
+     took it from 299.02 to 299.11 */
+  "/": { route: "src/routes/index.tsx", budget: 299.2 },
   /* the same took it from 288.9 to 290.7; soft and grain over the effects (their pictures blurred over the gradient,
      the menu's fields beside an effect's, the summary naming them) and the editor's glass after a move (e3636f12) to
      291.2 on 3 Nov 2026 */
@@ -86,7 +89,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
      waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
      it from 300.14 to 302.36 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 302.5 },
+  /* a color's code exact in every format and shown in the reader's own from the first paint (engine/css.ts colorCode,
+     lib/color-format.ts, ui/ColorCodes.tsx, 28 Dec 2026), 0.02 to 0.1 KB of the start every page shares, by the build,
+     took it from 302.49 to 302.57 */
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 302.7 },
   /* the list window's answer to a first move and its reach (ui/window.ts), 0.3 KB on every list's start, took this one
      to 285.3 on 2 Nov 2026, with the glass and the blob already in it */
   /* the silk and the rosette as effects (their names and settings, as every page) took it from 285.4 to 286.0 on
@@ -145,7 +151,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
        waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
        it from 293.75 to 295.97 */
-    budget: 296.5
+    /* the lower part of its page made anew (28 Dec 2026, John: "feels sloppily done ... perhaps we should add a toggle
+       here or read the global color user options so the user can see and copy the different color formats"): the
+       Color format control, the strips' presses and arrows and every code written in another format as they stand
+       (features/collections/Foot.tsx, Colors.tsx, strips.ts) took it from 296.09 to 296.81. The shades' and matching
+       colors' math left it, being the server's now (server/collections/color.ts) and loaded only where no public read
+       brings them, and what draws a list anew loads once the page is idle (strips-draw.ts) */
+    budget: 296.9
   },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone. The effects (the fluted glass and the blob as styles:
@@ -184,7 +196,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
        waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
        it from 335.12 to 337.35 */
-    budget: 337.5
+    /* a color's exact codes, as "/", took it from 337.46 to 337.52 to 337.58, by the build, on 28 Dec 2026 */
+    budget: 337.7
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -221,7 +234,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
        waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
        it from 300.71 to 302.92 */
-    budget: 303
+    /* a color's exact codes, as "/", took it from 302.97 to 303.07 on 28 Dec 2026 */
+    budget: 303.2
   },
   /* the silk and the rosette as effects took it from 224.7 to 225.1 on 2 Nov 2026, as every page; soft and grain (the
      view's parts in every address, the header's swatch) from 225.2 to 226.6 */
@@ -239,7 +253,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that
      waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
      it from 233.70 to 235.91 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 236 },
+  /* a color's exact codes, as "/", took it from 235.94 to 236.0 on 28 Dec 2026 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 236.1 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the
@@ -270,8 +285,10 @@ const BUDGETS = {
   // stylesheet from 28.8 KB to 29.1 on 30 Oct 2026; a palette's examples page (features/examples) to 30.6 on 31 Oct,
   // and its rebuild as six sections with a masonry of ten media (10.4 KB of its own, gzipped alone) from 31.0 to 35.4
   // the same day; the ad in a palette list's first cell (features/list/ListAd.module.css) from 36.7 to 37.1 on 27 Nov
-  // 2026
-  stylesheet: 37.5,
+  // 2026; the strips of a collection's colors and the column its export stands in (features/collections/
+  // colors.module.css), and a color's code shown in the reader's own format from the first paint (ui/spelled.module.css
+  // and ColorCodes.module.css), from 37.0 to 37.7 on 28 Dec 2026
+  stylesheet: 37.8,
   // the glass's Shadertoy text took the largest from 11.4 KB to 13.6 on 1 Nov 2026, until the Shadertoy spelling went
   // (3 Nov 2026); its GLSL and WebGL page and its WGSL and WebGPU page load apart, 4.0 and 6.7 KB, beside the pages'
   // design, 5.7. The aurora (11 Nov 2026): its model and its SVG writer (engine/aurora.ts, aurora-svg.ts), which
@@ -368,8 +385,11 @@ const BUDGETS = {
   // a request with no token is and what it may spend (server/mcp/open.ts), the server answering both kinds of caller,
   // its owner's alert, and the words the agent files, the skill and the connect page say of it took it from 1518.0 to
   // 1520.5 to 1521.0, by the build, and left its first request at 177.5. The budget stands a kilobyte and a half
-  // over the highest of them
-  worker: 1522.5,
+  // over the highest of them. A collection's colors worked out in one place for its page, its sheet, its Markdown, its
+  // JSON and an agent's answer (28 Dec 2026: engine/listed.ts, server/collections/color.ts), its strips as the server
+  // writes them, and their words in 16 languages took it from 1522.1 to 1523.2 to 1524.4, by the build. The budget
+  // stands as far over the highest of them
+  worker: 1526,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -439,8 +459,10 @@ const BUDGETS = {
   // chunks differ), which this was raised 0.1 for. It stood at 177.51 with the slow-press report (6 Dec 2026) and
   // stood between 177.52 and 177.54 after that day's search changes, none of which loads here: the chunks beside it
   // were renamed, and a name is a few bytes. That left as little as 0.06 under the budget, inside the same spread, so
-  // it is raised 0.1 again
-  firstRequest: 177.7
+  // it is raised 0.1 again. The strips of a collection's colors as the server writes them (28 Dec 2026:
+  // features/collections/strips-draw.ts and the page's lower part, Foot.tsx and Colors.tsx) took it from 177.53 to
+  // 178.63, and it stands as far under
+  firstRequest: 178.8
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

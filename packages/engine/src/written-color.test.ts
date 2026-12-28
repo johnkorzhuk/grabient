@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { golden } from "../test/support.ts";
-import { hexToSrgb, srgbToLch, srgbToOklab } from "./color.ts";
+import { hexToSrgb, srgbToLch } from "./color.ts";
 import { colorCodes } from "./named-colors.ts";
 import { colorsIn, readColor } from "./written-color.ts";
 
@@ -51,7 +51,7 @@ describe("a color written in any form CSS takes", () => {
     }
   });
 
-  test("is the color a page's codes for it show: its rgb exactly, its rounded hsl and oklch unnoticeably near", () => {
+  test("is the color a page's codes for it show, in every spelling", () => {
     for (const hex of [
       "#800020",
       "#ffd700",
@@ -62,12 +62,7 @@ describe("a color written in any form CSS takes", () => {
       "#00f6d4"
     ]) {
       const codes = colorCodes(hex)!;
-      expect(readColor(codes.hex)).toBe(hex);
-      expect(readColor(codes.rgb)).toBe(hex);
-      for (const code of [codes.hsl, codes.oklch]) {
-        const [a, b] = [readColor(code)!, hex].map(h => srgbToOklab(...hexToSrgb(h)!));
-        expect(Math.hypot(...a.map((v, i) => v - b[i])), code).toBeLessThan(0.01);
-      }
+      for (const code of Object.values(codes)) expect(readColor(code), code).toBe(hex);
     }
   });
 });

@@ -1,5 +1,6 @@
 import { cssLine } from "@grabient/engine/css.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
+import { listedStops } from "@grabient/engine/listed.ts";
 import type { Palette } from "@grabient/engine/palette.ts";
 import { drawnStops } from "@grabient/engine/soft.ts";
 import {
@@ -88,20 +89,14 @@ export const addressOf = (origin: string, s: Shown) => `${origin}/${s.seed}${que
 export const fileOf = (origin: string, s: Shown, format: "png" | "svg" | "css") =>
   `${origin}/${s.seed}.${format}${query(s)}`;
 
-/** The colors a card lists. A swatch view's bands, past 12 the band nearest each of the palette's own colors, so each
-    is one the view draws; else its own colors, one a keyframe, which a gradient blends between. */
-export function colorsOf(s: Shown): string[] {
-  const own = s.palette.anchors.length;
-  const stops = sampleStops(s.palette, isSwatchStyle(s.style) ? s.steps : own);
-  const kept =
-    stops.length > 12
-      ? Array.from(
-          { length: own },
-          (_, i) => stops[Math.round((i * (stops.length - 1)) / (own - 1))]!
-        )
-      : stops;
-  return kept.map(stop => stop.hex);
-}
+/* An app draws a Swatches view from a card's colors (the skill says so), so a card lists more bands than a page does,
+   each as often as it is drawn. */
+const BANDS_MAX = 12;
+/** The colors a card lists, by the rule every page and file lists them by (engine/listed.ts): a swatch view's bands,
+    past BANDS_MAX the band nearest each of the palette's own colors, so each is one the view draws; else its own
+    colors, one a keyframe, which a gradient blends between. */
+export const colorsOf = (s: Shown): string[] =>
+  listedStops(s.palette, s, BANDS_MAX).map(stop => stop.hex);
 
 /** A palette as every answer shows it. `more` is what a list knows of it besides: its likes, when it was saved. */
 export const card = (
