@@ -70,14 +70,9 @@
     justify-items: start;
   }
   .sheet {
-    display: grid;
-    gap: var(--space-s2);
-    margin: 0;
-    & img {
-      width: 100%;
-      height: auto;
-      border-radius: var(--radius-surface);
-    }
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-surface);
   }
   /* as many strips to a row as leave each room for the longest code, two on a phone. Every row's names stand on one
      line and its strips end on one, whatever each holds: a strip's bars share the height of its row's longest */

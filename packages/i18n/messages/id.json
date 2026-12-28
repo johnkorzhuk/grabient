@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% dipetakan ke gamut",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, other {Kirim ulang dalam # dtk}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "{sent} terkirim, {skipped} dilewati, {failed} gagal, {left} tersisa.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} dari {count, plural, other {# palet}} di dalamnya, dipilih untuk menampilkan semua warnanya.",
   "{space} color space. Click to hide.": "Ruang warna {space}. Klik untuk menyembunyikan.",
   "{space} color space. Click to keep.": "Ruang warna {space}. Klik untuk mempertahankan.",
   "{space} limit": "batas {space}",

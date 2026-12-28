@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "ปรับเข้าขอบเขตสี {percent}%",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, other {ส่งอีกครั้งใน # วินาที}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "ส่งแล้ว {sent}, ข้าม {skipped}, ล้มเหลว {failed}, เหลือ {left}",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} จาก {count, plural, other {# พาเลตต์}} ในคอลเลกชันนี้ เลือกมาเพื่อแสดงสีทั้งหมด",
   "{space} color space. Click to hide.": "ปริภูมิสี {space} คลิกเพื่อซ่อน",
   "{space} color space. Click to keep.": "ปริภูมิสี {space} คลิกเพื่อคงไว้",
   "{space} limit": "ขีดจำกัด {space}",

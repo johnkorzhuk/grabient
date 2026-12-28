@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% được ánh xạ gam màu",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, other {Gửi lại sau #s}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "Đã gửi {sent}, bỏ qua {skipped}, lỗi {failed}, còn lại {left}.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} trong số {count, plural, other {# bảng màu}}, được chọn để cho thấy mọi màu của bộ sưu tập.",
   "{space} color space. Click to hide.": "Không gian màu {space}. Nhấp để ẩn.",
   "{space} color space. Click to keep.": "Không gian màu {space}. Nhấp để giữ.",
   "{space} limit": "giới hạn {space}",

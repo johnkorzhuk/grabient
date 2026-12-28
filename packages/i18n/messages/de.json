@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "Gamut-Mapping: {percent} %",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, one {Erneut senden in # s} other {Erneut senden in # s}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "{sent} gesendet, {skipped} übersprungen, {failed} fehlgeschlagen, {left} ausstehend.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} von {count, plural, one {# Palette} other {# Paletten}}, so gewählt, dass sie alle Farben der Sammlung zeigen.",
   "{space} color space. Click to hide.": "Farbraum {space}. Klicken zum Ausblenden.",
   "{space} color space. Click to keep.": "Farbraum {space}. Klicken zum Festhalten.",
   "{space} limit": "Grenze von {space}",

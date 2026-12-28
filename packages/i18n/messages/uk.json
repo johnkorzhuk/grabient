@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% зведено до охоплення",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, one {Надіслати знову через # с} few {Надіслати знову через # с} many {Надіслати знову через # с} other {Надіслати знову через # с}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "Надіслано: {sent}, пропущено: {skipped}, помилок: {failed}, залишилося: {left}.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} із {count, plural, one {# палітри} few {# палітр} many {# палітр} other {# палітри}}: дібрані так, щоб показати всі кольори колекції.",
   "{space} color space. Click to hide.": "Колірний простір {space}. Клацніть, щоб сховати.",
   "{space} color space. Click to keep.": "Колірний простір {space}. Клацніть, щоб закріпити.",
   "{space} limit": "межа {space}",

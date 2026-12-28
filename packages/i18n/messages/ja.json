@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% が色域マッピング済み",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds}秒後に再送信",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "送信 {sent}、スキップ {skipped}、失敗 {failed}、残り {left}。",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{count}件のパレットから、すべての色が伝わるように選んだ{shown}件です。",
   "{space} color space. Click to hide.": "{space} 色空間。クリックで非表示。",
   "{space} color space. Click to keep.": "{space} 色空間。クリックで固定。",
   "{space} limit": "{space} の限界",

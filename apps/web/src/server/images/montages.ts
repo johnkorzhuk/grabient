@@ -8,7 +8,6 @@ import { listedStops } from "@grabient/engine/listed.ts";
 import { joined } from "@grabient/server/shared-work.ts";
 import { lookKind } from "../../features/editor/look.ts";
 import { PAGE } from "../../lib/cache.ts";
-import { SHEET_PALETTES } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
 import { addressParams, type Saved, viewAt } from "../files/address.ts";
 import { MONTAGE_PALETTES } from "./montage-address.ts";
@@ -28,6 +27,8 @@ import { CARD, montageSize, SHEET } from "./size.ts";
 const WEDGES = "wedges-smooth";
 /* How a sheet is drawn, named as the wedges are */
 const SHEET_DRAWING = "sheet-2";
+/** The most palettes a sheet shows: its rows. */
+export const SHEET_PALETTES = 8;
 
 export interface MontagePalette extends Saved {
   seed: string;

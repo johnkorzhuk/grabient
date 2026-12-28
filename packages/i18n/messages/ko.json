@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% 색역 매핑",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, other {#초 후 다시 보내기}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "보냄 {sent}, 건너뜀 {skipped}, 실패 {failed}, 남음 {left}.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{count, plural, other {팔레트 #개}} 중에서 컬렉션의 모든 색이 보이도록 고른 {shown}개예요.",
   "{space} color space. Click to hide.": "{space} 색 공간. 클릭하면 숨겨져요.",
   "{space} color space. Click to keep.": "{space} 색 공간. 클릭하면 계속 표시돼요.",
   "{space} limit": "{space} 한계",

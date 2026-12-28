@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "مواءمة النطاق {percent}%",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, zero {أعد الإرسال بعد # ث} one {أعد الإرسال بعد # ث} two {أعد الإرسال بعد # ث} few {أعد الإرسال بعد # ث} many {أعد الإرسال بعد # ث} other {أعد الإرسال بعد # ث}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "أُرسل {sent}، وتُخطي {skipped}، وفشل {failed}، ويتبقى {left}.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} من {count, plural, zero {# لوحات} one {لوحة واحدة} two {لوحتين} few {# لوحات} many {# لوحة} other {# لوحة}} فيها، اختيرت لتُظهر كل ألوانها.",
   "{space} color space. Click to hide.": "فضاء الألوان {space}. انقر لإخفائه.",
   "{space} color space. Click to keep.": "فضاء الألوان {space}. انقر لإبقائه.",
   "{space} limit": "حد {space}",

@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% 经色域映射",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, other {# 秒后重新发送}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "已发送 {sent}，已跳过 {skipped}，失败 {failed}，剩余 {left}。",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "从 {count, plural, other {# 个调色板}}中选出的 {shown} 个，涵盖合集的所有颜色。",
   "{space} color space. Click to hide.": "{space} 色彩空间。点击隐藏。",
   "{space} color space. Click to keep.": "{space} 色彩空间。点击保留。",
   "{space} limit": "{space} 边界",

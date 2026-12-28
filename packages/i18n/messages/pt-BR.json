@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% mapeado à gama",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, one {Reenviar em #s} many {Reenviar em #s} other {Reenviar em #s}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "{sent} enviados, {skipped} pulados, {failed} com falha, {left} faltando.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} de suas {count, plural, one {# paleta} many {# de paletas} other {# paletas}}, escolhidas para mostrar todas as suas cores.",
   "{space} color space. Click to hide.": "Espaço de cores {space}. Clique para ocultar.",
   "{space} color space. Click to keep.": "Espaço de cores {space}. Clique para fixar.",
   "{space} limit": "limite do {space}",

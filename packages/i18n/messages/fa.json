@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% با نگاشت گاموت",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, one {ارسال دوباره پس از # ثانیه} other {ارسال دوباره پس از # ثانیه}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "{sent} فرستاده‌شده، {skipped} ردشده، {failed} ناموفق، {left} باقی‌مانده.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} پالت از {count, plural, one {# پالت} other {# پالت}} این مجموعه که همه رنگ‌های آن را نشان می‌دهند.",
   "{space} color space. Click to hide.": "فضای رنگی {space}. برای پنهان کردن، کلیک کنید.",
   "{space} color space. Click to keep.": "فضای رنگی {space}. برای نگه‌داشتن، کلیک کنید.",
   "{space} limit": "مرز {space}",

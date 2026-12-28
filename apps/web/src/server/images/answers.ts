@@ -9,7 +9,7 @@ import {
   slugWords,
   sortCollectionItems
 } from "../../features/collections/address.ts";
-import { DEFAULT_SEED, SHEET_PALETTES } from "../../lib/page-meta.ts";
+import { DEFAULT_SEED } from "../../lib/page-meta.ts";
 import { json } from "../../lib/responses.ts";
 import { listWords } from "../../lib/words.ts";
 import { collectionBySlug } from "../collections/read.ts";
@@ -31,6 +31,7 @@ import {
   keptReads,
   type MontagePalette,
   montageAnswer,
+  SHEET_PALETTES,
   sheetAnswer,
   sheetSvgAnswer
 } from "./montages.ts";

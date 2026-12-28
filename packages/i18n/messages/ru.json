@@ -1157,7 +1157,6 @@
   "{percent}% gamut-mapped": "{percent}% приведено к охвату",
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": "{seconds, plural, one {Отправить снова через # с} few {Отправить снова через # с} many {Отправить снова через # с} other {Отправить снова через # с}}",
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": "Отправлено: {sent}, пропущено: {skipped}, ошибок: {failed}, осталось: {left}.",
-  "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.": "{shown} из {count, plural, one {# палитры} few {# палитр} many {# палитр} other {# палитры}}: подобраны так, чтобы показать все цвета коллекции.",
   "{space} color space. Click to hide.": "Цветовое пространство {space}. Нажмите, чтобы скрыть.",
   "{space} color space. Click to keep.": "Цветовое пространство {space}. Нажмите, чтобы закрепить.",
   "{space} limit": "предел {space}",

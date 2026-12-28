@@ -2,8 +2,7 @@ import { localHref, rich, t } from "@grabient/i18n";
 import { FormatStrip, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
 import { Rule } from "@grabient/ui/Rule.tsx";
 import { Text } from "@grabient/ui/Text.tsx";
-import { Show } from "solid-js";
-import { collectionSheet, SHEET_PALETTES, SHEET_SIZE } from "../../lib/page-meta.ts";
+import { collectionSheet, SHEET_SIZE } from "../../lib/page-meta.ts";
 import type { ListView } from "../list/appearance.ts";
 import { Colors } from "./Colors.tsx";
 import page from "./collections.module.css";
@@ -38,27 +37,15 @@ function Export(props: {
           {t("Export")}
         </Text>
       </div>
-      <figure class={styles.sheet}>
-        <img
-          src={collectionSheet(props.doc.slug, props.doc.updatedAt)}
-          alt={t("{title}: a collection of color palettes", { title: props.doc.title })}
-          width={SHEET_SIZE.width}
-          height={SHEET_SIZE.height}
-          loading="lazy"
-          decoding="async"
-        />
-        {/* the picture has room for eight: which ones it holds of a larger collection, and why those */}
-        <Show when={props.doc.items.length > SHEET_PALETTES}>
-          <figcaption>
-            <Text variant="small">
-              {t(
-                "{shown} of its {count, plural, one {# palette} other {# palettes}}, chosen to show all its colors.",
-                { shown: SHEET_PALETTES, count: props.doc.items.length }
-              )}
-            </Text>
-          </figcaption>
-        </Show>
-      </figure>
+      <img
+        class={styles.sheet}
+        src={collectionSheet(props.doc.slug, props.doc.updatedAt)}
+        alt={t("{title}: a collection of color palettes", { title: props.doc.title })}
+        width={SHEET_SIZE.width}
+        height={SHEET_SIZE.height}
+        loading="lazy"
+        decoding="async"
+      />
       <div class={styles.taking}>
         <FormatStrip
           size="md"
