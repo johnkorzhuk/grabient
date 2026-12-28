@@ -2,7 +2,12 @@ import { all, batch, first, run } from "@grabient/server/db/d1.ts";
 import { USERNAME_MAX } from "../../../../features/account/username.ts";
 import { isCollectionSlug, slugifyTitle } from "../../../../features/collections/address.ts";
 import { listWords } from "../../../../lib/words.ts";
-import { signalSite, useRecord } from "../../../palette-use/record.ts";
+import {
+  collectionPalettes,
+  paletteTotals,
+  signalSite,
+  useRecord
+} from "../../../palette-use/record.ts";
 import { type CountRow, risingSearches, tally } from "../../../search/counts.ts";
 import { loadVocabulary } from "../../../search/files.ts";
 import { forgetPopular, leadRow, popularLists, rankSearches } from "../../../search/popular.ts";
@@ -240,7 +245,7 @@ export const readerTools: readonly Tool[] = [
     title: "How readers use the palettes",
     hints: READS,
     description:
-      "What readers did with the public palettes in the last days, counted with no address, account or cookie: with a collection, its page's views, each of its palettes' opens and copies by place, and how readers changed its palettes in the editor before taking them; without, the palettes taken most, the collections seen most and the editor's changes. The raw counts: visitor_signals weighs them by place. Readers' use says what is useful, not what is good: the admins' likes and record stand above it.",
+      "What readers did with the public palettes in the last days, counted with no address, account or cookie: with a collection, its page's views, each of its palettes' opens and copies by place, every palette it holds with how many readers had it on screen and the copies and downloads made there for each of them (shown, rate), the counts since counting began, on its page alone (page) and wherever its palettes were used (total), and how readers changed its palettes in the editor before taking them; without, the palettes taken most, in the window and since counting began, the collections seen most and the editor's changes. The raw counts: visitor_signals weighs them by place. Readers' use says what is useful, not what is good: the admins' likes and record stand above it.",
     inputSchema: shape({
       collection: text("A public collection's slug; left out, the whole site."),
       days: whole("The window in days, default 28.", 1, 90),
@@ -275,11 +280,20 @@ export const readerTools: readonly Tool[] = [
         const views = record.collectionViews
           .filter(v => v.slug === slug)
           .reduce((n, v) => n + v.count, 0);
+        const held = await collectionPalettes(c.env, slug, { days });
         return answer({
           collection: slug,
           url: `${c.origin}/${slug}`,
           days,
           views,
+          total: held.total,
+          page: held.page,
+          shown: held.palettes.map(({ seen, taken, ...palette }) => ({
+            ...palette,
+            seen,
+            taken,
+            ...(seen ? { rate: +(taken / seen).toFixed(3) } : {})
+          })),
           palettes: [...palettes]
             .sort((a, b) => b[1].takes + b[1].opens - a[1].takes - a[1].opens)
             .slice(0, limit)
@@ -297,6 +311,7 @@ export const readerTools: readonly Tool[] = [
           .sort((a, b) => b[1].takes - a[1].takes || b[1].opens - a[1].opens)
           .slice(0, limit)
           .map(([seed, t]) => ({ seed, opens: t.opens, takes: t.takes, formats: t.formats })),
+        total: await paletteTotals(c.env, limit),
         collections: [...seen]
           .sort((a, b) => b[1] - a[1])
           .slice(0, limit)

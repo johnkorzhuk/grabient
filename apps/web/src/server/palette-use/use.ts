@@ -24,7 +24,8 @@ import { countAct } from "../visits/count.ts";
    it and the view it was taken in. A palette changed in the editor before it was taken counts as a use of the one that
    was opened, and the change is kept as numbers alone. Nothing names the reader: no address, account or cookie is
    written. Each address counts the same use once a day and at most 300 palettes an hour, and the site at most 50,000 a
-   day; the `palette-use` flag turns the counting off. Rows go after 90 days. */
+   day; the `palette-use` flag turns the counting off. The days' rows go after 90 days; k_palette_totals keeps their sums,
+   which name no day. The palettes of a collection's page a reader had on screen are counted apart (seen.ts). */
 
 export const USE_ACTIONS = ["view", "open", "copy", "download"] as const;
 export const USE_SURFACES = [
@@ -196,9 +197,18 @@ export async function usedResponse(request: Request, env: Env): Promise<Response
   const done = () => new Response(null, { status: 204, headers: NO_STORE });
   if (!sameOrigin(request) || isCrawler(request)) return done();
   if (await flagOff(env, "palette-use")) return done();
-  const input = useInput(await readJson(request, 4096));
-  if (!input) return done();
+  const body = await readJson(request, 4096);
   const address = clientAddress(request) ?? "local";
+  if ((body as { action?: unknown } | null)?.action === "seen") {
+    await import("./seen.ts")
+      .then(m => m.countSeen(env, address, body))
+      .catch(error =>
+        console.error("seen: the count failed", error instanceof Error ? error.message : error)
+      );
+    return done();
+  }
+  const input = useInput(body);
+  if (!input) return done();
   /* a limiter that cannot answer counts nothing */
   const allowed = async (checks: readonly LimitCheck[]) =>
     (await checkLimits(env, checks))?.success === true;
@@ -294,12 +304,13 @@ export async function usedResponse(request: Request, env: Env): Promise<Response
   return done();
 }
 
-/** The six-hour job's step: each day's uses and edits deleted once the day began 90 days ago. */
+/** The six-hour job's step: each day's uses, edits and palettes seen deleted once the day began 90 days ago. */
 export async function prunePaletteUse(env: Pick<Env, "DB">, now = Date.now()): Promise<number> {
   const before = Math.floor(now / DAY) - KEEP_DAYS;
-  const [uses, edits] = await batch(env.DB, [
+  const gone = await batch(env.DB, [
     ["DELETE FROM k_palette_use WHERE day <= ?", before],
-    ["DELETE FROM k_palette_edits WHERE day <= ?", before]
+    ["DELETE FROM k_palette_edits WHERE day <= ?", before],
+    ["DELETE FROM k_palette_seen WHERE day <= ?", before]
   ]);
-  return (Number(uses?.meta?.changes) || 0) + (Number(edits?.meta?.changes) || 0);
+  return gone.reduce((n, result) => n + (Number(result?.meta?.changes) || 0), 0);
 }

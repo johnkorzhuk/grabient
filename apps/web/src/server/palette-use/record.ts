@@ -91,6 +91,106 @@ export async function useRecord(
   };
 }
 
+/** Counts kept for good: a page's or a palette's, `seen` being a collection page's views in the first. */
+export interface Totals {
+  seen: number;
+  opens: number;
+  copies: number;
+  downloads: number;
+}
+type Takes = Omit<Totals, "seen">;
+export interface SeenPalette {
+  seed: string;
+  /** readers of the page who had it on screen in the window, and the copies and downloads made there on the same days */
+  seen: number;
+  taken: number;
+  /** its counts for good under this collection, wherever it was used, and on the collection's page alone */
+  total: Takes;
+  page: Totals;
+}
+const SUMS =
+  "SUM(seen) AS seen, SUM(opens) AS opens, SUM(copies) AS copies, SUM(downloads) AS downloads";
+const totals = (row: Partial<Record<keyof Totals, unknown>> | undefined): Totals => ({
+  seen: Number(row?.seen) || 0,
+  opens: Number(row?.opens) || 0,
+  copies: Number(row?.copies) || 0,
+  downloads: Number(row?.downloads) || 0
+});
+const takes = ({ seen: _, ...rest }: Totals): Takes => rest;
+
+/** A collection's counts for good, wherever its palettes were used and on its page alone, and each palette it holds: how
+    many saw it and what was taken of it on the page in the window, and its own counts for good. The day palettes were
+    first seen on the site was counted in part, so the window starts after it and the two compare. */
+export async function collectionPalettes(
+  env: Pick<Env, "DB">,
+  slug: string,
+  options: { days?: unknown; now?: number } = {}
+): Promise<{ total: Takes; page: { views: number } & Takes; palettes: SeenPalette[] }> {
+  const since = Math.floor((options.now ?? Date.now()) / DAY) - windowDays(options.days);
+  const [sums, window] = await batch(env.DB, [
+    [
+      `SELECT seed, surface, ${SUMS} FROM k_palette_totals WHERE collection = ? GROUP BY seed, surface`,
+      slug
+    ],
+    [
+      `WITH since AS (SELECT MAX(?2, COALESCE(MIN(day), 0)) AS day FROM k_palette_seen),
+       saw AS (SELECT seed, SUM(count) AS n FROM k_palette_seen WHERE day > (SELECT day FROM since) AND collection = ?1
+         GROUP BY seed),
+       took AS (SELECT seed, SUM(count) AS n FROM k_palette_use WHERE day > (SELECT day FROM since) AND collection = ?1
+         AND surface = 'collection' AND action IN ('copy', 'download') GROUP BY seed)
+       SELECT i.seed, COALESCE(saw.n, 0) AS seen, COALESCE(took.n, 0) AS taken FROM k_collections c
+       JOIN k_collection_items i ON i.collection_id = c.id LEFT JOIN saw ON saw.seed = i.seed
+       LEFT JOIN took ON took.seed = i.seed WHERE c.slug = ?1 AND c.visibility = 'public'
+       GROUP BY i.seed ORDER BY MIN(i.position)`,
+      slug,
+      since
+    ]
+  ]);
+  const rows = ((sums?.results ?? []) as Record<string, unknown>[]).map(row => ({
+    seed: String(row.seed),
+    onPage: row.surface === "collection",
+    ...totals(row)
+  }));
+  const sum = (held: typeof rows) => {
+    const all = totals({});
+    for (const row of held)
+      for (const key of Object.keys(all) as (keyof Totals)[]) all[key] += row[key];
+    return all;
+  };
+  const used = rows.filter(row => row.seed);
+  return {
+    total: takes(sum(used)),
+    page: {
+      views: sum(rows.filter(row => !row.seed)).seen,
+      ...takes(sum(used.filter(row => row.onPage)))
+    },
+    palettes: ((window?.results ?? []) as Record<string, unknown>[]).map(row => {
+      const own = used.filter(use => use.seed === row.seed);
+      return {
+        seed: String(row.seed),
+        seen: Number(row.seen),
+        taken: Number(row.taken),
+        total: takes(sum(own)),
+        page: sum(own.filter(use => use.onPage))
+      };
+    })
+  };
+}
+
+/** The palettes copied and downloaded most since counting began, wherever they stood. */
+export async function paletteTotals(
+  env: Pick<Env, "DB">,
+  limit: number
+): Promise<({ seed: string } & Totals)[]> {
+  const rows = await all<{ seed: string } & Totals>(
+    env.DB,
+    `SELECT seed, ${SUMS} FROM k_palette_totals WHERE seed != '' GROUP BY seed
+     ORDER BY SUM(copies) + SUM(downloads) DESC, seed LIMIT ?`,
+    limit
+  );
+  return rows.map(row => ({ seed: row.seed, ...totals(row) }));
+}
+
 interface View {
   style: string;
   steps: number;

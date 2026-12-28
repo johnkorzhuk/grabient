@@ -97,6 +97,8 @@ const EMPTY = [
   "k_newsletter_events",
   "k_palette_use",
   "k_palette_edits",
+  "k_palette_seen",
+  "k_palette_totals",
   "k_search_counts",
   "k_search_unread",
   "k_popular_searches",
@@ -117,6 +119,8 @@ const PRIVATE = [
   "k_sync_meta",
   "k_palette_use",
   "k_palette_edits",
+  "k_palette_seen",
+  "k_palette_totals",
   "k_search_unread"
 ];
 /** Rows that point at another table without a foreign key: each must find its row, or be one the fourth names. A like

@@ -129,6 +129,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      names it, so the browser has it before it hydrates: it is counted here (31 Oct 2026). Its cards playing the look
      each palette was saved in, an effect and its settings (features/list/appearance.ts's lookEffect and cardPlays,
      ItemCard's look), took it from 280.0 to 280.1 on 2 Nov 2026 */
+  /* the page asking for the count of the palettes on screen (features/palette-use/seen.ts, 28 Dec 2026) took it just
+     past 296.9 */
   "a collection": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/collections/CollectionRoute.tsx"],
@@ -157,7 +159,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        (features/collections/Foot.tsx, Colors.tsx, strips.ts) took it from 296.09 to 296.81. The shades' and matching
        colors' math left it, being the server's now (server/collections/color.ts) and loaded only where no public read
        brings them, and what draws a list anew loads once the page is idle (strips-draw.ts) */
-    budget: 296.9
+    budget: 297.1
   },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone. The effects (the fluted glass and the blob as styles:
