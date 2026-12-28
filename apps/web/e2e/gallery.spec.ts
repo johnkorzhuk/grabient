@@ -182,7 +182,11 @@ test("forced colors leave every palette its own colors: the cards, the stage, th
     expect(await paint.evaluate(el => getComputedStyle(el).backgroundImage)).not.toBe("none");
   };
   await painted(page.locator("main article [role=img]").first());
+  // an address that names no style opens on the fluted glass, whose picture is named as its page is; one that does shows
+  // its gradient
   await page.goto(`/${SEED}`);
+  await painted(page.getByRole("img", { name: /fluted glass/ }));
+  await page.goto(`/${SEED}?style=radialGradient`);
   await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
   await painted(page.getByRole("img", { name: "The gradient" }));
   await expect(

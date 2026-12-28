@@ -170,7 +170,8 @@ test("an effect plays soft and grained: its address keeps both, its picture blur
   await page.goto(`/${SEED}?style=rosette&grain=20&soft=40`);
   await live(page);
   await expect(page).toHaveURL(new RegExp(`/${SEED}\\?style=rosette&soft=40&grain=20$`));
-  const stage = page.getByRole("img", { name: "The gradient" }).first();
+  // while an effect plays, the picture is named as its page is, by the effect
+  const stage = page.getByRole("img", { name: /rosette/ }).first();
   await expect
     .poll(() =>
       stage
@@ -224,7 +225,7 @@ test("the blob takes no soft: its Soft field steps aside, and a soft set for the
   await page.goto(`/${SEED}?style=blob&soft=40&grain=20&shape=3`);
   await live(page);
   await expect(page).toHaveURL(new RegExp(`/${SEED}\\?style=blob&grain=20&shape=3$`));
-  const stage = page.getByRole("img", { name: "The gradient" }).first();
+  const stage = page.getByRole("img", { name: /blob/ }).first();
   await expect
     .poll(() =>
       stage

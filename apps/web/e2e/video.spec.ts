@@ -36,8 +36,9 @@ test("Download MP4 makes the effect's clip in the browser, a file that plays at 
   page.on("request", r => asked.push(r.url()));
   await page.goto(`/${SEED}?style=glass&angle=135&soft=30&grain=20&speed=10&size=320x180`);
   await live(page);
-  /* the module and the worker come with the press, never with the page */
-  expect(asked.filter(url => /\.wasm|worker/.test(url))).toEqual([]);
+  /* the module and the clip's own worker come with the press, never with the page, which may run another that traces its
+     vector stills (editor/still-worker.ts) */
+  expect(asked.filter(url => /\.wasm|video-worker/.test(url))).toEqual([]);
   await expect(page.getByRole("button", { name: "Copy MP4" })).toHaveCount(0);
   await page.getByRole("button", { name: "Copying. Switch to download" }).first().click();
   const download = page.waitForEvent("download");
@@ -83,8 +84,8 @@ test("Download MP4 makes the aurora's clip behind the range its address writes, 
   expect(file.suggestedFilename()).toBe(`grabient-${SEED}-aurora.mp4`);
   const bytes = readFileSync(await file.path());
   await expect(page.locator("[data-announce]")).toHaveText("Downloaded MP4");
-  /* the aurora's loop of 48 seconds at speed 10, at 60 frames a second, at the size the stage shows */
-  expect(await played(page, bytes)).toEqual({ width: 320, height: 180, seconds: 4.8 });
+  /* the aurora's loop of 128 seconds at speed 10, at 60 frames a second, at the size the stage shows */
+  expect(await played(page, bytes)).toEqual({ width: 320, height: 180, seconds: 12.8 });
 
   await page.getByRole("button", { name: "Downloading. Switch to links" }).first().click();
   await page.getByRole("button", { name: "Copy MP4 link" }).click();
