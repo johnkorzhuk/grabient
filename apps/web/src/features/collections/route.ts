@@ -161,7 +161,10 @@ export async function loadCollection(
   }
 ): Promise<CollectionLoaded> {
   const query = collectionQuery(at.slug);
-  if (!isServer && !client.getQueryData(query.queryKey)) {
+  /* a read made ahead of the press, as the pointer rests on the collection, leaves its reason alone where it failed:
+     nothing to show, so the list's summary stands there as it does where nothing was read */
+  const held = client.getQueryData(query.queryKey);
+  if (!isServer && !(held && "fetchedAt" in held)) {
     const shown = summaryOf(client, at.slug);
     if (shown) client.setQueryData(query.queryKey, shown);
   }

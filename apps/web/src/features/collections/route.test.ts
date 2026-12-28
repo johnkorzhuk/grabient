@@ -2,8 +2,10 @@ import { setLocaleSource } from "@grabient/i18n";
 import { QueryClient } from "@tanstack/solid-query";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { heading, paletteAddress } from "../../lib/page-meta.ts";
+import type { Failed } from "../../lib/query.ts";
 import { AS_SAVED } from "../list/appearance.ts";
 import type { ListPlace } from "./params.ts";
+import type { Found } from "./queries.ts";
 import {
   collectionHead,
   listHead,
@@ -445,6 +447,26 @@ describe("a collection page's loader in a browser, where nothing lives", () => {
     answered(true);
     await expect(load(true)).rejects.toEqual(reload);
     await expect(load()).rejects.toEqual(reload);
+  });
+
+  test("shows what the list knows of a collection whose read ahead of the press failed, as of one not read yet", async () => {
+    const list = { items: [summary("ocean-depths", SEEDS.slice(0, 2))], fetchedAt: 5 };
+    const reason = { failed: "Couldn't load this collection." };
+    const opened = async (held: object) => {
+      const cache = cacheOf({ collections: list, ...held });
+      const { facts } = await loadCollection(cache, at());
+      const kept = cache.getQueryData<Found & Partial<Failed>>(["collection", "ocean-depths"])!;
+      return { title: facts?.title, count: facts?.count, kept };
+    };
+    for (const held of [{}, { "collection ocean-depths": reason }]) {
+      const { kept, ...said } = await opened(held);
+      expect(said).toEqual({ title: "ocean-depths", count: 2 });
+      expect([kept.provisional, kept.failed]).toEqual([true, undefined]);
+    }
+    // a collection read before its last read failed is held with the reason, and goes on standing
+    const doc = { ...list.items[0]!, title: "Ocean depths, read", items: [] };
+    const read = { "collection ocean-depths": { doc, fetchedAt: 9, ...reason } };
+    expect((await opened(read)).kept.doc?.title).toBe("Ocean depths, read");
   });
 
   test.each([
