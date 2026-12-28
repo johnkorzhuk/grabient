@@ -21,8 +21,14 @@ const answer = (page: Page, words: string) =>
   });
 const seeds = async (response: Response | APIResponse) =>
   ((await response.json()) as { items: { kseed: string }[] }).items.map(item => item.kseed);
+/** The palettes the list shows, by the address each card opens. A card asleep has that link alone; one awake has the
+    magnifier's search for palettes like it beside it, and which cards are awake is the list window's own affair. */
 const cards = (page: Page) =>
-  page.locator("main article a[href]").evaluateAll(links => links.map(a => a.getAttribute("href")));
+  page
+    .locator("main article a[href]")
+    .evaluateAll(links =>
+      links.map(a => a.getAttribute("href")!).filter(href => !/[?&]q=/.test(href))
+    );
 
 /** Every search the row offers leads to the words it shows, on this page. */
 async function rowSearchesItsWords(page: Page, path: string) {

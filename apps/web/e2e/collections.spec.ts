@@ -1284,15 +1284,28 @@ test("a card with no title says who brought its palette after its age while it i
   await hydrated(page);
   await page.locator('main a[href="/collections/rising"]').click();
   await page.locator(`main a[href="/${SLUG}/rising"]`).click();
+  // the list's own cards stand until the collection has drawn
+  await expect(page.locator("main h1")).toHaveText(summary.title);
   const card = page.getByRole("article").first();
   await card.getByRole("img").hover();
   const by = card.getByText(" · ada", { exact: true });
   await expect(by).toHaveCSS("opacity", "1");
-  const shown = [await card.boundingBox(), await by.boundingBox()];
+  /* the card's box and the name's, read in one step of the page: the pointer wakes a card by putting its live twin in
+     its place, and a box asked of the one just taken away is none */
+  const boxes = () =>
+    card.evaluate((_, name) => {
+      const card = document.querySelector("main article")!;
+      const by = [...card.querySelectorAll("*")].findLast(el => el.textContent === name)!;
+      return [card, by].map(el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+    }, " · ada");
+  const shown = await boxes();
   // away from the card the name is unseen in the room it keeps, and the line holds still
   await page.mouse.move(0, 0);
   await expect(by).toHaveCSS("opacity", "0");
-  expect([await card.boundingBox(), await by.boundingBox()]).toEqual(shown);
+  expect(await boxes()).toEqual(shown);
   await expect(page.getByRole("tooltip")).toBeHidden();
 });
 
