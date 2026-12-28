@@ -2,8 +2,10 @@ import { setLocaleSource } from "@grabient/i18n";
 import { QueryClient } from "@tanstack/solid-query";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { heading, paletteAddress } from "../../lib/page-meta.ts";
+import type { Failed } from "../../lib/query.ts";
 import { AS_SAVED } from "../list/appearance.ts";
 import type { ListPlace } from "./params.ts";
+import type { Found } from "./queries.ts";
 import {
   collectionHead,
   listHead,
@@ -20,7 +22,13 @@ import type { CollectionDocument, CollectionPage } from "./types.ts";
    a page answers with, where an address that holds nothing leads, and what the frame is handed. The router and the
    reads stand aside; a redirect is the thrown object the router would act on. */
 
-const request = vi.hoisted(() => ({ cookie: "" }));
+const request = vi.hoisted(() => ({ cookie: "", server: true }));
+vi.mock("@solidjs/web", async original => ({
+  ...(await original<object>()),
+  get isServer() {
+    return request.server;
+  }
+}));
 vi.mock("@tanstack/solid-router", () => ({ redirect: (to: object) => ({ redirect: to }) }));
 vi.mock("@tanstack/solid-start", () => ({
   createIsomorphicFn: () => ({ server: (run: unknown) => ({ client: () => run }) })
@@ -375,5 +383,28 @@ describe("a collection page's loader", () => {
   test("renders its page for a read that failed", async () => {
     const cache = holding("ocean-depths", { failed: "No answer." });
     expect(await loadCollection(cache, at("ocean-depths"))).toEqual({});
+  });
+  test("in a browser shows what the list knows of a collection whose read ahead of the press failed, as of one not read yet", async () => {
+    const list = { items: [summary("ocean-depths", SEEDS.slice(0, 2))], fetchedAt: 5 };
+    const reason = { failed: "Couldn't load this collection." };
+    const opened = async (held: object) => {
+      const cache = cacheOf({ collections: list, ...held });
+      const { facts } = await loadCollection(cache, at("ocean-depths"));
+      const kept = cache.getQueryData<Found & Partial<Failed>>(["collection", "ocean-depths"])!;
+      return { title: facts?.title, count: facts?.count, kept };
+    };
+    request.server = false;
+    try {
+      for (const held of [{}, { "collection ocean-depths": reason }]) {
+        const { kept, ...said } = await opened(held);
+        expect(said).toEqual({ title: "ocean-depths", count: 2 });
+        expect([kept.provisional, kept.failed]).toEqual([true, undefined]);
+      }
+      // a collection read before its last read failed is held with the reason, and goes on standing
+      const read = { "collection ocean-depths": { doc, fetchedAt: 9, ...reason } };
+      expect((await opened(read)).kept.doc?.title).toBe("Ocean depths");
+    } finally {
+      request.server = true;
+    }
   });
 });
