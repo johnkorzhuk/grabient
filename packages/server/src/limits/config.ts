@@ -178,6 +178,9 @@ export const LIMITS = {
   paletteUse: { requests: 300, window: 3600, local: true },
   paletteUseOnce: { requests: 1, window: 86400, local: true },
   paletteUseDaily: { requests: 50000, window: 86400, site: true, lease: 50 },
+  // The palettes of a collection's page an address had on screen, then the site's day of them (about 8,000 in Dec 2026).
+  paletteSeen: { requests: 2000, window: 3600, local: true },
+  paletteSeenDaily: { requests: 100000, window: 86400, site: true, lease: 200 },
   // An error a page reports from the reader's browser, logged.
   clientError: { requests: 20, window: 3600, local: true },
   clientErrorDaily: { requests: 5000, window: 86400, site: true, lease: 10 },

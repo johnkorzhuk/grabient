@@ -173,6 +173,8 @@ describe("staging's copy", () => {
       "k_newsletter",
       "k_search_unread",
       "k_palette_use",
+      "k_palette_seen",
+      "k_palette_totals",
       "k_sync_clients"
     ]) {
       expect(one(`SELECT COUNT(*) AS n FROM ${table}`).n, table).toBe(0);

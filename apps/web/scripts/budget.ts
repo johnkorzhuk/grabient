@@ -28,11 +28,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   "a collection": { route: "src/routes/$id/index.tsx", budget: 282 },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026),
-     2.48 KB of the start every page shares, took it from 349.53 KB to 352.01 */
+     2.48 KB of the start every page shares, took it from 349.53 KB to 352.01; the collection's page, whose code this
+     page shares, asking for the count of the palettes on screen (features/palette-use/seen.ts, 28 Dec 2026) took it
+     past 352.5 by 0.1 */
   "a palette": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
-    budget: 352.5
+    budget: 352.8
   },
   "/newsletter": { route: "src/routes/newsletter.tsx", budget: 225 },
   "/about": { route: "src/routes/about.tsx", budget: 250 }

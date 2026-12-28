@@ -30,7 +30,7 @@ export interface UseAt {
 }
 type UsedPalette = Pick<Drawn, "seed"> & Partial<Omit<Drawn, "seed">>;
 
-function send(body: Record<string, unknown>) {
+export function send(body: Record<string, unknown>) {
   if (isServer || adminAccount()) return;
   try {
     fetch("/api/used", {
@@ -125,7 +125,7 @@ export function useInEditor(
    under a browser's name passes the Worker's check, and would count a view of every collection it opens. The views
    held until then are the last few pages'. */
 const INPUTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
-let present = false;
+export let present = false;
 let held: (() => void)[] = [];
 function arrive(event: Event) {
   if (!event.isTrusted) return;

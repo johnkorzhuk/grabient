@@ -43,6 +43,8 @@ export const LEFT: Record<string, string> = {
   k_newsletter_events: "the owner's test of the newsletter",
   k_palette_use: "readers' anonymous use of grabient-lite",
   k_palette_edits: "readers' anonymous edits on grabient-lite",
+  k_palette_seen: "readers' anonymous use of grabient-lite",
+  k_palette_totals: "readers' anonymous use of grabient-lite",
   k_search_counts: "readers' anonymous searches on grabient-lite",
   k_search_unread: "readers' anonymous searches on grabient-lite",
   k_popular_searches: "the schedule's reading of grabient-lite's search counts",

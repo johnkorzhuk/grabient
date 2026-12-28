@@ -305,7 +305,7 @@
   {
     "name": "palette_use",
     "title": "How readers use the palettes",
-    "description": "What readers did with the public palettes in the last days, counted with no address, account or cookie: with a collection, its page's views, each of its palettes' opens and copies by place, and how readers changed its palettes in the editor before taking them; without, the palettes taken most, the collections seen most and the editor's changes. The raw counts: visitor_signals weighs them by place. Readers' use says what is useful, not what is good: the admins' likes and record stand above it.",
+    "description": "What readers did with the public palettes in the last days, counted with no address, account or cookie: with a collection, its page's views, each of its palettes' opens and copies by place, every palette it holds with how many readers had it on screen and the copies and downloads made there for each of them (shown, rate), the counts since counting began, on its page alone (page) and wherever its palettes were used (total), and how readers changed its palettes in the editor before taking them; without, the palettes taken most, in the window and since counting began, the collections seen most and the editor's changes. The raw counts: visitor_signals weighs them by place. Readers' use says what is useful, not what is good: the admins' likes and record stand above it.",
     "inputSchema": {
       "type": "object",
       "properties": {

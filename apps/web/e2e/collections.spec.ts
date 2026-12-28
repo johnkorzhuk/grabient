@@ -373,6 +373,54 @@ test("a signed-in reader's one look at a public collection is counted once", asy
   expect(seen).toHaveLength(1);
 });
 
+test("the palettes of a collection's page a reader had on screen are sent once, as the page is hidden", async ({
+  page
+}) => {
+  const sent: { collection: string; seeds: string[] }[] = [];
+  page.on("request", request => {
+    const body = request.postData() ?? "";
+    if (new URL(request.url()).pathname === "/api/used" && body.includes('"seen"'))
+      sent.push(JSON.parse(body));
+  });
+  const counting = page.waitForResponse(answer => answer.url().includes("palette-use/seen"));
+  await page.goto("/ocean-gradients");
+  await hydrated(page);
+  await counting;
+  const cards = page.locator("main [data-item]");
+  await expect(cards.first()).toBeVisible();
+  const hide = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  // nothing is sent for a program that never touched the page, however long its cards stood
+  await page.waitForTimeout(1500);
+  await hide();
+  expect(sent).toHaveLength(0);
+  await page.keyboard.press("Shift");
+  await hide();
+  await expect.poll(() => sent.length).toBe(1);
+  const first = sent[0]!;
+  expect(first.collection).toBe("ocean-gradients");
+  const shown = await cards.evaluateAll(list =>
+    list
+      .filter(card => {
+        const box = card.getBoundingClientRect();
+        return Math.min(box.bottom, innerHeight) - Math.max(box.top, 0) >= box.height / 2;
+      })
+      .map(card => card.getAttribute("data-item")!.split(" ")[0])
+  );
+  expect([...first.seeds].sort()).toEqual([...shown].sort());
+  // what comes into view later is sent apart, and nothing twice
+  await cards.last().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await hide();
+  await hide();
+  const all = sent.flatMap(batch => batch.seeds);
+  expect(new Set(all).size).toBe(all.length);
+  expect(sent.length).toBeLessThanOrEqual(2);
+});
+
 test("Save on someone else's collection says it saved, the keyboard on the Saved link that takes its place", async ({
   page
 }) => {

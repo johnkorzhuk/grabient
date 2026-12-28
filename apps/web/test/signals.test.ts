@@ -4,7 +4,7 @@ import type { Env } from "@grabient/server/env.ts";
 import { setFlag } from "@grabient/server/flags/flags.ts";
 import { describe, expect, it, vi } from "vitest";
 import { clientErrorResponse } from "../src/server/client-errors/client-errors.ts";
-import { useRecord } from "../src/server/palette-use/record.ts";
+import { collectionPalettes, useRecord } from "../src/server/palette-use/record.ts";
 import { prunePaletteUse, usedResponse } from "../src/server/palette-use/use.ts";
 import { makeVisitKeys } from "../src/server/visits/keys.ts";
 import { address, count, ORIGIN, post, testEnv, unique } from "./helpers.ts";
@@ -180,6 +180,96 @@ describe("palette use", () => {
       collection: open
     });
     expect(record.collectionViews.some(row => row.slug === open)).toBe(true);
+  });
+
+  it("counts the palettes of a collection's page a reader had on screen, once a day for each address", async () => {
+    const env = testEnv();
+    const [seed, other] = [palette(), palette()];
+    const slug = await collection(env, "public", seed);
+    const own = await collection(env, "private", seed);
+    const seen = (collection: string, seeds: string[]) => ({ action: "seen", collection, seeds });
+    const total = async (column: string) =>
+      count(
+        env,
+        `SELECT COALESCE(SUM(${column}), 0) AS n FROM k_palette_totals WHERE collection = ? AND seed = ?`,
+        slug,
+        seed
+      );
+    const ip = address();
+    // a palette the collection does not hold is left out, and a second look by the same address counts nothing
+    await usedResponse(post("/api/used", seen(slug, [seed, other]), { ip }), env);
+    await usedResponse(post("/api/used", seen(slug, [seed]), { ip }), env);
+    await usedResponse(post("/api/used", seen(slug, [seed]), { ip: address() }), env);
+    await usedResponse(post("/api/used", seen(own, [seed]), { ip: address() }), env);
+    for (const bad of [seen(slug, []), seen(slug, ["x' OR 1"]), seen("No Slug", [seed])])
+      expect((await usedResponse(post("/api/used", bad), env)).status).toBe(204);
+    const rows = await env.DB.prepare(
+      "SELECT day, seed, count FROM k_palette_seen WHERE collection IN (?, ?)"
+    )
+      .bind(slug, own)
+      .all();
+    expect(rows.results).toEqual([{ day: today(), seed, count: 2 }]);
+    expect(await total("seen")).toBe(2);
+
+    const take = (surface: string) => ({
+      action: "copy",
+      format: "css",
+      surface,
+      collection: slug,
+      items: [{ seed }]
+    });
+    await usedResponse(post("/api/used", take("collection"), { ip }), env);
+    await usedResponse(post("/api/used", take("home"), { ip: address() }), env);
+    await usedResponse(
+      post("/api/used", { action: "view", surface: "collection", collection: slug }, { ip }),
+      env
+    );
+    // the day palettes were first seen was counted in part, so the window starts after it
+    await run(
+      env.DB,
+      "INSERT INTO k_palette_seen VALUES (?, 'an-earlier-one', ?, 1)",
+      today() - 80,
+      seed
+    );
+    // both copies stand in the totals, and the one made on the page in its own and in its rate
+    expect(await collectionPalettes(env, slug)).toEqual({
+      total: { opens: 0, copies: 2, downloads: 0 },
+      page: { views: 1, opens: 0, copies: 1, downloads: 0 },
+      palettes: [
+        {
+          seed,
+          seen: 2,
+          taken: 1,
+          total: { opens: 0, copies: 2, downloads: 0 },
+          page: { seen: 2, opens: 0, copies: 1, downloads: 0 }
+        }
+      ]
+    });
+
+    // an address that makes seeds up is stopped at more than a collection holds
+    const made = Array.from({ length: 50 }, () => palette());
+    const forger = address();
+    await usedResponse(post("/api/used", seen(slug, made), { ip: forger }), env);
+    await usedResponse(
+      post(
+        "/api/used",
+        seen(
+          slug,
+          made.map(s => `${s}A`)
+        ),
+        { ip: forger }
+      ),
+      env
+    );
+    await usedResponse(post("/api/used", seen(slug, [seed]), { ip: forger }), env);
+    expect(await total("seen")).toBe(2);
+
+    // the days go after 90 days and the totals stay
+    await run(env.DB, "UPDATE k_palette_use SET day = ? WHERE collection = ?", today() - 91, slug);
+    await run(env.DB, "UPDATE k_palette_seen SET day = ? WHERE collection = ?", today() - 91, slug);
+    await prunePaletteUse(env);
+    expect(await uses(env, seed)).toBe(0);
+    expect([await total("seen"), await total("copies")]).toEqual([2, 2]);
   });
 
   it("goes after 90 days", async () => {

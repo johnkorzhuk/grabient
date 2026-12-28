@@ -883,8 +883,23 @@ export function CollectionPage(props: {
                     {item => {
                       const gone = () => removedKey(item());
                       const seed = () => item().kseed;
+                      /* a public collection's palettes are counted as a reader has them on screen */
+                      const watched = (el: Element) => {
+                        const open = () => {
+                          try {
+                            const { slug, visibility } = untrack(current);
+                            return visibility === "public" ? slug : undefined;
+                          } catch {
+                            return undefined; // the page has gone meanwhile
+                          }
+                        };
+                        void import("../palette-use/seen.ts").then(
+                          m => m.watchCard(el, open, () => untrack(seed)),
+                          () => {}
+                        );
+                      };
                       return (
-                        <div class={styles.cell} data-item={keyOf(item())}>
+                        <div class={styles.cell} data-item={keyOf(item())} ref={watched}>
                           <ItemCard
                             own={inputOf(item())}
                             words={{ title: item().title, description: item().description }}
