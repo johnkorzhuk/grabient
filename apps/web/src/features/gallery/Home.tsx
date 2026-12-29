@@ -12,6 +12,7 @@ import { columnsAt } from "@grabient/ui/PaletteGrid.tsx";
 import { PaletteGridPlaceholder } from "@grabient/ui/PalettePlaceholder.tsx";
 import { Status } from "@grabient/ui/Status.tsx";
 import { Text } from "@grabient/ui/Text.tsx";
+import { isServer } from "@solidjs/web";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { useElementScrollRestoration, useNavigate, useRouter } from "@tanstack/solid-router";
 import {
@@ -470,21 +471,25 @@ export function Home(props: { params: ListParams }) {
                 }}
               />
             </Loading>
-            {/* the rest of this page's collections, for a reader without scripts, whom no window draws them for */}
+            {/* the rest of this page's collections, for a reader without scripts, whom no window draws them for. The
+                server's alone: where scripts run a noscript holds text and no elements, as Firefox reads a template's
+                too, so the links have nowhere to go and the page fails */}
             <NoHydration>
-              <noscript>
-                <ul>
-                  <For each={groups().slice(FIRST_GROUPS)}>
-                    {collection => (
-                      <li>
-                        <a href={localHref(inView(`/${collection.slug}`, params()))}>
-                          {collection.title}
-                        </a>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </noscript>
+              {isServer && (
+                <noscript>
+                  <ul>
+                    <For each={groups().slice(FIRST_GROUPS)}>
+                      {collection => (
+                        <li>
+                          <a href={localHref(inView(`/${collection.slug}`, params()))}>
+                            {collection.title}
+                          </a>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </noscript>
+              )}
             </NoHydration>
           </div>
           <div class={styles.mark} ref={feed.mark} aria-hidden="true" />

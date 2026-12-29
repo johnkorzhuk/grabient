@@ -48,6 +48,12 @@ export default defineConfig({
       grepInvert: /@served/
     },
     {
+      // the tests tagged @firefox, which hold each kind of page to an engine that reads some markup otherwise
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"], launchOptions: {} },
+      grep: /@firefox/
+    },
+    {
       name: "served",
       use: { ...devices["Desktop Chrome"], baseURL: served },
       grep: /@served/

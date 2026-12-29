@@ -132,6 +132,21 @@ test("a document that opens on a list takes its view, which the wordmark leads h
   await expect(home).toHaveAttribute("href", "/");
 });
 
+test("the home reached in the app leaves out the links for readers without scripts, which the server's page has", async ({
+  page
+}) => {
+  /* where scripts run a noscript holds text and no elements, in a template too as Firefox reads one: the page the app
+     drew put links in one, and every reader who came home in Firefox was told that something went wrong */
+  const sent = await (await page.request.get("/")).text();
+  expect(sent).toMatch(/<noscript><ul>(<!--[^>]*-->)*<li><a /);
+  await page.goto("/palettes");
+  await hydrated(page);
+  await page.getByRole("banner").getByRole("link", { name: "Grabient, home" }).click();
+  await expect(page.locator("main h1")).toHaveText("Hot palettes and collections");
+  await expect(page.locator("main article").first()).toBeVisible();
+  await expect(page.locator("main noscript")).toHaveCount(0);
+});
+
 test("the home searched reads the collections list's own page, which the list then asks for no more", async ({
   page
 }) => {

@@ -33,6 +33,46 @@ for (const { address, lang, landed, next } of PAGES) {
   });
 }
 
+/* What each kind of page draws in the browser, in an engine the other tests never run. Firefox reads some markup as
+   Chromium does not: the home reached in the app failed there for ten weeks, and nothing said so (lists.spec.ts) */
+test("each kind of page opens from another in the app, in Firefox too", {
+  tag: "@firefox"
+}, async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const heading = page.locator("main h1");
+  const cards = page.locator("main article");
+  const goHome = async () => {
+    await page.getByRole("banner").getByRole("link", { name: "Grabient, home" }).click();
+    await expect(heading).toHaveText("Hot palettes and collections");
+    await expect(cards.first()).toBeVisible();
+  };
+  await page.goto("/about");
+  await page.waitForFunction(() => !("$_TSR" in window));
+  await goHome();
+  // that press may have come before the frame answered links, and loaded its page whole: from here each page is the app's
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await page.locator('main a[href="/palettes"]').first().click();
+  await expect(heading).toHaveText("Popular gradient palettes");
+  await goHome();
+  await page.getByRole("link", { name: "Collections", exact: true }).first().click();
+  await expect(heading).toHaveText("Gradient and color palette collections");
+  const title = page.locator("main section h2 a, main section h3 a").first();
+  const collection = (await title.textContent()) ?? "";
+  await title.click();
+  await expect(heading).toHaveText(collection);
+  await cards.nth(1).hover();
+  await cards
+    .nth(1)
+    .getByRole("link", { name: /^Edit / })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+  await goHome();
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("after a deploy, the next page loads whole with the build that serves it", async ({
   page
 }) => {
