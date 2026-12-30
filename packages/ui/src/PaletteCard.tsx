@@ -16,8 +16,10 @@ import { fingers } from "./pointer.ts";
 import { StillContext } from "./still.ts";
 import { tooltip } from "./Tooltip.tsx";
 
-/* The one card a finger has opened: a tap on another card's picture moves it there, a press anywhere else closes it.
-   A touch screen leaves its hover on whatever it tapped last, so a finger opens the corners by this mark alone. */
+/* The one card a finger has opened, by its picture: a tap on another card's picture moves it there, a press anywhere off
+   the card closes it. Its line belongs to the card: the name's tooltip, the thumbs and an owner's press that writes the
+   name are there. A touch screen leaves its hover on whatever it tapped last, so a finger opens the corners by this mark
+   alone. */
 let opened: HTMLElement | null = null;
 let listening = false;
 function open(art: HTMLElement) {
@@ -26,7 +28,7 @@ function open(art: HTMLElement) {
     document.addEventListener(
       "pointerdown",
       e => {
-        if (opened && !opened.contains(e.target as Node)) {
+        if (opened && !opened.parentElement?.contains(e.target as Node)) {
           delete opened.dataset.open;
           opened = null;
         }

@@ -544,6 +544,28 @@ test.describe("on a phone", () => {
     expect(Math.abs(middle(now).y - to.y)).toBeLessThan(2);
   });
 
+  test("a finger on the line of the card it opened leaves it open, and its thumbs take the press, while one off the card closes it", async ({
+    page
+  }) => {
+    await page.goto("/ocean-gradients");
+    await hydrated(page);
+    const first = page.locator("main article").first();
+    const picture = first.getByRole("img").first();
+    const shown = first.locator("[data-open]");
+    await picture.tap();
+    await expect(shown).toHaveCount(1);
+    // where the age stands, and a title over it
+    const { x, y, height } = (await first.boundingBox())!;
+    await page.touchscreen.tap(x + 20, y + height - 12);
+    await expect(shown).toHaveCount(1);
+    await page.locator("main h1").tap();
+    await expect(shown).toHaveCount(0);
+    await picture.tap();
+    // a thumb is an account's: a reader with none is led to sign in
+    await first.getByRole("button", { name: /^Good fit/ }).tap();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
   test("a style a finger picks is drawn on every card once, and the address and the links take it after", async ({
     page
   }) => {
