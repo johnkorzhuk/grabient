@@ -612,8 +612,10 @@ function Stage(
       e.shownStyle(),
       e.angle()
     );
-  /* the size a row of the size list is resting on, painted without being set */
-  const [sizePeek, setSizePeek] = createSignal<Size | null | undefined>(undefined);
+  /* the size a row of the size list is resting on, painted without being set; the stage's cleanup lets it go */
+  const [sizePeek, setSizePeek] = createSignal<Size | null | undefined>(undefined, {
+    ownedWrite: true
+  });
   const drawn = () => {
     const peek = sizePeek();
     if (peek !== undefined) return peek;

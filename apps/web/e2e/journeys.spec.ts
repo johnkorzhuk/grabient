@@ -1263,6 +1263,9 @@ function itemAt(href: string): Item {
 /* Her journeys change what her account holds, so they take turns, and Saved holds palettes she liked for them. */
 test.describe("signed in as verify-ada", () => {
   test.describe.configure({ mode: "serial" });
+  /* an address of her own: the site answers so many sign-in checks a minute to each, the whole suite asks from one,
+     and a browser new to an account that is refused its check takes its reader for signed out */
+  test.use({ extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.7" } });
   let api: APIRequestContext;
   test.beforeAll(async ({ playwright, baseURL }) => {
     const session = adaSession();
@@ -1275,6 +1278,8 @@ test.describe("signed in as verify-ada", () => {
     await sync(api, likes(((await listed.json()) as { items: Item[] }).items.slice(0, 6), true));
   });
   test.afterAll(async () => {
+    // the site takes so many likes a minute, and the journeys may have used them: sync waits for the next
+    test.setTimeout(100_000);
     await reset(api);
     await api.dispose();
   });
@@ -1290,7 +1295,8 @@ test.describe("signed in as verify-ada", () => {
         const broken = watch(page);
         const said = page.locator("main p[aria-live]").first();
 
-        await open(page, "/palettes/rising");
+        // Popular: Rising ranks by late likes, and may lead with those she was just given
+        await open(page, "/palettes");
         const heading = (await page.locator("main h1").first().textContent()) ?? "";
 
         // a heart on a palette she has not liked, then on Saved

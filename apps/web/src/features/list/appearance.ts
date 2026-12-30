@@ -104,7 +104,8 @@ export function drawnIn(own: Drawn, view: ListView, draft?: ViewDraft | null): D
     swatch. */
 export function createAppearance(first: Accessor<Drawn | null>) {
   const [peek, setPeek] = createSignal<Style | null>(null);
-  const [draft, setDraft] = createSignal<ViewDraft | null>(null);
+  // the control's cleanup lets go of a draft still waiting
+  const [draft, setDraft] = createSignal<ViewDraft | null>(null, { ownedWrite: true });
   return { first, peek, setPeek, draft, setDraft };
 }
 export const AppearanceContext = createContext<ReturnType<typeof createAppearance>>();

@@ -138,8 +138,9 @@ export function createPaletteEditor(
 
   /* the pointers down now: a gesture one makes waits for its release */
   const pointers = new Set<number>();
-  /* the undo's own reads are plain; this makes what shows them follow */
-  const [version, setVersion] = createSignal(0);
+  /* the undo's own reads are plain; this makes what shows them follow. The editor's own cleanup writes it too, where it
+     ends a gesture still under way */
+  const [version, setVersion] = createSignal(0, { ownedWrite: true });
   const edits = createEdits({
     first: stepOf(start.seed, start.view.steps, start.view.steps),
     saved: saved?.edits,
