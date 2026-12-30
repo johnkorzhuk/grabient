@@ -1,6 +1,7 @@
 import { t } from "@grabient/i18n";
 import type { Sample } from "@grabient/search/picture.ts";
 import { Button } from "@grabient/ui/Button.tsx";
+import { tappable } from "@grabient/ui/pointer.ts";
 import { SLOP } from "@grabient/ui/press.ts";
 import { Text } from "@grabient/ui/Text.tsx";
 import { createSignal, For, onSettled, Show } from "solid-js";
@@ -168,7 +169,10 @@ export function Sampler(props: {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer's shortcut; the points and their keys do the rest */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: the points take the keys, each its own press */}
         <div
-          ref={frame}
+          ref={el => {
+            frame = el;
+            tappable(el);
+          }}
           class={styles.frame}
           style={{
             left: `${box().left}px`,

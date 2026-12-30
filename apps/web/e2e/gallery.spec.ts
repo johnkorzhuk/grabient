@@ -589,6 +589,28 @@ test.describe("on a phone", () => {
     await expect(first.getByRole("button", { name: "Add to selection" })).toHaveCSS("opacity", "1");
     await expect(first.locator('button[aria-label^="Copy "]')).toHaveCount(0);
   });
+
+  test("a finger on the line of the card it opened leaves it open, and its thumbs take the press, while one off the card closes it", async ({
+    page
+  }) => {
+    await page.goto("/ocean-gradients");
+    await live(page);
+    const first = card(page, 0);
+    const picture = first.getByRole("img").first();
+    const shown = first.locator("[data-open]");
+    await picture.tap();
+    await expect(shown).toHaveCount(1);
+    // where the age stands, and a title over it
+    const line = middle((await first.locator("[data-age]").boundingBox())!);
+    await page.touchscreen.tap(line.x, line.y);
+    await expect(shown).toHaveCount(1);
+    await page.locator("main h1").tap();
+    await expect(shown).toHaveCount(0);
+    await picture.tap();
+    // a thumb is an account's: a reader with none is led to sign in
+    await first.getByRole("button", { name: /^Good fit/ }).tap();
+    await expect(page).toHaveURL(/\/login/);
+  });
 });
 
 test("the ad's still picture gives way to its moving scene at rest, and stays under less motion", async ({

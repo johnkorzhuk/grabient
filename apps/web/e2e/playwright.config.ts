@@ -50,13 +50,19 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      grepInvert: /@served/
+      grepInvert: /@served|@iphone/
     },
     {
       // the tests tagged @firefox, which hold each kind of page to an engine that reads some markup otherwise
       name: "firefox",
       use: { ...devices["Desktop Firefox"], launchOptions: {} },
       grep: /@firefox/
+    },
+    {
+      // the tests tagged @iphone: a finger in the engine of every browser on an iPhone, which takes taps its own way
+      name: "iphone",
+      use: { ...devices["iPhone 15"], launchOptions: {} },
+      grep: /@iphone/
     },
     ...(servedToo
       ? [

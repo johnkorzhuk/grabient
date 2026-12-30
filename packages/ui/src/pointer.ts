@@ -17,3 +17,11 @@ export function fingers(): boolean {
   }
   return coarse();
 }
+
+/** For a plain element that waits for a finger's tap, as its ref. Safari on an iPhone sends a tap's click only to an
+    element that listens for one itself, or stands in one that does with the page's body not counted, and Solid hears
+    every element's clicks from the document: an element with no listener of its own never hears a finger there. This one
+    does nothing. A button, a link and a field need none. */
+export function tappable(el: HTMLElement): void {
+  el.addEventListener("click", () => {});
+}
