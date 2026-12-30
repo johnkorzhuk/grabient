@@ -1,7 +1,5 @@
 import { decodePalette } from "@grabient/engine/codec.ts";
-import { sampleStops } from "@grabient/engine/curve.ts";
-import { EFFECT_KINDS, type Effect, effectBare, isVectorKind } from "@grabient/engine/effect.ts";
-import { glassColors } from "@grabient/engine/glass-colors.ts";
+import { EFFECT_KINDS, type Effect, effectBare } from "@grabient/engine/effect.ts";
 import { effectSoftShare } from "@grabient/engine/view.ts";
 import { t } from "@grabient/i18n";
 import { createMemo, Loading, lazy } from "solid-js";
@@ -39,10 +37,9 @@ export const standsBare = (fx: Effect | null | undefined): boolean =>
   !!fx && effectBare(fx.kind, fx.look);
 
 /** A card's picture while its list plays an effect, as the editor's sheet draws its cards: the effect's still in its
-    palette's own shape, moving while the card is lit (EffectArt.tsx), its name for a screen reader, the light under
-    it (the glass's colors along its ribs, none under a blob) and whether it stands bare (standsBare).
-    Nothing while the list draws gradients. A style previewed on every card shows over the picture, which stays, so
-    letting the preview go shows it again as it was drawn. */
+    palette's own shape, moving while the card is lit (EffectArt.tsx), its name for a screen reader and whether it
+    stands bare (standsBare). Nothing while the list draws gradients. A style previewed on every card shows over the
+    picture, which stays, so letting the preview go shows it again as it was drawn. */
 export function createCardEffect(o: {
   seed: () => string;
   /** the angle the list draws the card at */
@@ -92,28 +89,6 @@ export function createCardEffect(o: {
     label: () => {
       const fx = shown();
       return fx ? t("{name}, {style}", { name: o.name(), style: effectLabel(fx.kind) }) : undefined;
-    },
-    glow: () => {
-      const fx = shown();
-      if (!fx) return undefined;
-      if (fx.kind === "glass")
-        return {
-          stops: glassColors(palette()!),
-          style: "linearGradient" as const,
-          angle: o.angle()
-        };
-      /* the vector effects' palette end to end (fx-still.ts fxGlow, which a list's start leaves unloaded): along
-         their angle, the rosette's rings out from its heart and the dimple's discs out from its hollow */
-      if (isVectorKind(fx.kind))
-        return {
-          stops: sampleStops(palette()!, 6).map(s => s.hex),
-          style:
-            fx.kind === "rosette" || fx.kind === "dimple"
-              ? ("radialGradient" as const)
-              : ("linearGradient" as const),
-          angle: o.angle()
-        };
-      return null;
     },
     bare: () => standsBare(shown())
   };

@@ -15,6 +15,7 @@ import { msg, t } from "@grabient/i18n";
 import {
   APPEARANCE_OPTIONS,
   Appearance,
+  type AppearanceProps,
   type ExtraTile,
   styleLabel
 } from "@grabient/ui/Appearance.tsx";
@@ -100,7 +101,8 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
     const s = fx.settings("blob");
     return s.look.shape === null ? { ...s, look: { ...s.look, shape: shapeOf(e.seed()) } } : s;
   };
-  /* the effects' pictures, made once: the swatches and the menu's tiles */
+  /* the effects' pictures: the glass's swatch, the page's own unless its reader chose otherwise, is made once, and
+     every other's as it shows */
   const glassShape = () => fx.settings("glass").look.shape;
   const glassSwatch = (
     <GlassArt colors={colors()} angle={e.angleIn("glass")} shape={glassShape()} />
@@ -109,7 +111,7 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
   const blobHeld = () => (
     <span class={styles.swatchStill} data-blob-still={blobStillKey(e.seed(), blob().look)} />
   );
-  const blobSwatch = (
+  const blobSwatch = () => (
     <Loading fallback={blobHeld()}>
       <BlobArt palette={e.palette()} settings={blob()} />
     </Loading>
@@ -141,10 +143,14 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
       />
     </Loading>
   );
+  /* the menu's tiles make their pictures as it is drawn open (Appearance.tsx), as a list's do: made with the corner,
+     each asked for its still's code with the editor's start and drew one unseen after every edit */
   const fxTile = (kind: VectorKind, label: string): ExtraTile => ({
     key: kind,
     label,
-    art: fxArt(kind),
+    get art() {
+      return fxArt(kind);
+    },
     get chosen() {
       return fx.kind() === kind;
     },
@@ -158,7 +164,9 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
     {
       key: "glass",
       label: t("Fluted glass"),
-      art: <GlassArt colors={colors()} angle={e.angleIn("glass")} shape={glassShape()} />,
+      get art() {
+        return <GlassArt colors={colors()} angle={e.angleIn("glass")} shape={glassShape()} />;
+      },
       get chosen() {
         return fx.kind() === "glass";
       },
@@ -171,11 +179,13 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
     {
       key: "blob",
       label: t("Blob"),
-      art: (
-        <Loading>
-          <BlobArt palette={e.palette()} settings={blob()} />
-        </Loading>
-      ),
+      get art() {
+        return (
+          <Loading>
+            <BlobArt palette={e.palette()} settings={blob()} />
+          </Loading>
+        );
+      },
       get chosen() {
         return fx.kind() === "blob";
       },
@@ -205,6 +215,56 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
       </Show>
     </Loading>
   );
+  /* the menu's settings as one object whose parts are read as the menu reads them (list/ListAppearance.tsx): the menu
+     stays made while it is put away, and each part follows an edit of its own alone */
+  const menu: Omit<AppearanceProps, "floating" | "away"> = {
+    options: APPEARANCE_OPTIONS,
+    auto: true,
+    get style() {
+      return !fx.kind() && set().style ? e.style() : "auto";
+    },
+    get steps() {
+      return set().steps ? e.steps() : "auto";
+    },
+    get angle() {
+      return set().angle ? e.angle() : "auto";
+    },
+    get stepsMin() {
+      return Math.max(3, e.K());
+    },
+    bg: paintIn,
+    get soft() {
+      return softField();
+    },
+    get grain() {
+      return e.grain();
+    },
+    onSoft: v => e.setSoft(v),
+    onGrain: v => e.setGrain(v),
+    onStyle: style => {
+      e.clearPeek();
+      fx.choose(null);
+      if (style === "auto") e.letViewGo("style");
+      else e.setStyle(style);
+    },
+    onSteps: v => (v === "auto" ? e.letViewGo("steps") : e.setSteps(v)),
+    onAngle: v => (v === "auto" ? e.letViewGo("angle") : e.setAngle(v)),
+    onPeek: style => e.peekStyle(style),
+    get onReset() {
+      return set().style || set().steps || set().angle || fx.changed() || e.finishChanged()
+        ? () => {
+            e.clearPeek();
+            e.letViewGo();
+          }
+        : undefined;
+    },
+    extras,
+    extraFields: fields,
+    onClose: () => {
+      e.clearPeek();
+      setOpen(false);
+    }
+  };
   const panelName = () => t(props.panel.open() ? msg("Hide panel") : msg("Show panel"));
   return (
     <>
@@ -226,7 +286,7 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
           fx.kind() === "glass"
             ? glassSwatch
             : fx.kind() === "blob"
-              ? blobSwatch
+              ? blobSwatch()
               : isVectorKind(fx.kind())
                 ? fxArt(fx.kind() as VectorKind)
                 : undefined
@@ -236,6 +296,9 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
         open={open()}
         onToggle={() => {
           e.clearPeek();
+          setOpen(!open());
+        }}
+        onReach={() => {
           /* an effect's tile may be pressed: its still's code comes first, and the effects' fields */
           void loadStill();
           void import("./blob-draw.ts").then(m => m.loadBlob());
@@ -243,43 +306,8 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
           void EffectFields.preload();
           /* and the blur, for the Soft field */
           void loadSoft().catch(() => {});
-          setOpen(!open());
         }}
-        menu={{
-          options: APPEARANCE_OPTIONS,
-          auto: true,
-          style: fx.kind() ? "auto" : set().style ? e.style() : "auto",
-          steps: set().steps ? e.steps() : "auto",
-          angle: set().angle ? e.angle() : "auto",
-          stepsMin: Math.max(3, e.K()),
-          bg: paintIn,
-          soft: softField(),
-          grain: e.grain(),
-          onSoft: v => e.setSoft(v),
-          onGrain: v => e.setGrain(v),
-          onStyle: style => {
-            e.clearPeek();
-            fx.choose(null);
-            if (style === "auto") e.letViewGo("style");
-            else e.setStyle(style);
-          },
-          onSteps: v => (v === "auto" ? e.letViewGo("steps") : e.setSteps(v)),
-          onAngle: v => (v === "auto" ? e.letViewGo("angle") : e.setAngle(v)),
-          onPeek: style => e.peekStyle(style),
-          onReset:
-            set().style || set().steps || set().angle || fx.changed() || e.finishChanged()
-              ? () => {
-                  e.clearPeek();
-                  e.letViewGo();
-                }
-              : undefined,
-          extras,
-          extraFields: fields,
-          onClose: () => {
-            e.clearPeek();
-            setOpen(false);
-          }
-        }}
+        menu={menu}
       />
     </>
   );

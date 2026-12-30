@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
 import { inPlace } from "../../app/navigation.ts";
-import { relTo } from "../../lib/page-meta.ts";
+import { relTo, relToPalette } from "../../lib/page-meta.ts";
 import { cardPicture } from "../../lib/picture.ts";
 import { shownError } from "../../lib/query.ts";
 import { likeCount, liked, toggleLike } from "../account/likes.ts";
@@ -17,6 +17,7 @@ import { askFacts } from "../editor/page.ts";
 import {
   AppearanceContext,
   cardPlays,
+  drafted,
   drawnIn,
   lookEffect,
   lookFinish,
@@ -78,8 +79,7 @@ export function GalleryCard(props: {
   const kept = createMemo(() =>
     props.item.look ? lookEffect(props.item.kseed, props.item.look) : null
   );
-  const plays = () =>
-    cardPlays(page.params(), sight.inSight() ? look.draft() : null, seed(), kept());
+  const plays = () => cardPlays(page.params(), seed(), kept());
   /* the palette as the selection takes it: in the view the card shows, with the effect it plays */
   const chosen = () => ({ ...shown(), effect: plays() });
   const path = () => paletteHref(shown(), page.params().size, plays(), true);
@@ -100,7 +100,11 @@ export function GalleryCard(props: {
       sight.inSight()
         ? shownEffect(page.params(), look.draft(), null, look.peekedEffect())
         : shownEffect(page.params(), null, null),
-    own: () => (page.params().effect ? null : plays()),
+    /* and its own only while no style and no effect is set, nor chosen in the menu */
+    own: () => {
+      const view = drafted(page.params(), sight.inSight() ? look.draft() : null);
+      return view.effect ? null : cardPlays(view, seed(), kept());
+    },
     peek: () => sight.inSight() && look.peek() !== null,
     name
   });
@@ -144,11 +148,10 @@ export function GalleryCard(props: {
       picture={effect.picture()}
       blur={effect.blur(picture().soft)}
       pictureLabel={effect.label()}
-      glow={effect.glow()}
       bare={effect.bare()}
       peek={effect.peek()}
       href={path()}
-      rel={relTo(path())}
+      rel={relToPalette()}
       age={props.now ? relativeAge(props.item.createdAt, props.now) : ""}
       title={words().title}
       called={words().called}

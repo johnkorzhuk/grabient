@@ -16,7 +16,7 @@ type PaletteText = Awaited<ReturnType<typeof paletteTexts>>[number];
     its colors call it in its view. Played as the effect a kept look plays, it is named as the effect's page names it:
     its written title, else its colors read as that page reads them, and the effect in its style's place. */
 export function titleOf(s: Shown, written?: PaletteText, effect?: EffectKind | null): string {
-  const own = writtenWords(written, s.palette)?.title;
+  const own = writtenWords(written, () => s.palette)?.title;
   if (!effect) return own ?? paletteTitle(readPalette(s.palette, s.style, s.steps), s.style);
   const read = effectView(s.palette);
   if (own) return writtenTitle(own, read.style, effect);

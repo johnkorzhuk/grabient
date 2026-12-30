@@ -2,9 +2,16 @@
    one the schedule built into R2 (sync.ts). The first search of an isolate reads both; after that the store is asked at
    most every CHECK_EVERY, conditionally on the copy last seen, so a palette made public now is found within about
    fifteen minutes however much traffic arrives. A search never fails on the store. */
-import { decodeSnapshot, encodeSnapshot, type Snapshot } from "@grabient/search/snapshot.ts";
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  SNAPSHOT_FORMAT,
+  type Snapshot,
+  snapshotHead
+} from "@grabient/search/snapshot.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { joined } from "@grabient/server/shared-work.ts";
+import { sharedFile } from "../shared-reads.ts";
 import { searchAsset } from "./files.ts";
 
 export type SnapshotEnv = Pick<Env, "ASSETS"> & Partial<Pick<Env, "SEARCH_SNAPSHOTS">>;
@@ -15,27 +22,72 @@ const CHECK_EVERY = 5 * 60_000;
 /** A request waits this long for the store, then answers from what it holds and asks again after RETRY_AFTER. */
 const STORE_WAIT = 1500;
 const RETRY_AFTER = 30_000;
+/** How long a data center gives its isolates one copy of the store's, in seconds. */
+const SHARED_FOR = 300;
+/** Where a snapshot's seeds have begun (snapshotHead). */
+const HEAD_BYTES = 4096;
 
-export const snapshotKey = (version: string) => `snapshot-${version}.bin`;
+/* by the file's format as well, so a deploy and the one it rolls back to each read a copy they know */
+export const snapshotKey = (version: string) => `snapshot-${version}-f${SNAPSHOT_FORMAT}.bin`;
+/** Where the first format's copy lives: read while the store holds none of this one, so the build that follows a
+    format's deploy goes on from the site as it stood, and searches find it until then. */
+const firstFormatKey = (version: string) => `snapshot-${version}.bin`;
 
 /** The copy this deploy shipped. */
 export async function shippedSnapshot(env: Pick<Env, "ASSETS">): Promise<Snapshot> {
   return decodeSnapshot(await (await searchAsset(env, "snapshot.bin")).arrayBuffer());
 }
 
-/** The stored copy of this model version: null when there is none, "same" when it is the one seen last. */
+const ETAG = "X-Snapshot-Etag";
+const BUILT_AT = "X-Snapshot-Built-At";
+const READ_AT = "X-Snapshot-Read-At";
+interface StoredRead {
+  seenEtag?: string;
+  since?: number;
+  /** an isolate's first read, which takes this data center's copy, a few minutes old at most, since the store stands in
+      one place and every search of the isolate waits for that read */
+  near?: boolean;
+  /** told when the store was read for that copy */
+  readAt?: (at: number) => void;
+}
+/** The stored copy of this model version: null when there is none, "same" when it is the one seen last or was built no
+    later than `since`, whose rows are then not read. */
 async function storedSnapshot(
   store: R2Bucket,
   version: string,
-  seenEtag?: string
+  { seenEtag, since = 0, near = false, readAt }: StoredRead = {}
 ): Promise<{ snapshot: Snapshot; etag: string } | "same" | null> {
-  const object = await store.get(
-    snapshotKey(version),
-    seenEtag ? { onlyIf: { etagDoesNotMatch: seenEtag } } : undefined
-  );
-  if (!object) return null;
-  if (!("body" in object)) return "same";
-  return { snapshot: decodeSnapshot(await object.arrayBuffer()), etag: object.etag };
+  const name = snapshotKey(version);
+  const read = async (): Promise<Response | "same" | null> => {
+    const unseen = seenEtag ? { onlyIf: { etagDoesNotMatch: seenEtag } } : undefined;
+    const object =
+      (await store.get(name, unseen)) ?? (await store.get(firstFormatKey(version), unseen));
+    if (!object) return null;
+    if (!("body" in object)) return "same";
+    return new Response(object.body, {
+      headers: {
+        [ETAG]: object.etag,
+        [BUILT_AT]: object.customMetadata?.builtAt ?? "",
+        [READ_AT]: String(Date.now())
+      }
+    });
+  };
+  const file = !near
+    ? await read()
+    : await sharedFile(`search/${name}`, SHARED_FOR, async () => {
+        const file = await read();
+        return file === "same" ? null : file;
+      });
+  if (!file || file === "same") return file;
+  readAt?.(Number(file.headers.get(READ_AT)) || Date.now());
+  if (Number(file.headers.get(BUILT_AT) || Number.POSITIVE_INFINITY) <= since) {
+    await file.body?.cancel();
+    return "same";
+  }
+  return {
+    snapshot: decodeSnapshot(await file.arrayBuffer()),
+    etag: file.headers.get(ETAG) ?? ""
+  };
 }
 
 /** Stores a build, with what the schedule's idle run compares in its metadata: when it was built, the state of the site
@@ -108,12 +160,20 @@ function within<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
 async function newerThan(
   env: SnapshotEnv,
   holder: Holder,
-  current: Snapshot
+  current: Pick<Snapshot, "version" | "d" | "builtAt">
 ): Promise<Snapshot | null> {
   if (!env.SEARCH_SNAPSHOTS) return null;
   try {
     const found = await within(
-      storedSnapshot(env.SEARCH_SNAPSHOTS, current.version, holder.seenEtag),
+      storedSnapshot(env.SEARCH_SNAPSHOTS, current.version, {
+        seenEtag: holder.seenEtag,
+        since: current.builtAt,
+        near: !holder.held,
+        // a copy some minutes old is looked past that much sooner
+        readAt: at => {
+          holder.checkedAt = Math.min(holder.checkedAt, at);
+        }
+      }),
       STORE_WAIT
     );
     if (found === undefined) {
@@ -138,16 +198,28 @@ async function newerThan(
   }
 }
 
-/* An isolate's first read of the snapshot: the shipped copy, then the store's when it is newer. */
+function readable(file: Uint8Array): Snapshot | null {
+  try {
+    return decodeSnapshot(file);
+  } catch {
+    return null;
+  }
+}
+/* An isolate's first read of the snapshot: the store's copy when it is newer than the shipped one, which is then never
+   read past its head: reading a copy whole takes some ten milliseconds, and the site changes a dozen times a day, so
+   the store's is newer soon after every deploy. */
 function readFirst(env: SnapshotEnv, own: Holder): Promise<Snapshot | null> {
   const first: Promise<Snapshot | null> = (async () => {
-    const base = await shippedSnapshot(env).catch(() => null);
+    const shipped = await searchAsset(env, "snapshot.bin")
+      .then(async file => new Uint8Array(await file.arrayBuffer()))
+      .catch(() => null);
+    const base = shipped && snapshotHead(shipped.subarray(0, HEAD_BYTES));
     if (!base) return null;
     own.checkedAt = Date.now();
     const newer = await newerThan(env, own, base);
-    const read = newer
-      ? { snapshot: newer, from: "store" as const }
-      : { snapshot: base, from: "assets" as const };
+    const snapshot = newer ?? readable(shipped);
+    if (!snapshot) return null;
+    const read = { snapshot, from: newer ? ("store" as const) : ("assets" as const) };
     if (!own.held || read.snapshot.builtAt > own.held.snapshot.builtAt) own.held = read;
     return own.held.snapshot;
   })().finally(() => {

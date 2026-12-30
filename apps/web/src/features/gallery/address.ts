@@ -1,3 +1,4 @@
+import { keptBy } from "../../lib/kept.ts";
 import {
   DEFAULT_FRAME,
   framePath,
@@ -93,8 +94,16 @@ function linked(search: string): URLSearchParams {
   return sp;
 }
 
-/** The gallery place an address is, or null for an address of another feature. */
-export function galleryPlace(path: string, search: string): GalleryPlace | null {
+/** The gallery place an address is, or null for an address of another feature. A page and the Worker before it ask of
+    one address some two hundred times as they draw it (every card reads the list's view and its words), so the last
+    few places are kept: nobody changes one. */
+export const galleryPlace = (path: string, search: string): GalleryPlace | null =>
+  placeAt(search ? `${path}?${search}` : path);
+const placeAt = keptBy(16, address => {
+  const at = address.indexOf("?");
+  return readPlace(at < 0 ? address : address.slice(0, at), at < 0 ? "" : address.slice(at + 1));
+});
+function readPlace(path: string, search: string): GalleryPlace | null {
   if (path === "/") return { kind: "home", params: readParams(linked(search), true) };
   if (path === LIST_PATHS.saved) return { kind: "saved", params: readParams(linked(search)) };
   if (path === LIST_PATHS.popular) {

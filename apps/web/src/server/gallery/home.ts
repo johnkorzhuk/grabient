@@ -1,5 +1,4 @@
 import { waitUntil } from "cloudflare:workers";
-import { replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
 import { COLLECTION_LIMIT } from "../../features/collections/params.ts";
@@ -8,7 +7,7 @@ import { HOT_PALETTES, type HomeHead, SEARCH_PALETTES } from "../../features/gal
 import { sortSearch } from "../../features/gallery/sort.ts";
 import { RISING_FRAMES, type RisingFrame } from "../../lib/orders.ts";
 import { publicCollections } from "../collections/search.ts";
-import { localizeCollections, type TranslatedLocale } from "../mcp/admin/translations.ts";
+import type { TranslatedLocale } from "../mcp/admin/translations.ts";
 import { listPalettes } from "./list.ts";
 import { searchPool } from "./search.ts";
 
@@ -29,7 +28,13 @@ export interface HeadAnswer {
 
 export async function homeHead(env: Env, request: Request, words: string): Promise<HeadAnswer> {
   if (!words) {
-    const { items } = await listPalettes(env, { sort: "hot", limit: HOT_PALETTES, count: false });
+    const { items, said } = await listPalettes(env, {
+      sort: "hot",
+      limit: HOT_PALETTES,
+      count: false,
+      names: true
+    });
+    listPalettes.say(items, said);
     return { head: { palettes: items, fetchedAt: Date.now() }, kept: true, status: 200 };
   }
   const { retryAfter, ...answer } = await searchPool(env, request, words);
@@ -58,12 +63,11 @@ export async function homeCollections(
   page: number,
   lang: TranslatedLocale | null
 ): Promise<CollectionPage> {
-  const found = await publicCollections(
+  return publicCollections(
     env,
     { sort: words ? "popular" : "hot", query: words, page, limit: COLLECTION_LIMIT },
-    { model: !!words, request, ctx: { waitUntil } }
+    { model: !!words, request, ctx: { waitUntil }, lang }
   );
-  return { ...found, items: await localizeCollections({ DB: replica(env) }, lang, found.items) };
 }
 
 /** The Rising frames an admin has left on: the week's always, three months and a year by their flags. */

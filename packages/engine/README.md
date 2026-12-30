@@ -173,8 +173,8 @@ fitter): by the Worker within a budget of the fit's work, else in the visitor's 
   (a clip's plan, limits and coding, and `videoAt`, the clip an address asks for, which the Worker's /{seed}.mp4 and
   the editor's Download MP4, drawn in the reader's browser, read alike), `video-finish.ts` (a clip's soft and grain),
   `mp4.ts`, and the module that draws and codes the frames, `video/video.wasm` from `video/video.c` (`video/build.sh`).
-- What a palette is: `name.ts`, `colorname.ts` over `colornames.data.ts`, `shape.ts`, `dominant.ts`, `contrast.ts`,
-  `plot.ts`, `strip.ts`.
+- What a palette is: `name.ts`, `naming.ts` (a name as text a database keeps, for the server alone), `colorname.ts` over
+  `colornames.data.ts`, `shape.ts`, `dominant.ts`, `contrast.ts`, `plot.ts`, `strip.ts`.
 - Old links: `legacy.ts`, `legacy-import.ts`.
 - Words: `message.ts` (English messages and the reader's language), `typed.ts` (numbers and hexes as typed).
 

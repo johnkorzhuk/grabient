@@ -53,6 +53,13 @@ const HAN_ONE = /^\p{Script=Han}$/u;
 /* lone characters whose X色 key is no color they name alone: water, rice, tea, and the counts */
 const HAN_NOT_COLOR = new Set(["水", "米", "茶", "三", "单", "双"]);
 
+/* how many words a key holds: a key has one space between two */
+function wordsIn(key: string): number {
+  let words = 1;
+  for (let at = key.indexOf(" "); at >= 0; at = key.indexOf(" ", at + 1)) words++;
+  return words;
+}
+
 export function createLexicon(file: LexiconFile): Lexicon {
   /* every Arabic-script key by its folded spelling, the first in the file's order; made on the first query it can help */
   let folded: Map<string, string> | undefined;
@@ -91,19 +98,20 @@ export function createLexicon(file: LexiconFile): Lexicon {
     return out;
   };
   /* A slip keeps the first letter, so only keys with the typed text's word count and first letter can be one slip off.
-     Grouped once, on the first lookup that forgives, in the file's order, which settles ties as a scan of every key would. */
-  let near: Map<string, string[]> | undefined;
+     Each such group is picked out of the keys once, when a lookup first forgives in it: an isolate asks for a few of
+     the groups, and grouping every key took a fifth of its first collection page. In the file's order, which settles
+     ties as a scan of every key would. */
+  let keys: string[] | undefined;
+  const near = new Map<string, string[]>();
   const nearKeys = (words: number, first: string) => {
-    if (!near) {
-      near = new Map();
-      for (const key of Object.keys(file)) {
-        const group = `${key.split(" ").length} ${key[0]}`;
-        const list = near.get(group);
-        if (list) list.push(key);
-        else near.set(group, [key]);
-      }
+    const group = `${words} ${first}`;
+    let list = near.get(group);
+    if (!list) {
+      keys ??= Object.keys(file);
+      list = keys.filter(key => key.startsWith(first) && wordsIn(key) === words);
+      near.set(group, list);
     }
-    return near.get(`${words} ${first}`) ?? [];
+    return list;
   };
   return {
     exactHit,
@@ -142,19 +150,20 @@ export function createLexicon(file: LexiconFile): Lexicon {
   };
 }
 
-/** The lexicon with emoji as keys, each leading to the phrase it stands for (🌊 ocean, 🎃 halloween) where the vocabulary
-    holds that phrase. A key the lexicon already has is never replaced. */
+/** Adds emoji to a lexicon's file as keys, each leading to the phrase it stands for (🌊 ocean, 🎃 halloween) where the
+    vocabulary holds that phrase. A key the lexicon already has is never replaced. The file takes them itself: a copy of
+    its forty thousand keys cost an isolate's first search eight milliseconds. */
 export function withEmoji(
   file: LexiconFile,
   emoji: Readonly<Record<string, string>>,
   phrases: readonly string[]
 ): LexiconFile {
   const at = new Map(phrases.map((phrase, i) => [phrase, i]));
-  const out: LexiconFile = { ...file };
   for (const [raw, phrase] of Object.entries(emoji)) {
-    const key = normalizeQuery(raw);
     const row = at.get(phrase);
-    if (key && hasPictograph(key) && row !== undefined && !Object.hasOwn(out, key)) out[key] = row;
+    if (row === undefined) continue;
+    const key = normalizeQuery(raw);
+    if (key && hasPictograph(key) && !Object.hasOwn(file, key)) file[key] = row;
   }
-  return out;
+  return file;
 }

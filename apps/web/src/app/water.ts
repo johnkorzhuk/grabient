@@ -1,6 +1,7 @@
 import { decodePalette } from "@grabient/engine/codec.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
 import { createBarCycle } from "@grabient/ui/barcycle.ts";
+import type { Film } from "@grabient/ui/barfilm.ts";
 import { lchSamples, mixStops, toHexes } from "@grabient/ui/bartween.ts";
 import { BRAND_SUPPLY } from "@grabient/ui/supply.ts";
 import { type Accessor, createSignal } from "solid-js";
@@ -53,7 +54,8 @@ export function createWater(input: {
       ? palette
       : toHexes(mixStops(arrival.from, lchSamples(palette, N), u, "sweep", 1));
   };
-  const bar = createBarCycle(input.palettes, { n: N, follow });
+  const [film, setFilm] = createSignal<Film | null>(null);
+  const bar = createBarCycle(input.palettes, { n: N, follow, film: setFilm });
   const cycle = () => (bar().length ? bar() : RESTING);
   return {
     lit,
@@ -62,6 +64,8 @@ export function createWater(input: {
     supplied,
     /** what the water is to paint, or nothing where it paints itself */
     paint: () => (supplied() ? undefined : cycle),
+    /** a tween the bar plays as one picture, while one is on */
+    film,
     /** the bar's colors: the cycle, or the water's own */
     light: () => (supplied() ? ink() : cycle())
   };

@@ -89,8 +89,6 @@
       color: var(--color-on-art);
       outline-color: var(--color-on-art);
       outline-offset: -3px;
-      -webkit-backdrop-filter: blur(var(--size-blur-frost));
-      backdrop-filter: blur(var(--size-blur-frost));
       &:hover,
       &:active,
       &[data-state="hover"],

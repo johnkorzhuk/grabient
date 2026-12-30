@@ -200,7 +200,13 @@ async function paletteFile(
         colorNames(env),
         texts(env, [seed]).catch(() => [])
       ]);
-      const plainDoc = paletteJson(seed, origin, view, names, writtenWords(text, palette));
+      const plainDoc = paletteJson(
+        seed,
+        origin,
+        view,
+        names,
+        writtenWords(text, () => palette)
+      );
       /* a soft view's CSS draws its blurred stops at their places (engine/soft.ts) */
       const softDrawn = view.soft ? await finished(stops(), view) : null;
       const doc =

@@ -86,6 +86,27 @@ export async function sharedRead<T>(
   return shared;
 }
 
+/** A file that lives far away, or this data center's copy of it, brought within `seconds`: for an isolate's first read
+    of one, which its requests wait for. None is kept where `read` gives none. */
+export async function sharedFile(
+  name: string,
+  seconds: number,
+  read: () => Promise<Response | null>
+): Promise<Response | null> {
+  const cache = cacheOf();
+  if (!cache) return read();
+  const key = keyOf(name);
+  const kept = await cache.match(key).catch(() => undefined);
+  if (kept) return kept;
+  const file = await read();
+  if (!file) return null;
+  const bytes = await file.arrayBuffer();
+  const headers = new Headers(file.headers);
+  headers.set("Cache-Control", `public, max-age=${seconds}`);
+  await cache.put(key, new Response(bytes, { headers })).catch(() => {});
+  return new Response(bytes, { headers });
+}
+
 /** Lets go of this data center's copy after a write here; the others keep theirs until it expires. */
 export async function forgetShared(name: string): Promise<void> {
   const cache = cacheOf();

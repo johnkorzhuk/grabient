@@ -407,7 +407,7 @@ export function CollectionPage(props: {
       const kept = item.look ? lookEffect(own.seed, item.look) : null;
       return {
         ...drawnIn(own, props.view, null, lookFinish(item.look)),
-        effect: cardPlays(props.view, null, own.seed, kept)
+        effect: cardPlays(props.view, own.seed, kept)
       };
     })
   );

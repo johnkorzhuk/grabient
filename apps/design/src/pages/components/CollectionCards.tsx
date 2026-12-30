@@ -32,7 +32,7 @@ export function CollectionCards() {
         <Rules
           rules={[
             "The picture is always full: one row up to three palettes, two up to eight, three past that.",
-            "The seams are the page's own ground, so the glow shows around the picture and never through it.",
+            "The seams are the page's own ground. Nothing is lit under the picture.",
             "A collection has no heart. Its title's tooltip holds its description, owner and age."
           ]}
         />

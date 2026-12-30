@@ -103,8 +103,8 @@
     border-radius: var(--radius-surface);
     background-color: var(--color-glass);
     box-shadow: var(--color-shadow-pop);
-    -webkit-backdrop-filter: blur(var(--size-blur-glass));
-    backdrop-filter: blur(var(--size-blur-glass));
+    -webkit-backdrop-filter: var(--glass);
+    backdrop-filter: var(--glass);
     &[data-floating] {
       --menu-gap: var(--space-s2);
       --menu-edge: var(--space-s4);
@@ -116,6 +116,9 @@
       max-width: calc(100vw - var(--space-s8));
       overflow-y: auto;
       overscroll-behavior: contain;
+      &[data-away] {
+        visibility: hidden;
+      }
     }
   }
   /* on a phone the button is its swatch alone and the menu's Reset stands in for the joined one */
@@ -131,9 +134,16 @@
     }
     .menu[data-floating] {
       position: fixed;
-      top: calc(var(--size-top) + var(--space-s2));
+      top: calc(var(--size-top) + var(--size-hairline) + var(--space-s2));
       inset-inline: var(--space-s4);
       width: auto;
+      max-height: calc(
+        100dvh -
+        var(--size-top) -
+        var(--size-hairline) -
+        var(--space-s2) -
+        var(--space-s4)
+      );
     }
   }
   .head {

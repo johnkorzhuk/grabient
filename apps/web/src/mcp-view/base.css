@@ -37,6 +37,9 @@
 }
 
 @layer base {
+  :root {
+    --glass: blur(var(--size-blur-glass));
+  }
   html {
     background: transparent;
     color: var(--color-ink);

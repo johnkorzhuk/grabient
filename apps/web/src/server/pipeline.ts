@@ -23,9 +23,9 @@ import { TRACKING_PARAM } from "../lib/links.ts";
 import { PRODUCTION_ORIGIN } from "../lib/page-meta.ts";
 import { json, redirect, withHeaders } from "../lib/responses.ts";
 import { cacheKey } from "./cache-keys.ts";
-import { canonicalRedirect } from "./canonical.ts";
+import { canonicalRedirect, sameButOrder } from "./canonical.ts";
 import { collectionVisibility } from "./collections/read.ts";
-import { isCrawler, isLinkPreview } from "./crawlers.ts";
+import { isCrawler, isLinkPreview, sortsQuery } from "./crawlers.ts";
 import { edgeCached, keepFor } from "./edge-cache.ts";
 import { addressParams } from "./files/address.ts";
 import { countFile } from "./files/count.ts";
@@ -264,7 +264,16 @@ async function route(
       return response;
     }
   }
-  if (canonical !== null) return redirect(at(canonical));
+  if (canonical !== null) {
+    /* a crawler that sorts a query's parameters gets the page where it stands when its address differs in their order
+       alone: drawn, kept and named canonical as the site's own order is. Everyone else is sent on, so a page has one
+       address among readers and search engines */
+    if (!read || !sortsQuery(request) || !sameButOrder(address, canonical)) {
+      return redirect(at(canonical));
+    }
+    url = new URL(at(canonical));
+    request = new Request(url, request);
+  }
 
   // the search for agents asked with QUERY is the GET that asks the same, answered, kept and counted as that is
   const agentSearch = path === AGENT_SEARCH_PATH;

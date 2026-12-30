@@ -6,7 +6,16 @@ import {
   type Style,
   type StyleChoice
 } from "@grabient/engine/view.ts";
-import { createSignal, type Element, For, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  type Element,
+  For,
+  onSettled,
+  Show,
+  untrack
+} from "solid-js";
 import styles from "./Appearance.module.css";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
@@ -14,8 +23,10 @@ import { focusLeft, fromPanelOf, pressOutside, typingIn } from "./dismiss.ts";
 import { afterDrawn } from "./drawn.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
+import { whenIdle } from "./idle.ts";
 import joined from "./joined.module.css";
 import { placeMenu } from "./Menu.tsx";
+import { fingers } from "./pointer.ts";
 import { Scrub } from "./Scrub.tsx";
 import { Text } from "./Text.tsx";
 import { tooltip } from "./Tooltip.tsx";
@@ -53,6 +64,8 @@ export function AppearanceButton(props: {
   summary?: string;
   open: boolean;
   onToggle: () => void;
+  /** a pointer or the keyboard reached the button: a press may follow */
+  onIntent?: () => void;
   /** a route with anything set: the menu's Reset, pressed from the button */
   onReset?: () => void;
 }) {
@@ -82,6 +95,8 @@ export function AppearanceButton(props: {
               summary: props.summary
             }
           )}
+          onPointerEnter={() => props.onIntent?.()}
+          onFocus={() => props.onIntent?.()}
           onClick={() => props.onToggle()}
         >
           <span class={styles.swatch} style={{ background: props.swatch }} aria-hidden="true">
@@ -144,12 +159,15 @@ export interface AppearanceProps {
   onReset?: () => void;
   /** floating over the page: a press anywhere else puts it away */
   floating?: boolean;
+  /** made and laid out, and not shown yet: a floating menu before its button is pressed, and after it is put away */
+  away?: boolean;
   /** absent where the menu is part of its page: no Close, and the keys stay the page's */
   onClose?: () => void;
   /** tiles after the styles for ways of drawing that are no style, such as the editor's effects: each one's name, its
       picture, whether it is chosen and what choosing it does */
   extras?: readonly ExtraTile[];
-  /** the fields that stand in Steps' and Angle's place while an extra tile is chosen */
+  /** the fields that stand in Steps' and Angle's place while an extra tile is chosen, made with the menu: ones whose
+      code loads as they are made wait for its first opening */
   extraFields?: Element;
   /** the soft and the grain every palette is drawn with, 0 for none (engine/soft.ts, grain.ts): their fields stand
       under the others where both are handled, the soft's null where the picture drawn takes none: its field steps
@@ -171,6 +189,9 @@ export interface ExtraTile {
   onPeek?: () => void;
 }
 
+/* the width a page lays its header out for a phone by, where the stylesheet places the menu alone */
+const PHONE = "(max-width: 800px)";
+
 export function AppearanceMenu(props: AppearanceProps) {
   let root!: HTMLDivElement;
   const auto = () => !!props.auto;
@@ -179,6 +200,16 @@ export function AppearanceMenu(props: AppearanceProps) {
      of, ends any preview. The menu puts the keyboard on the chosen tile as it opens: a preview there played the
      editor's own effect anew under the press that opened it, its plot repainted twice (3 Dec 2026) */
   const rest = (chosen: boolean, peek?: () => void) => (chosen || !peek ? off() : peek());
+  /* a press of the mouse takes the focus from the tile that had it, on its way to the click: the preview under the
+     pointer stands until the click commits it, or the pointer leaves */
+  let pressed = false;
+  const leave = () => {
+    pressed = false;
+    off();
+  };
+  const blurred = () => {
+    if (!pressed) off();
+  };
   /* Escape and Close hand the keyboard back to the button that opened the menu; a press elsewhere, or the keyboard
      leaving it for the page, leaves it be */
   const button = () => document.querySelector('[aria-controls="appearance-menu"]');
@@ -192,17 +223,31 @@ export function AppearanceMenu(props: AppearanceProps) {
   };
   /* Close is found by its name in the reader's language, when Reset leaves under the focus */
   const closeLabel = t("Close");
-  /* A floating menu's extra tiles take their pictures once the frames that show the menu are drawn (drawn.ts). An
-     effect's picture asks for its code and draws or decodes a still, and the press that opened the menu waited on
-     every one: on a Pixel 7 at a quarter of its speed (3 Dec 2026) the home page's menu answered in 128 to 184 ms
-     where production's, without effects, answered in 72 to 96, and the palette page's in 248 to 528 against 64 to 104,
-     126 ms of a press there the stills' styles worked out to place the menu. A menu that is part of its page shows
-     them at once, as the server drew them. */
+  /* A floating menu's extra tiles take their pictures once the frames that show the menu are drawn (drawn.ts), and let
+     them go as it is put away: made and not shown, it asks for no effect's code and draws none. An effect's picture
+     asks for its code and draws or decodes a still, and the press that opened the menu waited on every one: on a
+     Pixel 7 at a quarter of its speed (3 Dec 2026) the home page's menu answered in 128 to 184 ms where production's,
+     without effects, answered in 72 to 96, and the palette page's in 248 to 528 against 64 to 104, 126 ms of a press
+     there the stills' styles worked out to place the menu. A menu that is part of its page shows them at once, as the
+     server drew them. */
   const [pictured, setPictured] = createSignal(!untrack(() => props.floating));
-  onSettled(() => (props.floating ? afterDrawn(() => setPictured(true)) : undefined));
-  onSettled(() => {
-    if (props.floating) placeMenu(root);
-    if (!props.onClose) return;
+  const picture = () => {
+    if (!props.floating) return () => {};
+    const wait = afterDrawn(() => setPictured(true));
+    return () => {
+      wait();
+      setPictured(false);
+    };
+  };
+  /* each time it is shown it is placed and takes the keyboard, until it is put away */
+  const shown = () => {
+    if (props.floating) {
+      // the menu stays from one opening to the next: a place a wider screen gave it would hold on a phone turned upright
+      root.style.top = root.style.maxHeight = "";
+      if (!matchMedia(PHONE).matches) placeMenu(root);
+    }
+    const unpicture = picture();
+    if (!props.onClose) return unpicture;
     root.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
     const onEscape = (e: KeyboardEvent) => {
       /* a number being typed takes Escape to put itself back first, and a color picker opened from a field here puts
@@ -221,10 +266,15 @@ export function AppearanceMenu(props: AppearanceProps) {
     return () => {
       document.removeEventListener("keydown", onEscape, true);
       away();
+      unpicture();
     };
-  });
+  };
+  createEffect(
+    () => !props.away,
+    show => (show ? untrack(shown) : undefined)
+  );
   const choose = (s: Style) => {
-    off();
+    leave();
     props.onStyle(auto() && props.style === s ? "auto" : s);
   };
   const reset = () => {
@@ -301,8 +351,9 @@ export function AppearanceMenu(props: AppearanceProps) {
   return (
     <div
       ref={root}
-      id={props.onClose ? "appearance-menu" : undefined}
+      id={props.onClose && !props.away ? "appearance-menu" : undefined}
       class={styles.menu}
+      data-away={props.away ? "" : undefined}
       data-floating={props.floating ? "" : undefined}
       data-keys={props.floating ? "menu" : undefined}
       onPointerLeave={off}
@@ -332,32 +383,43 @@ export function AppearanceMenu(props: AppearanceProps) {
         </span>
       </div>
       {/* the preview lets go when the pointer leaves the tiles, never between two of them */}
-      <div class={styles.tiles} onPointerLeave={off}>
+      <div
+        class={styles.tiles}
+        onPointerDown={() => {
+          pressed = true;
+        }}
+        onPointerLeave={leave}
+      >
         <For each={props.options} keyed={false}>
-          {style => (
-            <button
-              type="button"
-              class={styles.tile}
-              aria-label={styleLabel(style())}
-              aria-pressed={props.style === style() ? "true" : "false"}
-              onPointerEnter={e => {
-                if (e.pointerType !== "touch")
-                  rest(props.style === style(), () => props.onPeek?.(style()));
-              }}
-              onFocus={() => rest(props.style === style(), () => props.onPeek?.(style()))}
-              onBlur={off}
-              onClick={() => choose(style())}
-            >
-              <span
-                class={styles.art}
-                style={{ background: props.bg(style()) }}
-                aria-hidden="true"
-              />
-              <span class={styles.name} aria-hidden="true">
-                <span class={styles.label}>{styleLabel(style())}</span>
-              </span>
-            </button>
-          )}
+          {style => {
+            // unseen, a tile holds its paint: a palette being edited behind the menu asks nothing of it
+            const paint = createMemo<string | undefined>(was =>
+              props.away && was ? was : props.bg(style())
+            );
+            const peek = () => rest(props.style === style(), () => props.onPeek?.(style()));
+            return (
+              <button
+                type="button"
+                class={styles.tile}
+                aria-label={styleLabel(style())}
+                aria-pressed={props.style === style() ? "true" : "false"}
+                onPointerEnter={e => {
+                  if (e.pointerType !== "touch") peek();
+                }}
+                // a finger's tap focuses a tile on its way to the click, which commits: only the keyboard rests on one
+                onFocus={e => {
+                  if (e.currentTarget.matches(":focus-visible")) peek();
+                }}
+                onBlur={blurred}
+                onClick={() => choose(style())}
+              >
+                <span class={styles.art} style={{ background: paint() }} aria-hidden="true" />
+                <span class={styles.name} aria-hidden="true">
+                  <span class={styles.label}>{styleLabel(style())}</span>
+                </span>
+              </button>
+            );
+          }}
         </For>
         <For each={props.extras ?? []}>
           {extra => (
@@ -370,10 +432,12 @@ export function AppearanceMenu(props: AppearanceProps) {
                 if (e.pointerType !== "touch") rest(extra.chosen, extra.onPeek);
                 else off();
               }}
-              onFocus={() => rest(extra.chosen, extra.onPeek)}
-              onBlur={off}
+              onFocus={e => {
+                if (e.currentTarget.matches(":focus-visible")) rest(extra.chosen, extra.onPeek);
+              }}
+              onBlur={blurred}
               onClick={() => {
-                off();
+                leave();
                 extra.onChoose();
               }}
             >
@@ -395,7 +459,11 @@ export function AppearanceMenu(props: AppearanceProps) {
   );
 }
 
-/** The control whole: the button, and its menu floating beneath while open, in the header's corner. */
+/** The control whole: the button, and its menu floating beneath while open, in the header's corner. The menu is made
+    unseen before its button is pressed, so the press has only to show it: as the pointer or the keyboard reaches the
+    button, and on a finger's screen, which gives no such warning, once the page has nothing to do. Made so, it draws no
+    extra tile's picture and asks for nothing: what those need is asked for (`onReach`) as the button is reached, and
+    by a finger's press once the menu it opened is drawn. */
 export function Appearance(props: {
   swatch: string;
   swatchArt?: Element;
@@ -403,8 +471,22 @@ export function Appearance(props: {
   summary?: string;
   open: boolean;
   onToggle: () => void;
-  menu: Omit<AppearanceProps, "floating">;
+  /** the menu may be opened next, or has been: what its extra tiles draw with may load */
+  onReach?: () => void;
+  menu: Omit<AppearanceProps, "floating" | "away">;
 }) {
+  const [made, setMade] = createSignal(false);
+  const make = () => setMade(true);
+  onSettled(() => (fingers() && !made() ? whenIdle(make) : undefined));
+  /* a finger reaches the button as it presses it: a module asked for then holds the press's answer back */
+  const reach = () => {
+    make();
+    if (!fingers()) props.onReach?.();
+  };
+  createEffect(
+    () => props.open,
+    open => (open ? afterDrawn(() => props.onReach?.()) : undefined)
+  );
   return (
     <span class={styles.control}>
       <AppearanceButton
@@ -414,10 +496,11 @@ export function Appearance(props: {
         summary={props.summary}
         open={props.open}
         onToggle={props.onToggle}
+        onIntent={reach}
         onReset={props.menu.onReset}
       />
-      <Show when={props.open}>
-        <AppearanceMenu {...props.menu} floating />
+      <Show when={props.open || made()}>
+        <AppearanceMenu {...props.menu} away={!props.open} floating />
       </Show>
     </span>
   );

@@ -168,12 +168,12 @@ export function createPaletteEditor(
   /* what a copy or a download takes: the palette as it is, never one a press under the pointer shows */
   const stopsTaken = () => sampleStops(palette(), ops.clampSteps(steps(), K()));
   const keyframes = createMemo(() => keyframesOf(palette(), wide()));
-  const shownPalette = () => peek()?.palette ?? palette();
-  const shownStyle = () => peek()?.style ?? style();
-  const shownEffect = (): EffectKind | null => {
+  const shownPalette = createMemo(() => peek()?.palette ?? palette());
+  const shownStyle = createMemo(() => peek()?.style ?? style());
+  const shownEffect = createMemo((): EffectKind | null => {
     const p = peek();
     return p?.effect !== undefined ? p.effect : effects.kind();
-  };
+  });
   const shownStops = createMemo(() => {
     const P = peek()?.palette;
     return P ? stopsOf(P, steps(), wide()) : stops();

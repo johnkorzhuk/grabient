@@ -26,7 +26,7 @@ afterEach(() => {
 test("work waits past the frame that shows the press and the frame after it", () => {
   const work = vi.fn();
   afterDrawn(work);
-  vi.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(300);
   expect(work).not.toHaveBeenCalled();
   // the frame that shows the press
   draw();
@@ -35,6 +35,7 @@ test("work waits past the frame that shows the press and the frame after it", ()
   draw();
   expect(work).toHaveBeenCalledOnce();
   draw();
+  vi.advanceTimersByTime(5000);
   expect(work).toHaveBeenCalledOnce();
 });
 
@@ -46,6 +47,17 @@ test("a hidden tab, which draws no frames, runs it in a task of its own", () => 
   vi.advanceTimersByTime(0);
   expect(work).toHaveBeenCalledOnce();
   expect(frames).toEqual([]);
+});
+
+test("a page that draws no frame though its tab is not hidden runs it all the same, once", () => {
+  const work = vi.fn();
+  afterDrawn(work);
+  vi.advanceTimersByTime(1000);
+  expect(work).toHaveBeenCalledOnce();
+  draw();
+  draw();
+  vi.advanceTimersByTime(5000);
+  expect(work).toHaveBeenCalledOnce();
 });
 
 test("cancelled, it never runs, whichever step it waited at", () => {
@@ -63,6 +75,6 @@ test("cancelled, it never runs, whichever step it waited at", () => {
   draw();
   for (const run of frames.splice(0)) run();
   late();
-  vi.advanceTimersByTime(0);
+  vi.advanceTimersByTime(5000);
   expect([before, between, last].map(f => f.mock.calls.length)).toEqual([0, 0, 0]);
 });

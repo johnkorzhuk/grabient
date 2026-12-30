@@ -738,9 +738,9 @@ function Stage(
     return () => {
       document.removeEventListener("pointerdown", away, true);
       sizes.disconnect();
+      setSizePeek(undefined);
     };
   });
-  onCleanup(() => setSizePeek(undefined));
   const copy = async (f: Format) => {
     try {
       await copyFormat(f, props.taken(props.stage));

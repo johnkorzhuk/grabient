@@ -83,7 +83,7 @@ export function PaletteCards() {
         <Rules
           rules={[
             "One height at every width: a wider column makes a wider picture.",
-            "Hover or focus in the picture fades in the glow and the tools; nothing moves.",
+            "Hover or focus in the picture fades in the tools; nothing moves and nothing is lit under it.",
             "Beside Edit, the magnifier searches for palettes like this one: in the reader's order and in the options they set for the list (style, steps, angle, size, page size), never the palette's own view. The editor has it in the same corner of its picture.",
             "A palette's title, where it has one, stands in its age's place under the pointer or focus; the owner of a collection writes one there.",
             "The title's tooltip says what the palette's colors call it in the reader's language and a person's own words for it, then, a step quieter, its age and who brought it: 12 days · Grabient.",
@@ -92,7 +92,7 @@ export function PaletteCards() {
             "On touch the tools wait for a tap on the picture, one card at a time.",
             `In a list that plays an effect (${EFFECT_NAMES}), each picture is the effect's still in its palette's own shape${STEPPED_NAMES ? `, ${STEPPED_NAMES} at the list's steps, as a gradient's style takes them` : ""}, moving while its card is lit; a style the Appearance menu previews shows over it, and the still stays under it.`,
             "Soft and grain finish every picture, a gradient's or an effect's: soft blurs a gradient along its line, its bands melting into one another, and blurs an effect over its palette's gradient, clipped to the card, all but the blob, whose frost softens it; grain lays one tile of fine specks over it, a speck a pixel, at the grain's share as its opacity. A list that draws every palette as saved draws each card's own, as its save kept them.",
-            "An effect that takes a ground, the blob and the strings, takes the list's Background, one color for every card: the strings' none is their designed ground, each palette's darkest color made deeper, and their threads stand off a light ground as off a dark one. A picture that lets the list through, a blob with no ground or a ground with an alpha, stands on the list's own ground with no glow under it, its soft edges thinning to the list rather than to a gradient.",
+            "An effect that takes a ground, the blob and the strings, takes the list's Background, one color for every card: the strings' none is their designed ground, each palette's darkest color made deeper, and their threads stand off a light ground as off a dark one. A picture that lets the list through, a blob with no ground or a ground with an alpha, stands on the list's own ground, its soft edges thinning to the list rather than to a gradient.",
             "An article named by its palette, so its Edit is that palette's Edit."
           ]}
         />

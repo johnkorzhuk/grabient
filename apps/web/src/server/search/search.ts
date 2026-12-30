@@ -24,6 +24,7 @@ import { type ListSort, parseSort, type RisingFrame } from "../../lib/orders.ts"
 import { listWords, looksLikeLink, paletteId } from "../../lib/words.ts";
 import type { AssetsEnv } from "../assets.ts";
 import { isCrawler } from "../crawlers.ts";
+import { sayNames } from "../drawn/read.ts";
 import { canonicalPaletteSeed } from "../files/resolve.ts";
 import { listPalettes } from "../gallery/list.ts";
 import { mayBeOld, readyOldIds } from "../seo/legacy.ts";
@@ -37,7 +38,7 @@ import {
   strayDistance
 } from "./facts.ts";
 import { kindAt, loadVocabulary } from "./files.ts";
-import { type Item, searchableItems } from "./items.ts";
+import { type Item, shownPalettes } from "./items.ts";
 import { type ModelEnv, modelQuery, type Payer } from "./model.ts";
 import {
   answerBar,
@@ -48,6 +49,7 @@ import {
   knownScores,
   namedPalettes,
   paletteScores,
+  type RankOptions,
   rankedRows,
   rowsVector,
   seedQueryVector,
@@ -203,32 +205,39 @@ async function present(
   tags: readonly string[],
   shared: boolean
 ): Promise<SearchItem[]> {
+  // a snapshot's seeds are canonical, as its build read them (sync.ts), and so are a list's
   const seeds = candidates.map(c => c.seed);
-  const shown = shared
-    ? new Map(
-        (
-          await sharedRead(`search-items/${await digest(seeds.join(" "))}`, 300, async () => [
-            ...(await searchableItems({ DB: replica(env) }, seeds)).entries()
-          ])
-        ).value
-      )
-    : await searchableItems(env, seeds);
+  let shown: ReadonlyMap<string, Item>;
+  if (shared) {
+    const { value } = await sharedRead(
+      `search-items/${await digest(seeds.join(" "))}`,
+      300,
+      async () => {
+        const { items, said } = await shownPalettes({ DB: replica(env) }, seeds, true);
+        return { items: [...items.values()], said };
+      }
+    );
+    sayNames(value.items, item => item.kseed, value.said);
+    shown = new Map(value.items.map(item => [item.kseed, item]));
+  } else shown = (await shownPalettes(env, seeds, false)).items;
   // a color's numbers are no count of steps: rgb(10 12 14) asks for no 14
   const intent = queryIntent(withoutColors(query));
   const seen = new Set<string>();
   return candidates.flatMap(candidate => {
-    const seed = canonicalPaletteSeed(candidate.seed);
-    const item = seed ? shown.get(seed) : undefined;
+    const item = shown.get(candidate.seed);
     if (!item || seen.has(item.kseed)) return [];
     seen.add(item.kseed);
     let style = intent.style ?? item.style;
     if (intent.swatches) style = style.replace("Gradient", "Swatches") as Style;
-    const anchors = decodePalette(item.kseed)?.anchors.length ?? 2;
     return [
       {
         ...item,
         style,
-        steps: Math.max(anchors, intent.count ?? item.steps, 3),
+        // an item's own steps are never fewer than its keyframes, which only another count has to clear
+        steps:
+          intent.count !== null
+            ? Math.max(decodePalette(item.kseed)?.anchors.length ?? 2, intent.count, 3)
+            : Math.max(item.steps, 3),
         score: candidate.score,
         ...(candidate.lead ? { lead: true } : {}),
         tags: [...tags]
@@ -270,8 +279,11 @@ export async function searchPalettes(
   ]);
   if (!snapshot || !vocabulary || snapshot.version !== vocabulary.version)
     return none("unavailable");
-  const cut = (rows: readonly number[], scores: ArrayLike<number>): Candidate[] =>
-    rows.slice(0, SEARCH_ANSWER + SPARE).map(i => ({ seed: snapshot.seeds[i], score: scores[i] }));
+  const cut = (scores: Float32Array, options: RankOptions = {}): Candidate[] =>
+    rankedRows(snapshot, scores, options, SEARCH_ANSWER + SPARE).map(i => ({
+      seed: snapshot.seeds[i],
+      score: scores[i]
+    }));
 
   /* the words that name the form the cards are drawn in (swatches, three colors): the query's own, or the tag's it is
      read as */
@@ -333,15 +345,13 @@ export async function searchPalettes(
       // colors asked beside the query are measured against every palette
       const facts = factsOf(snapshot);
       const scores = Float32Array.from(snapshot.seeds, (_, i) => 1 - holdDistance(facts, i, labs));
-      candidates = cut(rankedRows(snapshot, scores, may), scores);
+      candidates = cut(scores, may);
     } else {
       /* codes written in the query pick their pool by their own vector, which costs 2 ms where the whole table costs
          a sixth of a second; the spare ones stay last, behind the answer */
       const vector = await hexQueryVector(env, colors);
       if (!vector) return none("unavailable");
-      const pool = rankedRows(snapshot, paletteScores(snapshot, vector), may)
-        .slice(0, SEARCH_ANSWER + SPARE)
-        .map(i => snapshot.seeds[i]);
+      const pool = cut(paletteScores(snapshot, vector), may).map(({ seed }) => seed);
       const facts = seedFacts(pool);
       const measured = pool.map((kseed, k) => ({
         seed: kseed,
@@ -391,7 +401,7 @@ export async function searchPalettes(
       "similar",
       [
         ...mates.map(i => ({ seed: snapshot.seeds[i], score: scores[i], lead: true as const })),
-        ...cut(rankedRows(snapshot, scores, { allowed: i => i !== self && !first.has(i) }), scores)
+        ...cut(scores, { allowed: i => i !== self && !first.has(i) })
       ].slice(0, SEARCH_ANSWER + SPARE)
     );
   }
@@ -484,8 +494,7 @@ export async function searchPalettes(
     : null;
   if (model && "vector" in model) {
     const meant = paletteScores(snapshot, model.vector);
-    const rows = rankedRows(snapshot, meant, { filter: harmonyFilter(normalizeQuery(text)) });
-    return answer("model", cut(rows, meant), read);
+    return answer("model", cut(meant, { filter: harmonyFilter(normalizeQuery(text)) }), read);
   }
   // a crawler is never sold the model, so what it gets is not what a person would: its answer is kept for nobody
   const unkept =
@@ -503,10 +512,7 @@ export async function searchPalettes(
     score: 2 - k / (lead.length + 1),
     ...(heads ? { lead: true as const } : {})
   }));
-  const neighbors = cut(
-    rankedRows(snapshot, near, { filter: known?.filter, allowed: i => !first.has(i) }),
-    near
-  );
+  const neighbors = cut(near, { filter: known?.filter, allowed: i => !first.has(i) });
   const result = await answer(
     named ? "named" : "vocabulary",
     [...led, ...neighbors].slice(0, SEARCH_ANSWER + SPARE),

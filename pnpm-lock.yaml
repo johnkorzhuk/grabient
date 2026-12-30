@@ -56,11 +56,13 @@ catalogs:
       version: 4.150.0
 
 overrides:
-  '@solidjs/babel-plugin': 2.0.5
-  '@solidjs/compiler': 2.0.5
-  '@solidjs/signals': 2.0.6
-  '@solidjs/web': 2.0.6
   solid-js: 2.0.6
+  '@solidjs/web': 2.0.6
+  '@solidjs/signals': 2.0.6
+  '@solidjs/compiler': 2.0.5
+  '@solidjs/babel-plugin': 2.0.5
+  seroval: 1.9.9
+  seroval-plugins: 1.9.2
 
 patchedDependencies:
   '@cloudflare/workers-oauth-provider@1.2.3':
@@ -2031,21 +2033,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  seroval-plugins@1.6.9:
-    resolution: {integrity: sha512-kiDK/Tb8IWZ61WEU8pA2PDmAuw37gKph9Y77OZlD56mg0Y2g0Bg7gZ1HeHhs5d40w+nRoUq/wj08V26ilbez9g==}
-    engines: {node: '>=10'}
-    peerDependencies:
-      seroval: ^1.0
-
   seroval-plugins@1.9.2:
     resolution: {integrity: sha512-om5I0C5EGnCLYNjUbuP52vQjjP+3HPoeaw8WB2U6lmdbAY9SW9g7DyZVEzdJr60yzImfDSdEVwmE/cfB5G9S5w==}
     engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.8.0
-
-  seroval@1.6.9:
-    resolution: {integrity: sha512-UeEzHwAK+yl0YLbsvROV1t5yMYEwZZ0CfKYxDvUgS2fO9Vxdf8djqVIB+OuVpuawRNPqw68LE1Du/GMsW2ZPqA==}
-    engines: {node: '>=10'}
+      seroval: 1.9.9
 
   seroval@1.9.9:
     resolution: {integrity: sha512-C1fhNOb6VQXButnD/W9EXi4JhCzBBgHqL+oYObvdF2FGjsmIkJDBO5TNn3E60qlOcUCtuByi+ioG3ph9Iy1E9w==}
@@ -3107,8 +3099,8 @@ snapshots:
     dependencies:
       '@tanstack/history': 1.162.5
       cookie-es: 3.1.1
-      seroval: 1.6.9
-      seroval-plugins: 1.6.9(seroval@1.6.9)
+      seroval: 1.9.9
+      seroval-plugins: 1.9.2(seroval@1.9.9)
 
   '@tanstack/router-generator@1.168.0':
     dependencies:
@@ -3224,7 +3216,7 @@ snapshots:
       '@tanstack/router-core': 1.171.39
       '@tanstack/start-fn-stubs': 1.162.0
       '@tanstack/start-storage-context': 1.167.41
-      seroval: 1.6.9
+      seroval: 1.9.9
 
   '@tanstack/start-fn-stubs@1.162.0': {}
 
@@ -3243,7 +3235,7 @@ snapshots:
       lightningcss: 1.33.0
       pathe: 2.0.3
       picomatch: 4.0.7
-      seroval: 1.6.9
+      seroval: 1.9.9
       source-map: 0.7.6
       srvx: 1.0.11
       tinyglobby: 0.2.17
@@ -3274,7 +3266,7 @@ snapshots:
       '@tanstack/start-storage-context': 1.167.41
       cookie-es: 3.1.1
       fetchdts: 0.2.2
-      seroval: 1.6.9
+      seroval: 1.9.9
 
   '@tanstack/start-storage-context@1.167.41':
     dependencies:
@@ -3715,15 +3707,9 @@ snapshots:
 
   semver@7.8.5: {}
 
-  seroval-plugins@1.6.9(seroval@1.6.9):
-    dependencies:
-      seroval: 1.6.9
-
   seroval-plugins@1.9.2(seroval@1.9.9):
     dependencies:
       seroval: 1.9.9
-
-  seroval@1.6.9: {}
 
   seroval@1.9.9: {}
 

@@ -94,6 +94,9 @@ function pageOf(value: unknown, query: ListQuery, now: number): value is Answere
   );
 }
 
+/** What the cache keeps of a page: with the names kept for its palettes, which no reader is sent. */
+type KeptPage = AnsweredPage & Pick<PalettePage, "said">;
+
 const recordKey = (origin: string, query: ListQuery) =>
   new Request(
     `${origin}/.grabient-cache/list?${new URLSearchParams({
@@ -106,7 +109,7 @@ const recordKey = (origin: string, query: ListQuery) =>
   );
 
 /* the page of this query this data center keeps, of any age, or null */
-async function record(key: Request, query: ListQuery): Promise<AnsweredPage | null> {
+async function record(key: Request, query: ListQuery): Promise<KeptPage | null> {
   try {
     const kept = await cacheOf()?.match(key);
     const page: unknown = kept?.ok ? await kept.json() : null;
@@ -122,7 +125,8 @@ const fresh = (page: AnsweredPage, query: ListQuery) =>
 
 /** A public list page from the record cache, or from the database through `list`, which its callers hand in: the
     ceiling loads this module on demand (ceiling.ts), and a start module it imported would leave the chunk it shares.
-    `keep` holds the request open for the copy kept. */
+    Its palettes' kept names go to the cards that say them, through `list` too. `keep` holds the request open for the
+    copy kept. */
 export async function publicList(
   env: Pick<Env, "DB">,
   request: Request,
@@ -131,13 +135,17 @@ export async function publicList(
   list: typeof listPalettes
 ): Promise<AnsweredPage> {
   const key = recordKey(new URL(request.url).origin, query);
+  const answered = ({ said, ...page }: KeptPage): AnsweredPage => {
+    list.say(page.items, said);
+    return page;
+  };
   const past = await record(key, query);
-  if (past && fresh(past, query)) return past;
+  if (past && fresh(past, query)) return answered(past);
   let read: PalettePage;
   try {
-    read = await list(env, query);
+    read = await list(env, { ...query, names: true });
   } catch (error) {
-    if (past) return past;
+    if (past) return answered(past);
     throw error;
   }
   const page = { ...read, fetchedAt: Date.now() };
@@ -148,7 +156,7 @@ export async function publicList(
     });
     keep(cache.put(key, kept).catch(() => {}));
   }
-  return page;
+  return answered(page);
 }
 
 /** Whether the record cache holds the list API's page at `url` fresh, which it answers from with no database read:

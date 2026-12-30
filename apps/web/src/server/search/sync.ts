@@ -10,10 +10,11 @@ import type { Env } from "@grabient/server/env.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
 import { fitOf } from "../collections/fit.ts";
 import { WORDS_PUBLIC } from "../collections/read.ts";
-import { loadModel, searchAsset } from "./files.ts";
+import { loadModel, loadVocabulary, searchAsset } from "./files.ts";
 import { embeddings } from "./model.ts";
 import { describedNames } from "./read.ts";
 import { latestSnapshot, storedMark, storeSnapshot } from "./snapshot.ts";
+import { refreshTags } from "./tags.ts";
 
 /** Five tables, each read once as counts and latest times: a row added, changed or removed anywhere the snapshot reads
     moves one of them. The newest rowid as well, since an admin's edit puts one palette in another's place, keeping the
@@ -253,6 +254,9 @@ type SyncOutcome =
   | { status: "skipped"; reason: string };
 export type SyncReport = SyncOutcome & { ms: number };
 
+/** How many phrases' tags a build reads again, about a millisecond each. */
+const TAGS_A_BUILD = 200;
+
 /** One run of the schedule: the step jobs.ts runs every ten minutes. `force` builds even when nothing moved. A failure
     is thrown, so the run shows as failed. */
 export async function syncSnapshot(
@@ -300,6 +304,18 @@ export async function syncSnapshot(
       status: "skipped",
       reason: `the build held ${snapshot.palettes.n} palettes against ${kept} before`
     });
+  }
+  /* the tags of the vocabulary's phrases go on from the stored copy's, a few read again. The shipped copy's were read
+     from the palettes of its own day: on 30 Dec 2026 more than half of them showed other colors than the site's, so a
+     site's first build starts a table of its own, which the runs after it fill */
+  const vocabulary = await loadVocabulary(env);
+  if (vocabulary?.version === snapshot.version) {
+    if (before && latest?.from === "store") {
+      const { tags, tagsNext, tagsUnread, tagsRule } = before;
+      Object.assign(snapshot, { tags, tagsNext, tagsUnread, tagsRule });
+    }
+    refreshTags(snapshot, vocabulary, TAGS_A_BUILD);
+    snapshot.pending += snapshot.tagsUnread ?? 0;
   }
   const bytes = await storeSnapshot(store, snapshot);
   return done({ status: "built", bytes, ...stats });

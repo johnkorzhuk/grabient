@@ -1,7 +1,6 @@
 import { decodePalette } from "@grabient/engine";
 import { sampleStops } from "@grabient/engine/curve.ts";
-import { effectBare, isVectorKind } from "@grabient/engine/effect.ts";
-import { glassColors } from "@grabient/engine/glass-colors.ts";
+import { effectBare } from "@grabient/engine/effect.ts";
 import { seedName } from "@grabient/engine/name.ts";
 import { DEFAULT_SIZE, effectSoftShare } from "@grabient/engine/view.ts";
 import { locale, localHref, msg, t } from "@grabient/i18n";
@@ -431,30 +430,8 @@ export function Sheet(props: {
     /* while the page's picture plays an effect, each card plays it too: its still at rest, moving while it is lit */
     const decoded = createMemo(() => decodePalette(seed()));
     const playing = () => (decoded() ? e.effects.kind() : null);
-    /* the glow under a card that plays the glass: the glass's own colors along its ribs; a blob lights nothing */
-    const glowOf = () => {
-      const kind = playing();
-      const P = decoded();
-      if (!kind || !P) return undefined;
-      if (kind === "glass")
-        return { stops: glassColors(P), style: "linearGradient" as const, angle: palette().angle };
-      /* the vector effects' palette end to end (fx-still.ts fxGlow, which this page's start leaves unloaded): along
-         their angle, the rosette's rings out from its heart and the dimple's discs out from its hollow */
-      if (isVectorKind(kind))
-        return {
-          stops: sampleStops(P, 6).map(s => s.hex),
-          style:
-            kind === "rosette" || kind === "dimple"
-              ? ("radialGradient" as const)
-              : ("linearGradient" as const),
-          angle: palette().angle
-        };
-      return null;
-    };
     /* a picture that lets the list through (engine/effect.ts effectBare: a blob with no ground of its own, the strings
-       on a translucent or clear one) stands on the list with none. An accessor of its own, where a condition written
-       in the prop is compiled to a memo made as the prop is read: the card reads it as a focus leaves, which may be
-       inside Solid's commit, where a memo made has no owner (PRIMITIVE_IN_EFFECT_CALLBACK) */
+       on a translucent or clear one) stands on the list with none */
     const bare = () => {
       const kind = playing();
       return !!kind && effectBare(kind, e.effects.settings(kind).look);
@@ -528,7 +505,6 @@ export function Sheet(props: {
             : undefined
         }
         pictureLabel={pictureLabel()}
-        glow={glowOf()}
         bare={bare()}
         href={localHref(address())}
         rel={relTo(localHref(address()))}

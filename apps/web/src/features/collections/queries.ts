@@ -9,16 +9,9 @@ import { untrack } from "solid-js";
 import * as v from "valibot";
 import { offline } from "../../app/connection.ts";
 import { attempt, type Failed, failed, freshFor, getJson } from "../../lib/query.ts";
-import { collectionColor } from "../../server/collections/color.ts";
-import { withWritten } from "../../server/collections/files.ts";
-import { collectionBySlug, collectionVisibility } from "../../server/collections/read.ts";
+import { collectionPage } from "../../server/collections/page.ts";
 import { publicCollections, suggestCollections } from "../../server/collections/search.ts";
-import {
-  localizeCollections,
-  localizeDocument,
-  translatedLocale
-} from "../../server/mcp/admin/translations.ts";
-import { tagColors } from "../../server/search/tags.ts";
+import { localizeCollections, translatedLocale } from "../../server/mcp/admin/translations.ts";
 import {
   ownCollectionMoved,
   ownCollectionsPage,
@@ -75,33 +68,8 @@ export interface Found {
 
 const readCollection = createIsomorphicFn()
   .server(async (slug: string, _signal?: AbortSignal): Promise<Found | Failed> => {
-    const db = { DB: replica(env) };
-    const found = await collectionBySlug(db, slug);
-    if (!found)
-      return {
-        doc: null,
-        private: (await collectionVisibility(db, slug)) === "private",
-        fetchedAt: Date.now()
-      };
-    /* each palette's own written title, which the page's list of hex codes calls it by: on the English page alone,
-       since the titles are written in English and a page in another language names its palettes in its own, as its
-       cards do. The page stands without them: a read that fails leaves each palette to its colors' name */
-    const doc = asked() ? found : await withWritten(db, found).catch(() => found);
-    // the colors are read from the tags as written, which a translation keeps in their order
-    const [{ doc: shown, languages }, colors] = await Promise.all([
-      localizeDocument(db, asked(), doc),
-      tagColors(env, doc.tags)
-    ]);
-    const color = await collectionColor(slug);
-    return {
-      doc: {
-        ...shown,
-        tagColors: colors,
-        ...(color ? { color: { related: color.related } } : {})
-      },
-      ...(languages.length ? { languages } : {}),
-      fetchedAt: Date.now()
-    };
+    const read = await collectionPage(env, slug, asked());
+    return { ...read, fetchedAt: Date.now() };
   })
   .client(async (slug: string, signal?: AbortSignal): Promise<Found | Failed> => {
     /* The account's own is read as its own, from the browser's copy: at once when the copy is open, and asked beside
@@ -146,16 +114,10 @@ export interface ListKey extends CollectionListParams {
 }
 
 const readList = createIsomorphicFn()
-  .server(async (key: ListKey, _signal?: AbortSignal): Promise<CollectionPage | Failed> => {
-    const page = await publicCollections(env, key, {
-      model: !!key.query,
-      request: getRequest()
-    });
-    return {
-      ...page,
-      items: await localizeCollections({ DB: replica(env) }, asked(), page.items)
-    };
-  })
+  .server(
+    (key: ListKey, _signal?: AbortSignal): Promise<CollectionPage | Failed> =>
+      publicCollections(env, key, { model: !!key.query, request: getRequest(), lang: asked() })
+  )
   .client((key: ListKey, signal?: AbortSignal) => {
     const params = new URLSearchParams({
       sort: key.sort,

@@ -30,6 +30,10 @@ overrides:
   "@solidjs/signals": 2.0.6
   "@solidjs/compiler": 2.0.5
   "@solidjs/babel-plugin": 2.0.5
+  # Solid and Start each serialize a page with this, by ranges that share these versions: resolved apart, the Worker's
+  # start carried it twice.
+  seroval: 1.9.9
+  seroval-plugins: 1.9.2
 
 # A release must be a day old before it installs, except the pinned release candidates this repository tracks.
 minimumReleaseAge: 1440

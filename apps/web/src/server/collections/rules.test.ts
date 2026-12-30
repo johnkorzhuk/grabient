@@ -259,6 +259,15 @@ describe("what a collection means", () => {
     expect(strength(ocean)).toBe(1);
   });
 
+  test("an isolate keeps what the latest searches mean, and lets the others go", () => {
+    const readings = Array.from({ length: 17 }, () => ({ ...purple }));
+    const first = readings.map(reading => publicMeanings(space, reading));
+    expect(publicMeanings(space, readings[16]!)).toBe(first[16]);
+    expect(publicMeanings(space, readings[1]!)).toBe(first[1]);
+    expect(publicMeanings(space, readings[0]!)).not.toBe(first[0]);
+    expect(publicMeanings(space, readings[0]!)).toEqual(first[0]);
+  });
+
   test("an owner's collection means the query where half its palettes answer it", async () => {
     const meanings = await ownMeanings(space, { ...purple, filter: ["triadic"] }, [
       { id: "a", title: "Ocean", tags: [], seeds: ["k1", "k2"] },

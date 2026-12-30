@@ -3,8 +3,8 @@
    answer what is typed; while it holds a palette, the searches that palette answers. Each tag's colors are the dominant
    colors of the twelve nearest palettes, read once per phrase and snapshot in an isolate. Nothing here asks a model. */
 import { DOMINANT_PALETTES, dominantColors } from "@grabient/engine/dominant.ts";
-import type { Snapshot } from "@grabient/search/snapshot.ts";
-import { queryTokens } from "@grabient/search/text.ts";
+import { type Snapshot, TAG_BYTES, tagAt, writeTag } from "@grabient/search/snapshot.ts";
+import { harmonyFilter, queryTokens } from "@grabient/search/text.ts";
 import { FORM_WORDS } from "@grabient/search/words.ts";
 import { replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
@@ -17,9 +17,19 @@ import {
   tagWords as tagTranslations,
   translatedLocale
 } from "../mcp/admin/translations.ts";
+import { sharedRead } from "../shared-reads.ts";
 import { loadVocabulary, phraseVector, type Vocabulary } from "./files.ts";
 import { keep } from "./kept.ts";
-import { kindOf, leadRow, popularLists, repeats, tagWords, yearRank } from "./popular.ts";
+import {
+  kindOf,
+  LISTS_AGAIN,
+  leadRow,
+  popularLists,
+  popularRead,
+  repeats,
+  tagWords,
+  yearRank
+} from "./popular.ts";
 import { seedQueryVector, snapshotPalettes } from "./rank.ts";
 import { knownQuery, plainPhrase } from "./read.ts";
 import { loadSnapshot, type SnapshotEnv } from "./snapshot.ts";
@@ -38,6 +48,15 @@ interface Files {
   vocabulary: Vocabulary;
 }
 
+/** The number of the rule the snapshot's tags are made by: which phrases are searches of their own (plainRow) and the
+    colors a search shows (nearestColors). Raised with any change to either (tags.test.ts), it has every isolate work
+    its tags out until the builds have read them all anew. */
+export const TAGS_RULE = 1;
+
+/* The nearest twelve palettes of a place in the search and their dominant colors take about a millisecond, and a page
+   shows a dozen tags or two. So a snapshot's build works out each phrase's colors once, and whether the phrase is a
+   search of its own (refreshTags), and a tag of one phrase is read from there: only words that hold several phrases are
+   measured here, a phrase no build has read yet, and every tag while the snapshot has no such table. */
 const COLORS_KEPT = 512;
 const colorsBySnapshot = new WeakMap<Snapshot, Map<string, string[]>>();
 function colorsOf({ snapshot, vocabulary }: Files, words: string): string[] {
@@ -49,20 +68,70 @@ function colorsOf({ snapshot, vocabulary }: Files, words: string): string[] {
   const held = kept.get(words);
   if (held) return held;
   const read = knownQuery(vocabulary, words);
-  const seeds = read
-    ? snapshotPalettes(snapshot, read.vector, DOMINANT_PALETTES, { filter: read.filter }).map(
-        c => c.seed
-      )
-    : [];
-  return keep(kept, words, dominantColors(seeds), COLORS_KEPT);
+  const [row, ...rest] = read?.rows ?? [];
+  const one = row !== undefined && !rest.length && read?.how !== "words" ? row : undefined;
+  const colors = !read
+    ? []
+    : ((one === undefined ? null : madeTag({ snapshot, vocabulary }, one))?.colors ??
+      nearestColors(snapshot, read));
+  return keep(kept, words, colors, COLORS_KEPT);
+}
+const nearestColors = (
+  snapshot: Snapshot,
+  at: { vector: ArrayLike<number>; filter: ReturnType<typeof harmonyFilter> }
+): string[] =>
+  dominantColors(
+    snapshotPalettes(snapshot, at.vector, DOMINANT_PALETTES, { filter: at.filter }).map(c => c.seed)
+  );
+/* the snapshot's table, where it was made for this vocabulary by this rule */
+const tableOf = ({ snapshot, vocabulary }: Files): Uint8Array | null =>
+  snapshot.tags?.length === vocabulary.phrases.length * TAG_BYTES &&
+  (snapshot.tagsRule ?? 1) === TAGS_RULE
+    ? snapshot.tags
+    : null;
+/* a phrase's tag from the table, or null where the builds have not come to it yet */
+function madeTag(files: Files, row: number): ReturnType<typeof tagAt> | null {
+  const table = tableOf(files);
+  if (!table) return null;
+  const { tagsNext = 0, tagsUnread = 0 } = files.snapshot;
+  const { length } = files.vocabulary.phrases;
+  return (row - tagsNext + length) % length < tagsUnread ? null : tagAt(table, row);
+}
+
+/** Reads `count` of the vocabulary's phrases again as tags into the snapshot's table, from where the last build left
+    off, going round. A build may take three seconds of the Worker's processor and all three thousand take ten, so a tag
+    trails the gallery by a few builds. A snapshot that brings no table of this rule starts one: what it does not hold
+    yet it counts (`tagsUnread`), and the schedule builds on until it holds every phrase. The base a deploy ships holds
+    every one of its own palettes' (scripts/search/index.ts tags). */
+export function refreshTags(snapshot: Snapshot, vocabulary: Vocabulary, count: number): void {
+  const { phrases } = vocabulary;
+  const held = tableOf({ snapshot, vocabulary });
+  const tags = held ? held.slice() : new Uint8Array(phrases.length * TAG_BYTES);
+  const plain = plainRow(vocabulary);
+  const from = held ? (snapshot.tagsNext ?? 0) : 0;
+  const unread = held ? (snapshot.tagsUnread ?? 0) : phrases.length;
+  for (let k = 0; k < Math.min(count, phrases.length); k++) {
+    const row = (from + k) % phrases.length;
+    writeTag(tags, row, {
+      colors: nearestColors(snapshot, {
+        vector: phraseVector(vocabulary, row),
+        filter: harmonyFilter(phrases[row]!)
+      }),
+      plain: plain(row)
+    });
+  }
+  snapshot.tags = tags;
+  snapshot.tagsRule = TAGS_RULE;
+  snapshot.tagsNext = (from + count) % phrases.length;
+  snapshot.tagsUnread = Math.max(0, unread - count);
 }
 
 /* a tag leads to the palette list, searched; a page that searches elsewhere writes its own address from `query` */
 const searchHref = (words: string) => `/palettes?${new URLSearchParams({ q: words })}`;
-const tagOf = (files: Files, words: string): SearchTag => ({
+const tagOf = (files: Files, words: string, row?: number): SearchTag => ({
   label: words,
   href: searchHref(words),
-  colors: colorsOf(files, words),
+  colors: (row === undefined ? null : madeTag(files, row))?.colors ?? colorsOf(files, words),
   query: words
 });
 const bounded = (limit: number, fallback: number) =>
@@ -97,22 +166,37 @@ export async function popularSearches(env: TagEnv, limit = 24): Promise<SearchTa
   return row.slice(0, bounded(limit, 24)).map(words => tagOf(files, words));
 }
 
-/* The vocabulary's phrases that are searches of their own, in its own order, read once per vocabulary. A name written as
-   one word beside the same name in two (darkblue, dark blue) is offered once, as the two, and a phrase that only adds a
-   word of form to another (green blue gradient) is left out. */
+/* The vocabulary's phrases that are searches of their own, in its own order. A name written as one word beside the same
+   name in two (darkblue, dark blue) is offered once, as the two, and a phrase that only adds a word of form to another
+   (green blue gradient) is left out. */
+function plainRow(voc: Vocabulary): (row: number) => boolean {
+  const spaced = new Set(voc.phrases.filter(p => p.includes(" ")).map(p => p.replace(/ /g, "")));
+  return row => {
+    const phrase = voc.phrases[row]!;
+    return (
+      !(spaced.has(phrase) && !phrase.includes(" ")) &&
+      !queryTokens(phrase).some(word => FORM_WORDS.has(word)) &&
+      plainPhrase(knownQuery(voc, phrase), phrase)
+    );
+  };
+}
+/* read once per vocabulary: from the snapshot's table, else worked out, which takes an isolate some forty milliseconds
+   for all of them */
 const plainByVocabulary = new WeakMap<Vocabulary, { phrase: string; place: number }[]>();
-function plainPhrases(voc: Vocabulary): { phrase: string; place: number }[] {
+function plainPhrases(files: Files): { phrase: string; place: number }[] {
+  const { vocabulary: voc } = files;
   let plain = plainByVocabulary.get(voc);
   if (!plain) {
-    const spaced = new Set(voc.phrases.filter(p => p.includes(" ")).map(p => p.replace(/ /g, "")));
+    let workOut: ReturnType<typeof plainRow> | undefined;
+    const isPlain = (row: number) => {
+      const made = madeTag(files, row);
+      if (made) return made.plain;
+      workOut ??= plainRow(voc);
+      return workOut(row);
+    };
     plain = voc.phrases
       .map((phrase, place) => ({ phrase, place }))
-      .filter(
-        ({ phrase }) =>
-          !(spaced.has(phrase) && !phrase.includes(" ")) &&
-          !queryTokens(phrase).some(word => FORM_WORDS.has(word)) &&
-          plainPhrase(knownQuery(voc, phrase), phrase)
-      );
+      .filter(({ place }) => isPlain(place));
     plainByVocabulary.set(voc, plain);
   }
   return plain;
@@ -140,10 +224,11 @@ async function likeSearches(
     for (let k = 0; k < phrase.length; k++) dot += phrase[k] * vector[k];
     return dot;
   };
-  const nearest = plainPhrases(vocabulary)
-    .map(({ phrase, place }) => ({ phrase, score: near(place) }))
+  const nearest = plainPhrases(files)
+    .map(({ phrase, place }) => ({ phrase, place, score: near(place) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, NEAR_PHRASES);
+  const places = new Map(nearest.map(({ phrase, place }) => [phrase, place]));
   const ideas: string[] = [];
   for (const { phrase } of nearest) if (!repeats(vocabulary, phrase, ideas)) ideas.push(phrase);
   const taken = new Map<string, number>();
@@ -156,28 +241,24 @@ async function likeSearches(
     (n < OF_A_KIND ? first : later).push(phrase);
   }
   const row = new Set([...first, ...later].slice(0, limit));
-  return ideas.filter(phrase => row.has(phrase)).map(phrase => tagOf(files, phrase));
+  return ideas
+    .filter(phrase => row.has(phrase))
+    .map(phrase => tagOf(files, phrase, places.get(phrase)));
 }
 
-/** Levenshtein distance, stopped once it passes `limit`. */
-function edits(a: string, b: string, limit: number): number {
-  if (Math.abs(a.length - b.length) > limit) return limit + 1;
-  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    let best = i;
-    for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(
-        previous[j] + 1,
-        current[j - 1] + 1,
-        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-      );
-      best = Math.min(best, current[j]);
-    }
-    if (best > limit) return limit + 1;
-    previous = current;
-  }
-  return previous[b.length];
+/** Whether one letter added, dropped or changed makes one text the other. */
+function oneOff(a: string, b: string): boolean {
+  const [long, short] = a.length >= b.length ? [a, b] : [b, a];
+  if (long.length - short.length > 1) return false;
+  let start = 0;
+  while (start < short.length && long[start] === short[start]) start++;
+  let end = 0;
+  while (
+    end < short.length - start &&
+    long[long.length - 1 - end] === short[short.length - 1 - end]
+  )
+    end++;
+  return long.length - start - end <= 1;
 }
 
 /** How well a phrase answers what is typed: itself, one it starts, one that holds it, one the typed words hold, then
@@ -188,7 +269,7 @@ export function closeness(candidate: string, typed: string): number {
   if (candidate.startsWith(typed)) return 5;
   if (candidate.includes(typed)) return 4;
   if (candidate.length >= 3 && typed.includes(candidate)) return 3;
-  if (typed.length >= 4 && edits(candidate, typed, 1) <= 1) return 2;
+  if (typed.length >= 4 && oneOff(candidate, typed)) return 2;
   return 0;
 }
 
@@ -209,7 +290,7 @@ export async function suggestSearches(env: TagEnv, raw = "", limit = 12): Promis
   const read = knownQuery(files.vocabulary, typed);
   const meant =
     read?.whole && read.how === "exact" && read.phrases.length === 1 ? read.phrases[0] : null;
-  return plainPhrases(files.vocabulary)
+  return plainPhrases(files)
     .map(({ phrase, place }) => ({
       phrase,
       place,
@@ -218,7 +299,7 @@ export async function suggestSearches(env: TagEnv, raw = "", limit = 12): Promis
     .filter(entry => entry.rank > 0)
     .sort((a, b) => b.rank - a.rank || yearRank(a.phrase) - yearRank(b.phrase) || a.place - b.place)
     .slice(0, bounded(limit, 12))
-    .map(entry => tagOf(files, entry.phrase));
+    .map(entry => tagOf(files, entry.phrase, entry.place));
 }
 
 /* the words a tag's label says: lowercase, without the words of form */
@@ -360,15 +441,41 @@ export async function suggestionsFor(
   const held = key ? heldRows(env.DB) : null;
   const kept = key ? held?.get(key) : undefined;
   if (kept && now - kept.at < ROW_KEPT_MS) return kept.tags;
-  const tags = await (both ? homeTags(env, "", limit) : suggestSearches(env, typed, limit));
-  const row = await inLanguage(env, lang, tags);
-  if (key && held && row.length) held.set(key, { at: now, tags: row });
-  return row;
+  const read = async () =>
+    inLanguage(
+      env,
+      lang,
+      await (both ? homeTags(env, "", limit) : suggestSearches(env, typed, limit))
+    );
+  if (!key || !held) return read();
+  let made: HomeTag[] = [];
+  try {
+    const { value: tags, at } = await sharedRead(
+      `tags/${key.replaceAll(":", "/")}`,
+      ROW_KEPT_MS / 1000,
+      async () => {
+        made = await read();
+        if (!made.length || !popularRead(env)) throw UNKEPT;
+        return made;
+      }
+    );
+    held.set(key, { at, tags });
+    return tags;
+  } catch (error) {
+    if (error !== UNKEPT) throw error;
+    // no older copy stands in its place: this isolate says it for a minute, while the lists are asked for again
+    if (made.length) held.set(key, { at: now - ROW_KEPT_MS + LISTS_AGAIN, tags: made });
+    return made;
+  }
 }
+/* a row the data center does not keep: one that came out empty, as where the search files cannot be read, and one made
+   while the database could not be read for its lists, which its older copy says better */
+const UNKEPT = new Error("no tags");
 
 /* The row at rest is the same for every reader of a language, and `GET /api/search-suggestions` keeps it five minutes
    at the edge; a page's first paint keeps it as long in its isolate, where it was made again from the search files,
-   the popular lists and the collections for every page (about a sixth of a list page's CPU, 24 Oct 2026). Only a
+   the popular lists and the collections for every page (about a sixth of a list page's CPU, 24 Oct 2026), and its data
+   center for as long for the isolates to come, each of which made it with its first page. Only a
    made row is kept, never a request's work (@grabient/server/shared-work.ts); words typed are never kept. */
 const ROW_KEPT_MS = 300_000;
 const rows = new WeakMap<D1Database, Map<string, { at: number; tags: HomeTag[] }>>();

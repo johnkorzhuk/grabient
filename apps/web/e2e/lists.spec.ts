@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from "@playwright/test";
 import { live } from "./live.ts";
 
 /* The gallery's lists as a reader sets how they are drawn: the header's control, the address it writes, what the feed
@@ -478,6 +478,47 @@ test("an effect's tile rested on in a list's menu plays it on the cards in sight
   expect(reports).toEqual([]);
 });
 
+test("a tile pressed with the mouse goes from its preview to the choice, the look before it never shown between", async ({
+  page
+}) => {
+  // the menu puts the keyboard on the chosen tile, which the press takes it from on its way to the click
+  await page.goto("/palettes?style=linearSwatches");
+  await live(page);
+  const appearance = page.getByRole("button", { name: /^Appearance/ });
+  await appearance.click();
+  await expect(page.getByRole("button", { name: "Linear bands", exact: true })).toBeFocused();
+  const picture = page.locator("main article").first().getByRole("img").first();
+  await picture.evaluate(el => {
+    const drawn: string[] = [];
+    Object.assign(window, { drawn });
+    new MutationObserver(() => {
+      const now = [el.style.backgroundImage.split("(")[0], el.querySelector("[data-kind]")]
+        .map(part => (part instanceof HTMLElement ? part.dataset.kind : part))
+        .filter(Boolean)
+        .join(" over ");
+      if (now !== drawn.at(-1)) drawn.push(now);
+    }).observe(el, { attributes: true, childList: true, subtree: true });
+  });
+  const drawn = () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  const press = async (name: string) => {
+    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+    if (!box) throw new Error(`no ${name}`);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+    await page.waitForTimeout(400);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+  };
+  await press("Radial");
+  await expect(page).toHaveURL(/\/palettes\?style=radialGradient$/);
+  await expect(appearance).toHaveAccessibleName("Appearance: Radial");
+  expect(await drawn()).toEqual(["radial-gradient"]);
+  await press("Silk");
+  await expect(page).toHaveURL(/\/palettes\?style=silk$/);
+  await expect(appearance).toHaveAccessibleName(/^Appearance: Silk/);
+  expect(await drawn()).toEqual(["radial-gradient", "silk"]);
+});
+
 test("a card opens the editor's glass for a reader whose own choice is the gradient", async ({
   page
 }) => {
@@ -736,4 +777,96 @@ test("the editor's Reset gives the lists back the effect the tab had as the pale
   await expect(page.getByRole("button", { name: /^Appearance/ })).toHaveAccessibleName(
     /^Appearance: As saved/
   );
+});
+
+test.describe("on a phone", () => {
+  const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices["Pixel 7"];
+  test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
+
+  /* the menu is made before a finger's press, once the page idles: its tiles stand unseen */
+  const made = (page: Page) =>
+    expect(
+      page.getByRole("button", { name: "Radial", exact: true, includeHidden: true })
+    ).toHaveCount(1);
+  /* what an effect's tile holds of its picture */
+  const picture = (page: Page, tile: string) =>
+    page
+      .getByRole("button", { name: tile, exact: true, includeHidden: true })
+      .locator("> span:first-child > *");
+
+  for (const [at, plays, code] of [
+    ["/palettes", false, /ListEffects|ListFields|EffectArt|\/(Glass|Blob|Fx)Art/],
+    ["/palettes?style=silk", true, /ListFields|\/engine\/src\/(blob|glass)\.ts/]
+  ] as const)
+    test(`the Appearance menu made ahead at ${at} asks for no effect's code and draws no effect's tile until it is opened`, async ({
+      page
+    }) => {
+      const asked: string[] = [];
+      page.on("request", request => {
+        const path = new URL(request.url()).pathname;
+        if (code.test(path)) asked.push(path);
+      });
+      await page.goto(at);
+      await live(page);
+      await made(page);
+      // past the moment the page would have asked in
+      await page.waitForTimeout(1500);
+      expect(asked).toEqual([]);
+      await expect(picture(page, "Blob")).toHaveCount(0);
+      await expect(
+        page.getByRole("spinbutton", { name: "Speed", includeHidden: true })
+      ).toHaveCount(0);
+      const button = page.getByRole("button", { name: /^Appearance/ });
+      await button.tap();
+      await expect(picture(page, "Blob")).toHaveCount(1);
+      expect(asked.length).toBeGreaterThan(0);
+      if (plays) await expect(page.getByRole("spinbutton", { name: "Speed" })).toBeVisible();
+      // put away, the tiles let their pictures go and the menu stays
+      await page.getByRole("button", { name: "Close", exact: true }).tap();
+      await expect(picture(page, "Blob")).toHaveCount(0);
+      await made(page);
+    });
+
+  test("an effect a finger picks is drawn on the cards once, from their gradients to the effect with none empty between, and a style after it", async ({
+    page
+  }) => {
+    const reports = reported(page);
+    await page.goto("/palettes?grain=30");
+    await live(page);
+    const button = page.getByRole("button", { name: /^Appearance/ });
+    await button.tap();
+    const first = page.locator("main article").first().getByRole("img").first();
+    const name = (await first.getAttribute("aria-label")) ?? "";
+    await first.evaluate(el => {
+      const seen = { names: [] as (string | null)[], empty: 0 };
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        const says = el.getAttribute("aria-label");
+        if (says !== seen.names.at(-1)) seen.names.push(says);
+        if (
+          !(el as HTMLElement).style.background &&
+          !el.querySelector(":scope > :not([class*='_grain_'])")
+        )
+          seen.empty++;
+      }).observe(el, { attributes: true, childList: true, subtree: true });
+    });
+    await page.getByRole("button", { name: "Silk", exact: true }).tap();
+    await expect(page).toHaveURL(/\/palettes\?style=silk&grain=30$/);
+    await expect(button).toHaveAccessibleName(/^Appearance: Silk/);
+    await expect(first.locator("[data-fx-still]")).toBeAttached();
+    await page.getByRole("button", { name: "Radial", exact: true }).tap();
+    await expect(page).toHaveURL(/\/palettes\?style=radialGradient&grain=30$/);
+    await expect(first).toHaveCSS("background-image", /^radial-gradient/);
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: { names: string[]; empty: number } }).seen
+    );
+    expect(seen).toEqual({
+      names: [
+        name.replace(/ (swatches|gradient)$/, ", Silk"),
+        name.replace(/ swatches$/, " gradient")
+      ],
+      empty: 0
+    });
+    expect(reports).toEqual([]);
+  });
 });

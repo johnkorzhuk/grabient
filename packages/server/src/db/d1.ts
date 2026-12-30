@@ -16,26 +16,44 @@ const prepare = (db: Db, [query, ...params]: Statement) => db.prepare(query).bin
 const PASSING =
   /network connection lost|reset because its code was updated|storage caused object to be reset/i;
 const AGAIN_MS = 150;
+const saidBy = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** Whether D1 refused a read as it had too many: whoever could ask in another way asks no more. */
+export const overloaded = (error: unknown): boolean => /\boverloaded\b/i.test(saidBy(error));
 const reads = (query: string) =>
   /^\s*(?:SELECT|WITH)\b/i.test(query) && !/\b(?:INSERT|UPDATE|DELETE|REPLACE)\b/i.test(query);
 
-async function asked<T>(query: string, ask: () => Promise<T>): Promise<T> {
+async function asked<T>(again: boolean, ask: () => Promise<T>): Promise<T> {
   try {
     return await ask();
   } catch (error) {
-    if (!reads(query) || !PASSING.test(error instanceof Error ? error.message : String(error)))
-      throw error;
+    if (!again || !PASSING.test(saidBy(error))) throw error;
     await new Promise(resolve => setTimeout(resolve, AGAIN_MS + Math.random() * AGAIN_MS));
     return ask();
   }
 }
 
 export function first<T>(db: Db, query: string, ...params: Param[]): Promise<T | null> {
-  return asked(query, () => prepare(db, [query, ...params]).first<T>());
+  return asked(reads(query), () => prepare(db, [query, ...params]).first<T>());
 }
 
 export function all<T>(db: Db, query: string, ...params: Param[]): Promise<T[]> {
-  return asked(query, async () => (await prepare(db, [query, ...params]).all<T>()).results);
+  return asked(reads(query), async () => (await prepare(db, [query, ...params]).all<T>()).results);
+}
+
+/** Several reads in one trip to the database, each one's rows in turn: for reads that need nothing of one another's
+    answers, or can ask for it themselves. They answer together or fail together. */
+export function allOf<T extends unknown[]>(
+  db: Db,
+  ...statements: { [K in keyof T]: Statement }
+): Promise<{ [K in keyof T]: T[K][] }> {
+  const queries = statements as readonly Statement[];
+  return asked(
+    queries.every(([query]) => reads(query)),
+    async () =>
+      (await db.batch(queries.map(statement => prepare(db, statement)))).map(
+        result => result.results
+      )
+  ) as Promise<{ [K in keyof T]: T[K][] }>;
 }
 
 /** Runs a write and says what it changed (`changes`, `last_row_id`). */

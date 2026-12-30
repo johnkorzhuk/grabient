@@ -1,6 +1,7 @@
 import { isServer } from "@solidjs/web";
 import { type Element, For, isHydrating, NoHydration, Show, untrack } from "solid-js";
 import styles from "./GroupFeed.module.css";
+import { StillContext } from "./still.ts";
 import { createHeights, createWindow, type WindowRoom } from "./window.ts";
 
 /* the room and the heights of the groups as they last stood, so a feed returned to lays out at its depth */
@@ -65,9 +66,11 @@ export function GroupFeed<T>(props: {
         {/* the groups the server drew that no component owns until the window starts (data-still), as PaletteFeed's */}
         <div class={styles.still} ref={win.wake} data-still="">
           <NoHydration>
-            <For each={props.items.slice(live(), props.initial)}>
-              {item => <div data-group={props.key(item)}>{props.group(() => item)}</div>}
-            </For>
+            <StillContext value={true}>
+              <For each={props.items.slice(live(), props.initial)}>
+                {item => <div data-group={props.key(item)}>{props.group(() => item)}</div>}
+              </For>
+            </StillContext>
           </NoHydration>
         </div>
       </Show>

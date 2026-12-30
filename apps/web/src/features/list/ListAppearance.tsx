@@ -24,6 +24,7 @@ import { BRAND_SUPPLY } from "@grabient/ui/supply.ts";
 import { useLocation, useRouter, useSearch } from "@tanstack/solid-router";
 import {
   createEffect,
+  createMemo,
   createSignal,
   Loading,
   lazy,
@@ -40,10 +41,14 @@ import { effectLabel, effectSummary } from "../editor/effect-page.ts";
 import {
   AppearanceContext,
   cardEffect,
+  cardsDraw,
+  chosenEffect,
+  drafted,
   drawnIn,
   inOrder,
   type ListView,
   readListView,
+  readyCards,
   rememberView,
   returnedView,
   shownEffect,
@@ -54,11 +59,12 @@ import {
 /* The appearance control in the header's corner on every page that draws palettes as cards: style, steps and angle
    for every card and every mosaic tile at once, or an effect every card plays (the fluted glass, the blob) with its
    angle and how it plays, through the address, in place. Its swatch and tiles are painted with the page's first
-   palette. Resting on a style's tile previews it on every card; a press commits it. While a field is dragged or
-   stepped, the cards draw each value at once from the draft, the address follows quietly, and the route takes the
-   value once the change rests or the menu closes: the route drives every link on the page, its metadata, the bar and
-   the water, too much to rebuild on every pointer move. Each way of drawing keeps what it had while another shows:
-   the steps an effect took the place of, and each effect's pace and look, for this document. */
+   palette. Resting on a tile previews it on every card; a press commits it: the cards in sight draw it in the frame
+   that answers the press, and the route takes it once that frame is drawn. While a field is dragged or stepped, the
+   cards draw each value at once from the draft, the address follows quietly, and the route takes the value once the
+   change rests or the menu closes. The route drives every link on the page, its metadata, the bar and the water: too
+   much to rebuild on every pointer move, or before a press is answered. Each way of drawing keeps what it had while
+   another shows: the steps an effect took the place of, and each effect's pace and look, for this document. */
 
 /** The address follows a change at most this often, and the route takes it once it has rested this long. */
 const WRITE_MS = 350;
@@ -83,8 +89,9 @@ export function ListAppearance() {
   const location = useLocation();
   const search = useSearch({ strict: false });
   const [open, setOpen] = createSignal(false);
-  const view = (): ListView => readListView(search() as Record<string, unknown>);
-  const shown = (): ListView => ({ ...view(), ...look.draft() });
+  /* the address's view, and what the menu and the cards show over it: read by each part of the menu */
+  const view = createMemo((): ListView => readListView(search() as Record<string, unknown>));
+  const shown = createMemo((): ListView => drafted(view(), look.draft()));
   /* the address with a view over the page's own, as the router writes it */
   const href = (patch: Partial<ListView>) =>
     router.buildLocation({
@@ -94,11 +101,20 @@ export function ListAppearance() {
 
   /* the draft as a plain value too: a signal written now reads its old value until the write settles */
   let pending: ViewDraft | null = null;
+  /* what the route is taking now: the cards draw it from the draft until the page that has it is drawn */
+  let taking: ViewDraft | null = null;
+  /* the view with both, as a press finds it */
+  const now = (): ListView => drafted(view(), { ...taking, ...pending });
   let since: string | null = null;
   let lastWrite = 0;
   let writeTimer: ReturnType<typeof setTimeout> | undefined;
   let restTimer: ReturnType<typeof setTimeout> | undefined;
+  let callOff: (() => void) | undefined;
+  /* the effect chosen whose cards' code is on its way */
+  let awaited: object | null = null;
   const stop = () => {
+    callOff?.();
+    callOff = undefined;
     clearTimeout(writeTimer);
     clearTimeout(restTimer);
     writeTimer = restTimer = undefined;
@@ -106,33 +122,32 @@ export function ListAppearance() {
   const drop = () => {
     stop();
     since = null;
-    if (pending) {
-      pending = null;
+    awaited = null;
+    if (pending || taking) {
+      pending = taking = null;
       look.setDraft(null);
     }
   };
-  /* the route takes the draft with this press's own change, and the draft goes. A draft set back to the route's own
-     value leaves the route nothing to take, so the address is written here. */
-  const go = (patch: Partial<ListView>) => {
-    const held = pending;
+  /* the route takes the draft, and the draft goes once the page is drawn with it: let go before, the cards would turn
+     back to the old view for the moment between. A draft set back to the route's own value leaves the route nothing to
+     take, so the address is written here. */
+  const settle = () => {
+    if (!pending) return;
+    const to = href(pending);
+    const given = pending;
     stop();
     since = null;
     pending = null;
-    const to = href({ ...held, ...patch });
-    if (held) rewriteQuietly(to);
-    const taken =
-      to === location().publicHref
-        ? Promise.resolve()
-        : router.navigate({ href: to, replace: true, resetScroll: false });
-    /* the draft stands until the route has taken it: let go at once, the menu and the cards showed the route's old
-       view for as long as the new one loaded. A change made meanwhile drafts its own, which stands */
-    if (held)
-      void taken.finally(() => {
-        if (!pending) look.setDraft(null);
-      });
-  };
-  const settle = () => {
-    if (pending) go({});
+    taking = given;
+    rewriteQuietly(to);
+    const taken = () => {
+      if (taking !== given) return;
+      taking = null;
+      if (pending) since = location().href;
+      else look.setDraft(null);
+    };
+    if (to === location().publicHref) taken();
+    else router.navigate({ href: to, replace: true, resetScroll: false }).then(taken, taken);
   };
   const writeQuietly = () => {
     writeTimer = undefined;
@@ -140,10 +155,14 @@ export function ListAppearance() {
     lastWrite = Date.now();
     rewriteQuietly(href(pending));
   };
-  const change = (next: ViewDraft) => {
-    since ??= location().href;
-    pending = { ...pending, ...next };
+  const draw = (next: ViewDraft) => {
+    // a move of the route's that is this control's own leaves the page where it was
+    if (!taking) since ??= location().href;
+    pending = { ...taking, ...pending, ...next };
     look.setDraft(pending);
+  };
+  const change = (next: ViewDraft) => {
+    draw(next);
     writeTimer ??= setTimeout(writeQuietly, Math.max(0, WRITE_MS - (Date.now() - lastWrite)));
     clearTimeout(restTimer);
     restTimer = setTimeout(settle, REST_MS);
@@ -151,8 +170,8 @@ export function ListAppearance() {
   /* the page left another way while a value waited (Back, Forward): the value stays with the page it was set on */
   createEffect(
     () => location().href,
-    now => {
-      if (since && now !== since) drop();
+    at => {
+      if (since && at !== since) drop();
     }
   );
   /* the tab remembers the view this page is drawn in, for the next page that draws palettes. A list that Back or
@@ -195,44 +214,55 @@ export function ListAppearance() {
   const peekEffect = (kind: EffectKind) => {
     look.setPeek(null);
     resting = kind;
-    void import("./card-effect.tsx")
-      .then(m => m.readyCardEffects(kind))
-      .then(
-        () => {
-          if (resting === kind) look.peekEffect(effectOf(kind));
-        },
-        () => {}
-      );
+    void readyCards(kind).then(
+      () => {
+        if (resting === kind) look.peekEffect(effectOf(kind));
+      },
+      () => {}
+    );
+  };
+  /* a choice made at once: drawn by the frame that answers its press, and the route's after it */
+  const choose = (next: ViewDraft) => {
+    awaited = null;
+    peekStyle(null);
+    draw(next);
+    stop();
+    callOff = afterDrawn(settle);
   };
   const reset = () => {
-    peekStyle(null);
     kept.steps = "auto";
     kept.effects = {};
-    go({ style: "auto", steps: "auto", angle: "auto", soft: 0, grain: 0, effect: null });
+    choose({ style: "auto", steps: "auto", angle: "auto", soft: 0, grain: 0, effect: null });
   };
   /* a style chosen leaves the effect, and gives back the steps it took the place of */
   const chooseStyle = (style: ListView["style"]) => {
-    peekStyle(null);
-    const playing = view().effect;
-    if (!playing) return go({ style });
-    kept.effects[playing.kind] = playing;
-    go({ style, effect: null, steps: kept.steps });
+    const effect = now().effect;
+    if (!effect) return choose({ style });
+    kept.effects[effect.kind] = effect;
+    choose({ style, effect: null, steps: kept.steps });
   };
   /* an effect chosen takes the steps' place, as it had it; chosen again it lets go, as a style's tile does */
   const chooseEffect = (kind: EffectKind) => {
-    const v = view();
+    const v = now();
     if (v.effect?.kind === kind) return chooseStyle("auto");
     if (v.effect) kept.effects[v.effect.kind] = v.effect;
     else kept.steps = v.steps;
-    go({
-      style: "auto",
-      steps: "auto",
-      effect: kept.effects[kind] ?? { kind, ...EFFECT_PLAY, look: EFFECT_LOOK }
-    });
+    const make = () => choose(chosenEffect(effectOf(kind)));
+    if (cardsDraw(kind)) return make();
+    /* the cards keep what they show until they can draw it: a finger, which rests on no tile, picks an effect whose
+       code no preview asked for. The last choice made is the one that counts, on the page it was made on */
+    const mine = {};
+    const path = location().pathname;
+    awaited = mine;
+    const come = () => {
+      if (awaited === mine && location().pathname === path) make();
+    };
+    void readyCards(kind).then(come, come);
   };
   /* the page's first palette in the list's view, at its own angle where the list sets none (angleUnder turns each
-     picture of it); until the page has one, the resting colors at the chosen angle */
-  const paint = () => {
+     picture of it); until the page has one, the resting colors at the chosen angle. Read by the swatch and by every
+     tile */
+  const paint = createMemo(() => {
     const first = look.first();
     const v = shown();
     if (first) {
@@ -254,7 +284,7 @@ export function ListAppearance() {
       soft: v.soft,
       grain: v.grain
     };
-  };
+  });
   /* that palette in a style, with the list's soft and grain: the header's swatch and a style's tile */
   const paintIn = (style: Style) => {
     const p = paint();
@@ -271,7 +301,7 @@ export function ListAppearance() {
   };
   /* the effect the cards show, and the page's first palette playing it in its own shape, or until the page has one
      the resting colors': the header's swatch and the effects' tiles, each made once and following what it shows */
-  const playing = () => shownEffect(view(), look.draft(), look.peek(), look.peekedEffect());
+  const plays = () => shownEffect(view(), look.draft(), look.peek(), look.peekedEffect());
   const still = (effect: () => Effect | null, gpu?: boolean) => (
     <Show
       when={(() => {
@@ -293,9 +323,9 @@ export function ListAppearance() {
       )}
     </Show>
   );
-  const swatchArt = still(playing);
-  /* the menu's own are made as it opens, which only the browser draws: made with the header they would be claimed
-     from the server's page, which holds none of them */
+  const swatchArt = still(plays);
+  /* the menu's own are made once it is drawn open (Appearance.tsx), which only the browser does: made with the header
+     they would be claimed from the server's page, which holds none of them */
   const extras: readonly ExtraTile[] = EFFECTS.map(kind => ({
     key: kind,
     label: effectLabel(kind),
@@ -307,19 +337,19 @@ export function ListAppearance() {
       );
     },
     get chosen() {
-      return view().effect?.kind === kind;
+      return shown().effect?.kind === kind;
     },
-    onChoose: () => {
-      peekStyle(null);
-      chooseEffect(kind);
-    },
+    onChoose: () => chooseEffect(kind),
     /* resting on it plays it on the cards in sight, as the editor's stage plays it, once their pictures of it are ready */
     onPeek: () => peekEffect(kind)
   }));
+  /* the menu is made before it is shown: the effect's fields, whose code loads as they are, come with its first
+     opening, and stay */
+  const met = createMemo<boolean>(was => !!was || open());
   /* a field's value goes to the cards as the address keeps it: a step of 0.05 from 1 is 0.95, not 0.9500000000000001 */
   const fields = () => (
     <Loading>
-      <Show when={shown().effect}>
+      <Show when={met() && shown().effect}>
         {effect => (
           <EffectFields
             effect={effect()}
@@ -365,11 +395,11 @@ export function ListAppearance() {
   /* the menu's settings as one object whose parts are read as the menu reads them: one written in place is made anew
      with every value the reader sets, and the menu then draws the effect's fields anew under the hand, the field that
      had the keyboard or the pointer gone with them */
-  const menu: Omit<AppearanceProps, "floating"> = {
+  const menu: Omit<AppearanceProps, "floating" | "away"> = {
     options: APPEARANCE_OPTIONS,
     auto: true,
     get style() {
-      return view().style;
+      return shown().style;
     },
     get steps() {
       return shown().steps;
@@ -404,9 +434,9 @@ export function ListAppearance() {
   };
   return (
     <Appearance
-      swatch={playing() ? "transparent" : paintIn(look.peek() ?? paint().style)}
+      swatch={plays() ? "transparent" : paintIn(look.peek() ?? paint().style)}
       swatchArt={swatchArt}
-      label={view().effect ? effectLabel(view().effect!.kind) : styleLabel(view().style)}
+      label={shown().effect ? effectLabel(shown().effect!.kind) : styleLabel(shown().style)}
       summary={summary()}
       open={open()}
       onToggle={() => {
@@ -414,17 +444,16 @@ export function ListAppearance() {
         else {
           peekStyle(null);
           setOpen(true);
-          /* once the menu is drawn, as its tiles' pictures are (Appearance.tsx): the effects' tiles and every still's
-             code, asked for together rather than each as its picture comes, and the blur, for the Soft field. Asked
-             for inside the press, each module's preload link held its answer back. */
-          afterDrawn(() => {
-            void import("./ListEffects.tsx").then(
-              m => m.preloadStills(),
-              () => {}
-            );
-            void loadSoft().catch(() => {});
-          });
         }
+      }}
+      onReach={() => {
+        /* the effects' tiles and every still's code, asked for together rather than each as its picture comes, and
+           the blur, for the Soft field */
+        void import("./ListEffects.tsx").then(
+          m => m.preloadStills(),
+          () => {}
+        );
+        void loadSoft().catch(() => {});
       }}
       menu={menu}
     />

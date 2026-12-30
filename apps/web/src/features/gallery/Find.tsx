@@ -21,7 +21,7 @@ import type { CollectionHit } from "../collections/types.ts";
 import { inView } from "../list/appearance.ts";
 import type { SearchPage, SearchSuggestions } from "../search/bodies.ts";
 import { countSearch } from "../search/count.ts";
-import { suggestionsQuery } from "../search/queries.ts";
+import { fieldTagsQuery, HOME_TYPED } from "../search/queries.ts";
 import { SearchField } from "../search/SearchField.tsx";
 import { arrivedWhole, FIELD_MAX, fitted, inTurn, readField, typedWords } from "./field.ts";
 import styles from "./gallery.module.css";
@@ -37,23 +37,18 @@ import { own } from "./queries.ts";
 
 /** How long typing pauses before the tags are asked for what it typed. */
 const PAUSE = 150;
-const AT_REST = 24;
-const TYPED = 12;
 
 type Suggested = v.InferOutput<typeof SearchSuggestions>["suggestions"];
 /* the row's reads: the last answer stands until the next lands, and the row draws its own copy (queries.ts) */
 const tagsView = (words: string, home: boolean) => ({
-  ...suggestionsQuery(
-    words,
-    words ? { limit: home ? TYPED / 2 : TYPED } : { both: home, limit: AT_REST }
-  ),
+  ...fieldTagsQuery(words, home),
   select: (tags: Suggested | null) => own(tags)
 });
 const titledView = (words: string) => ({
   ...collectionTagsQuery(words),
   select: (hits: CollectionHit[] | null): Suggested =>
     (hits ?? [])
-      .slice(0, TYPED / 2)
+      .slice(0, HOME_TYPED)
       .map(hit => ({ label: hit.title, href: hit.href, colors: hit.colors }))
 });
 /* The collections that answer the home's words, read only while it holds some: no other page asks for them. */

@@ -99,10 +99,34 @@
 }
 
 @layer base {
+  /* The blur behind a menu, behind the header and behind a sheet that stands on the water. A blur of what lies behind
+     is drawn anew for every frame that touches it, which a phone's first frame after a tap waits for, and it is hardly
+     seen there: a menu and the header are nearly opaque. A finger's screen draws the same glass with nothing blurred,
+     and what a press or a hover fades elsewhere changes there at once. Glass over a picture is blurred on no screen: a
+     picture that moves would have it drawn anew for every frame of its own. */
+  :root {
+    --glass: blur(var(--size-blur-glass));
+    --glass-top: blur(var(--size-blur-top));
+    --sheet: blur(var(--size-blur-frost)) saturate(1.1);
+    @media (pointer: coarse) {
+      --glass: none;
+      --glass-top: none;
+      --sheet: none;
+      --motion-fast: 0s;
+      /* with nothing blurred the glass is solid, so no words show through a menu */
+      --color-glass: rgb(18, 18, 21);
+    }
+  }
+  @media (pointer: coarse) {
+    [data-theme="light"] {
+      --color-glass: rgb(250, 249, 247);
+    }
+  }
   /* The page's color stays on html: the grain, the backdrop and the water sit at negative z-index, and a body
      background would paint over them. Below the header, at most 84px tall, a control the keyboard reaches stays in
-     view, and on a phone above the presses floating at the screen's foot (data-floor) while they stand there: the
-     selection's, and the way back up over it. */
+     view, and on a phone above the presses floating at the screen's foot while they stand there (data-floor): the
+     selection's, and the way back up raised over it. A list keeps their room always: a change of it lays the whole
+     page out again, which the press or the scroll that brings one of them up would wait on. */
   html {
     background-color: var(--color-bg);
     color: var(--color-ink);
@@ -115,15 +139,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     @media (max-width: 800px) {
-      &:has([data-floor]:not([data-away] *)) {
-        scroll-padding-bottom: calc(
-          var(--space-s4) +
-          var(--size-touch) +
-          var(--space-s1) +
-          env(safe-area-inset-bottom, 0px)
-        );
-      }
-      &:has([data-floor][data-raised]:not([data-away] *)) {
+      &:has(main ~ [data-floats]) {
         scroll-padding-bottom: calc(
           var(--space-s4) +
           2 *
@@ -132,6 +148,26 @@
           var(--space-s1) +
           env(safe-area-inset-bottom, 0px)
         );
+      }
+      &:not(:has(main ~ [data-floats])) {
+        &:has([data-floor]:not([data-away] *)) {
+          scroll-padding-bottom: calc(
+            var(--space-s4) +
+            var(--size-touch) +
+            var(--space-s1) +
+            env(safe-area-inset-bottom, 0px)
+          );
+        }
+        &:has([data-floor][data-raised]:not([data-away] *)) {
+          scroll-padding-bottom: calc(
+            var(--space-s4) +
+            2 *
+            var(--size-touch) +
+            var(--space-s3) +
+            var(--space-s1) +
+            env(safe-area-inset-bottom, 0px)
+          );
+        }
       }
     }
   }

@@ -18,18 +18,25 @@ export interface Candidate {
   lead?: true;
 }
 
-function rowScores(table: Rows, d: number, vector: readonly number[]): Float32Array {
-  const all = new Float32Array(table.n);
-  for (let i = 0; i < table.n; i++) {
+function rowScores(table: Rows, d: number, vector: ArrayLike<number>): Float32Array {
+  const { n, q, scale } = table;
+  const all = new Float32Array(n);
+  /* one kind of array whoever asks, and four numbers a turn: a new isolate runs this before anything is compiled for it.
+     The sum goes in the numbers' order, so every score is what one number a turn gives */
+  const v = Float64Array.from(vector);
+  for (let i = 0, at = 0; i < n; i++) {
     let sum = 0;
-    for (let j = 0, at = i * d; j < d; j++) sum += table.q[at + j] * vector[j];
-    all[i] = sum * table.scale[i];
+    let j = 0;
+    for (; j + 3 < d; j += 4, at += 4)
+      sum = sum + q[at] * v[j] + q[at + 1] * v[j + 1] + q[at + 2] * v[j + 2] + q[at + 3] * v[j + 3];
+    for (; j < d; j++, at++) sum += q[at] * v[j];
+    all[i] = sum * scale[i];
   }
   return all;
 }
 
 /** How near every palette of the snapshot stands to a vector, by its row. */
-export const paletteScores = (snapshot: Snapshot, vector: readonly number[]): Float32Array =>
+export const paletteScores = (snapshot: Snapshot, vector: ArrayLike<number>): Float32Array =>
   rowScores(snapshot.palettes, snapshot.d, vector);
 
 /** How near every palette stands to a query the vocabulary read; with colors named one by one, to the one it is least
@@ -62,23 +69,31 @@ function allows(snapshot: Snapshot, options: RankOptions): (row: number) => bool
     (!wanted || wanted.has(snapshot.harmony[row])) && (!options.allowed || options.allowed(row));
 }
 
-/** The rows these options allow, best first, ties by row. */
+/** The rows these options allow, best first, ties by row: the first `most` of them, for a caller that takes no more.
+    Eight thousand rows compared two by two were the longest part of a search, so the score the last one takes is
+    found first, by the runtime's own sort of plain numbers, and only the rows that reach it are put in order. */
 export function rankedRows(
   snapshot: Snapshot,
   scores: Float32Array,
-  options: RankOptions = {}
+  options: RankOptions = {},
+  most = Number.POSITIVE_INFINITY
 ): number[] {
   const allowed = allows(snapshot, options);
-  const rows: number[] = [];
+  let rows: number[] = [];
   for (let i = 0; i < scores.length; i++) if (allowed(i)) rows.push(i);
-  return rows.sort((a, b) => scores[b] - scores[a] || a - b);
+  if (rows.length > most) {
+    const least = Float32Array.from(rows, i => scores[i]).sort()[rows.length - most];
+    rows = rows.filter(i => scores[i] >= least);
+  }
+  rows.sort((a, b) => scores[b] - scores[a] || a - b);
+  return rows.length > most ? rows.slice(0, most) : rows;
 }
 
 /** The first `limit` palettes of rankedRows's order. A tag's colors want a dozen, which one pass over the rows finds
     without sorting them all. */
 export function snapshotPalettes(
   snapshot: Snapshot,
-  vector: readonly number[],
+  vector: ArrayLike<number>,
   limit: number,
   options: RankOptions = {}
 ): Candidate[] {

@@ -3,12 +3,12 @@
    the Markdown, the JSON and the agents say the same thing of the same palette. Names are English messages, said in a
    reader's language where they are shown; a title is measured in English, so a seed has one name in every language. */
 import { decodePalette } from "./codec.ts";
-import { fitChroma, srgbToLch, srgbToOklab, type Triple } from "./color.ts";
-import { colorFamily, srgbName } from "./colorname.ts";
+import { fitChroma, lchToSrgb, linearToLab, linOklab, type Triple, toLinear } from "./color.ts";
+import { colorFamily, labName } from "./colorname.ts";
 import { COLOR_WORDS } from "./colornames.data.ts";
-import { sampleLCH, sampleSrgb, sampleStops } from "./curve.ts";
+import { sampleLCH, sampleStops } from "./curve.ts";
 import { EFFECT_WORDS, type EffectKind } from "./effect.ts";
-import { onWheel } from "./math.ts";
+import { DEG, onWheel } from "./math.ts";
 import { ENGLISH, type Language, msg, sentence } from "./message.ts";
 import type { Palette } from "./palette.ts";
 import { isSwatchStyle, type Style, styleWords, type View } from "./view.ts";
@@ -45,8 +45,10 @@ export type PaletteClass =
 
 /** A gradient read at 33 points, about 3% of its length apart. */
 const SAMPLES = 33;
-const curve = (P: Palette, n: number) =>
-  Array.from({ length: n }, (_, i) => sampleSrgb(P, i / (n - 1)));
+const curveOf = (P: Palette, n: number): Triple[] =>
+  Array.from({ length: n }, (_, i) => sampleLCH(P, i / (n - 1)));
+const curve = (P: Palette, n: number) => drawn(curveOf(P, n));
+const drawn = (along: readonly Triple[]) => along.map(([l, c, h]) => lchToSrgb(l, c, h));
 
 interface Sample {
   L: number;
@@ -89,8 +91,13 @@ function relativeChroma(L: number, C: number, H: number): number {
 }
 const read = (rgbs: readonly Triple[]): Sample[] =>
   rgbs.map(rgb => {
-    const [L, C, H] = srgbToLch(rgb);
-    const name = srgbName(rgb);
+    // each color's numbers from its linear channels, worked out once
+    const [r, g, b] = [toLinear(rgb[0]), toLinear(rgb[1]), toLinear(rgb[2])];
+    const lab = linOklab(r, g, b);
+    const L = lab[0];
+    const C = Math.hypot(lab[1], lab[2]);
+    const H = Math.atan2(lab[2], lab[1]) / DEG;
+    const name = labName(linearToLab(r, g, b));
     return {
       L,
       C,
@@ -98,13 +105,13 @@ const read = (rgbs: readonly Triple[]): Sample[] =>
       rel: relativeChroma(L, C, H),
       name,
       family: colorFamily(name),
-      lab: srgbToOklab(rgb[0], rgb[1], rgb[2])
+      lab
     };
   });
 const share = (s: readonly Sample[], test: (x: Sample) => boolean) =>
   s.filter(test).length / s.length;
 const quantile = (values: readonly number[], q: number) => {
-  const v = [...values].sort((a, b) => a - b);
+  const v = Float64Array.from(values).sort();
   return v[Math.min(v.length - 1, Math.floor(q * v.length))];
 };
 /* warm and cool by hue, grays with a tint included: a warm gray is warm */
@@ -183,12 +190,12 @@ interface Wheel {
   lead: number;
 }
 const THIRDS: Readonly<Record<string, number>> = { green: 1, teal: 1, blue: 2, purple: 2 };
-function wheelOf(P: Palette, s: readonly Sample[]): Wheel {
+function wheelOf(curve: readonly Triple[], s: readonly Sample[]): Wheel {
   const n = s.length;
   const bins = new Uint8Array(72);
   const colorful = s.map(x => x.family !== "neutral" && x.C >= 0.04);
   /* the curve's own hue keeps its laps: two drawn hues cannot say which way round lies between them */
-  const hue = s.map((_, i) => sampleLCH(P, i / (n - 1))[2]);
+  const hue = curve.map(at => at[2]);
   const thirds = [0, 0, 0];
   const held = new Map<string, number>();
   let colored = 0;
@@ -625,24 +632,30 @@ export interface PaletteReading {
   classes: PaletteClass[];
 }
 
-/** A palette as its colors say it in a style. Kinds and classes read the curve, which the style does not change;
-    swatch styles name their bands at `steps`. */
-export function readPalette(
-  P: Palette,
-  style: Style = "linearGradient",
-  steps = 7
-): PaletteReading {
-  const swatch = isSwatchStyle(style);
-  const along = read(curve(P, SAMPLES));
+/** What a palette's curve says whatever it is drawn as: most of the work of reading one. */
+function readCurve(P: Palette) {
+  const path = curveOf(P, SAMPLES);
+  const along = read(drawn(path));
   const m = measure(along);
-  const wheel = wheelOf(P, along);
+  const wheel = wheelOf(path, along);
   let length = 0;
   for (let i = 1; i < SAMPLES; i++) length += dist(along[i].lab, along[i - 1].lab);
   /* its two ends match and something happens between them: it loops with no seam */
   const loops = dist(along[0].lab, along[SAMPLES - 1].lab) <= 0.03 && length >= 0.2;
   const neon = share(along, x => x.rel >= 0.9 && x.C >= 0.17 && x.L >= 0.6);
   const kinds = kindsOf(m, wheel, loops, neon);
-  const classes = classesOf(m, kinds);
+  return { along, m, wheel, loops, kinds, classes: classesOf(m, kinds) };
+}
+
+/** A palette as its colors say it in a style. Kinds and classes read the curve, which the style does not change;
+    swatch styles name their bands at `steps`. */
+export function readPalette(
+  P: Palette,
+  style: Style = "linearGradient",
+  steps = 7,
+  { along, m, wheel, loops, kinds, classes } = readCurve(P)
+): PaletteReading {
+  const swatch = isSwatchStyle(style);
   const rainbow = kinds.includes("rainbow");
   const S = swatch ? read(sampleStops(P, Math.max(2, Math.round(steps))).map(s => s.rgb)) : along;
   const { list, first, last } = pathOf(S, swatch, loops);
@@ -794,8 +807,11 @@ const WORDS: Readonly<Record<Word, string>> = {
   duotone: msg("duotone {colors}"),
   tritone: msg("tritone {colors}")
 };
+/** What of a reading its name says. */
+export type Naming = Pick<PaletteReading, "words" | "colors" | "rainbow" | "ends">;
+
 /** The colors as words inside a sentence: "navy, blue and lavender". */
-function colorsPhrase(r: PaletteReading, { t }: Language): string {
+function colorsPhrase(r: Naming, { t }: Language): string {
   const [a, b, c, d] = r.colors.map(name => t(name));
   if (r.rainbow)
     return r.colors.length
@@ -817,18 +833,21 @@ function colorsPhrase(r: PaletteReading, { t }: Language): string {
   });
 }
 /** The palette's name inside a sentence: "vivid analogous navy, blue and lavender". Each word wraps what follows. */
-export const readingPhrase = (r: PaletteReading, language: Language = ENGLISH): string =>
+export const readingPhrase = (r: Naming, language: Language = ENGLISH): string =>
   r.words.reduceRight(
     (phrase, word) => language.t(WORDS[word], { colors: phrase }),
     colorsPhrase(r, language)
   );
 /** The palette's name as a title starts: "Vivid analogous navy, blue and lavender". */
-export const readingName = (r: PaletteReading, language: Language = ENGLISH): string =>
+export const readingName = (r: Naming, language: Language = ENGLISH): string =>
   sentence(readingPhrase(r, language), language.locale);
 
 /* a list draws the same palettes again and again: each reading is kept, in English, first in first out */
 const READINGS = new Map<string, PaletteReading | null>();
 const KEEP = 4096;
+/* and so is each curve's, which a list drawn in another style names every palette by again */
+const CURVES = new Map<string, ReturnType<typeof readCurve>>();
+const CURVES_KEPT = 96;
 /** A palette's reading by its seed, in a style; null for a seed that is no palette. */
 export function seedReading(
   seed: string,
@@ -839,12 +858,26 @@ export function seedReading(
   let reading = READINGS.get(key);
   if (reading === undefined) {
     const P = decodePalette(seed);
-    reading = P ? readPalette(P, style, steps) : null;
+    let along = CURVES.get(seed);
+    if (P && !along) {
+      along = readCurve(P);
+      if (CURVES.size >= CURVES_KEPT) CURVES.delete(CURVES.keys().next().value as string);
+      CURVES.set(seed, along);
+    }
+    reading = P ? readPalette(P, style, steps, along) : null;
     if (READINGS.size >= KEEP) READINGS.delete(READINGS.keys().next().value as string);
     READINGS.set(key, reading);
   }
   return reading;
 }
+/** A view as a name depends on it: its style, with its steps where it draws bands. */
+export const namingView = (style: Style, steps: number): string =>
+  isSwatchStyle(style) ? `${style}${Math.round(steps)}` : style;
+/** Where a server that keeps names says them from (naming.ts): none in a browser. */
+let told: ((view: string) => Naming | undefined) | undefined;
+export const tellNames = (names: (view: string) => Naming | undefined): void => {
+  told = names;
+};
 /** A palette's name by its seed, in a style: what its card and page call it. Empty for a seed that is no palette. */
 export function seedName(
   seed: string,
@@ -852,7 +885,7 @@ export function seedName(
   steps = 7,
   language: Language = ENGLISH
 ): string {
-  const reading = seedReading(seed, style, steps);
+  const reading = told?.(`${seed} ${namingView(style, steps)}`) ?? seedReading(seed, style, steps);
   return reading ? readingName(reading, language) : "";
 }
 /** The effects whose picture blends the palette's colors into one another, which a title calls the gradient it is:

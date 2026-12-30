@@ -82,6 +82,27 @@ function namesIn(vocabulary: Vocabulary, words: string): number[] {
 /** Palettes newer than the snapshot measured in one request, about a millisecond each. */
 const MEASURED_NOW = 96;
 
+/* What the vocabulary alone reads of a query, one object for one of its readings, so what every collection means to it
+   (publicMeanings) is worked out once for a page's list and its tags. */
+const readingsOf = new WeakMap<KnownQuery, Reading>();
+function readingOf(vocabulary: Vocabulary, known: KnownQuery | null): Reading | null {
+  if (!known) return null;
+  let reading = readingsOf.get(known);
+  if (!reading) {
+    reading = {
+      vector: known.vector,
+      names: known.rows.map(row => phraseVector(vocabulary, row)),
+      unread: known.unknown,
+      filter: known.filter,
+      ...(known.whole && known.how !== "words" && known.phrases.length === 1
+        ? { phrase: known.phrases[0] }
+        : {})
+    };
+    readingsOf.set(known, reading);
+  }
+  return reading;
+}
+
 /** The search's space for one request, or null where its files cannot be read. */
 export async function searchSpace(
   env: Partial<SpaceEnv>,
@@ -125,16 +146,7 @@ export async function searchSpace(
       // an old id no map knows: only the browser can read it, by fitting it
       if (paletteId(query)) return { reading: null };
       const known = knownQuery(vocabulary, query);
-      const ofVocabulary = (known: KnownQuery | null): Reading | null =>
-        known && {
-          vector: known.vector,
-          names: known.rows.map(row => phraseVector(vocabulary, row)),
-          unread: known.unknown,
-          filter: known.filter,
-          ...(known.whole && known.how !== "words" && known.phrases.length === 1
-            ? { phrase: known.phrases[0] }
-            : {})
-        };
+      const ofVocabulary = (known: KnownQuery | null) => readingOf(vocabulary, known);
       /* words the vocabulary does not read whole as they are written may be a collection's tag as another of the
          site's languages says it: they are read as the tag is, and where the model reads them it is the tag's own
          text it is given, unless the tag is words of form alone (gradients), which are no text for it */

@@ -73,7 +73,7 @@ const start = createStartHandler(
         '<head><meta charset="utf-8"><style>@layer reset, tokens, base, components;</style>'
       )
       .replaceAll(
-        /<link rel="modulepreload"(?![^>]*fetchpriority)/gi,
+        /<link rel="modulepreload"(?![^>]*fetch[pP]riority)/g,
         '<link rel="modulepreload" fetchpriority="low"'
       )
       .replaceAll("\0", "\\u0000");

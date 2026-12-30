@@ -34,4 +34,12 @@
       stroke: var(--color-hole-rim);
     }
   }
+  /* under a film the bar is out of sight, or its edge would show round the film's, and its stops are what the film
+     ends on at once: a fade of theirs would show as the film is taken away */
+  :global([data-filmed]) .bar {
+    opacity: 0;
+  }
+  :global([data-filmed]) .stop {
+    transition: none;
+  }
 }

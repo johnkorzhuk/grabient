@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onSettled, untrack } from "solid-js";
-import { lchSamples, MOVES, type Move, mixStops, toHexes } from "./bartween.ts";
+import { barWatched, type Film } from "./barfilm.ts";
+import { lchSamples, MOVES, type Move, mixStops, toHexes, toSrgb } from "./bartween.ts";
 import { reducedMotion } from "./motion.ts";
 import { waterAllowed } from "./renderer.ts";
 
@@ -11,7 +12,14 @@ import { waterAllowed } from "./renderer.ts";
    a tween repaints the header's glass. Paced by time; the clock stops while the tab is hidden. It asks for frames only
    while the bar moves: through a dwell it waits on a timer, which a new list or colors to mirror cut short, and while
    it mirrors it draws each colors `follow` gives once and waits for the next, so a palette's page standing still asks
-   for none (a brand page's palette arriving gives new colors every frame, and has one each). Browser only. */
+   for none (a brand page's palette arriving gives new colors every frame, and has one each).
+   With somewhere to show a film (`film`), a tween is drawn ahead as one picture the browser's compositor plays, and
+   the stops wait for its end: a frame of it asks nothing of the page, whose presses then never wait on the bar. What
+   else wears the bar's colors (a rim with focus, the wordmark's light under the pointer) is stepped along meanwhile.
+   Browser only. */
+/** How often what else wears the bar is stepped while a film plays, in milliseconds. */
+const STEP_MS = 100;
+
 export function createBarCycle(
   palettes: () => readonly (readonly string[])[],
   opts: {
@@ -19,6 +27,8 @@ export function createBarCycle(
     dwell?: number;
     tween?: number;
     follow?: () => readonly string[] | null | undefined;
+    /** shows a tween's film, or none once the stops are what it ended on */
+    film?: (film: Film | null) => void;
   } = {}
 ): () => readonly string[] {
   const n = opts.n ?? 32;
@@ -39,8 +49,20 @@ export function createBarCycle(
   let stepped = false;
   let dir: 1 | -1 = 1;
   let move: Move = MOVES[0];
+  /* the film on: when it began, in the clock of performance.now, and how far into the tween */
+  let rolling: { at: number; from: number } | null = null;
+  const filmed = () => (rolling ? rolling.from + (performance.now() - rolling.at) / 1000 : tween);
+  /* the film ends, the bar at what it showed last */
+  const cut = () => {
+    if (!rolling) return;
+    current = mixStops(a, b, filmed() / tween, move, dir);
+    rolling = null;
+    setStops(toHexes(current));
+    opts.film?.(null);
+  };
   /* from wherever the bar is, to the palette, with the next move; in steps it lands in this frame */
   const go = (target: readonly string[]) => {
+    cut();
     a = current;
     b = lchSamples(target, n);
     move = MOVES[count % MOVES.length];
@@ -73,7 +95,7 @@ export function createBarCycle(
   let loop: { start(): void; stop(): void; wake(): void } | null = null;
   // colors to mirror, new ones or the first, end a wait at once; none any more, and the cycle carries on
   createEffect(
-    () => opts.follow?.(),
+    () => opts.follow?.() ?? null,
     () => loop?.wake()
   );
   /* reduced, the bar stops where it is; moving again, it carries on from there */
@@ -93,7 +115,14 @@ export function createBarCycle(
     void waterAllowed().then(ok => {
       if (!ok) stepped = true;
     });
+    /* a film cut short keeps its place in the tween, which the next one carries on from */
+    const pause = () => {
+      if (!rolling) return;
+      phase = Math.min(tween, filmed());
+      cut();
+    };
     const frame = () => {
+      pause();
       if (rest !== undefined) {
         clearTimeout(rest);
         rest = undefined;
@@ -102,6 +131,26 @@ export function createBarCycle(
       }
       if (!raf) raf = requestAnimationFrame(tick);
     };
+    /* the rest of the tween as a film, a timer stepping what else wears the bar until it ends */
+    const roll = () => {
+      const [from, to, how, way, begun] = [a, b, move, dir, phase / tween];
+      rolling = { at: performance.now(), from: phase };
+      opts.film?.({
+        seconds: tween - phase,
+        at: u => toSrgb(mixStops(from, to, begun + (1 - begun) * u, how, way))
+      });
+      const step = () => {
+        const at = filmed();
+        if (at < tween) {
+          if (barWatched()) setStops(toHexes(mixStops(a, b, at / tween, move, dir)));
+          rest = setTimeout(step, Math.min(STEP_MS, (tween - at) * 1000));
+          return;
+        }
+        rest = undefined;
+        frame();
+      };
+      rest = setTimeout(step, STEP_MS);
+    };
     const tick = (now: number) => {
       raf = 0;
       if (stopped || !running) return;
@@ -109,6 +158,7 @@ export function createBarCycle(
       last = now;
       const followed = opts.follow?.();
       if (followed?.length) {
+        cut();
         /* the same colors as the frame before: none to draw, and no frames until follow gives others */
         if (followed === mirrored) return;
         mirrored = followed;
@@ -118,6 +168,7 @@ export function createBarCycle(
       } else {
         mirrored = null;
         phase += dt;
+        if (phase < tween && !stepped && opts.film) return roll();
         if (phase < tween) {
           current = mixStops(a, b, phase / tween, move, dir);
           setStops(toHexes(current));
@@ -145,7 +196,8 @@ export function createBarCycle(
       raf = 0;
       if (rest === undefined) return;
       // a wait cut off by a hidden tab or reduced motion keeps the time it has waited, so the dwell carries on from there
-      phase += (performance.now() - restAt) / 1000;
+      if (rolling) pause();
+      else phase += (performance.now() - restAt) / 1000;
       clearTimeout(rest);
       rest = undefined;
     };

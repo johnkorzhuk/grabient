@@ -30,11 +30,14 @@ function bucket() {
 }
 
 /** A database whose k_flags holds these flags off. */
-const flagsOff = (...names: string[]) => ({
-  prepare: () => ({
-    bind: () => ({ all: async () => ({ results: names.map(name => ({ name, enabled: 0 })) }) })
-  })
-});
+const flagsOff = (...names: string[]) => {
+  const db = {
+    prepare: () => ({
+      bind: () => ({ all: async () => ({ results: names.map(name => ({ name, enabled: 0 })) }) })
+    })
+  };
+  return { ...db, withSession: () => db };
+};
 
 /** A limiter that refuses these limits, saying which it was asked. */
 function limiter(refuse: string[] = [], fail = false) {

@@ -22,8 +22,8 @@
     font-size: var(--font-fs2);
     line-height: var(--font-lh-ui);
     outline: none;
-    -webkit-backdrop-filter: blur(var(--size-blur-glass));
-    backdrop-filter: blur(var(--size-blur-glass));
+    -webkit-backdrop-filter: var(--glass);
+    backdrop-filter: var(--glass);
   }
   .groups {
     display: flex;

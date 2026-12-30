@@ -41,9 +41,10 @@ import { seedAddress } from "../editor/address.ts";
    replaces the entry and Back leaves the page, and the tab remembers it for the next page that draws palettes, the
    editor's new palettes and the wordmark's way home.
 
-   While Steps or Angle is being set, the pictures draw the value at once (the draft) and the route takes it once the
-   change rests; a tile the pointer rests on previews its style on every card (the peek). The frame holds both, since
-   the control that sets them stands in the header and the cards that draw them in the page. */
+   While a part of it is being set, or a style or an effect was just chosen, the pictures draw it at once (the draft)
+   and the route takes it once the change rests, or the choice is drawn; a tile the pointer rests on previews its style
+   or its effect on every card (the peeks). The frame holds them, since the control that sets them stands in the header
+   and the cards that draw them in the page. */
 
 export interface ListView {
   style: StyleChoice;
@@ -63,8 +64,14 @@ export interface ListView {
       angle and the soft leaving while the blob does. */
   effect: Effect | null;
 }
-/** Steps, an angle or how the effect plays being set, which the pictures draw before the route takes them. */
-export type ViewDraft = Partial<Pick<ListView, "steps" | "angle" | "soft" | "grain" | "effect">>;
+/** What was just chosen (a style or an effect) or is being set (steps, an angle, the soft, the grain, how the effect
+    plays), which the pictures draw before the route takes it. */
+export type ViewDraft = Partial<Omit<ListView, "size">>;
+/** The view the pictures draw: the list's with a draft over it. */
+export const drafted = (view: ListView, draft?: ViewDraft | null): ListView =>
+  draft ? { ...view, ...draft } : view;
+/* a view that draws every palette as its save kept it: no style and no effect set */
+const asKept = (view: ListView): boolean => view.style === "auto" && !view.effect;
 
 /** Every palette in its own view. */
 export const AS_SAVED: ListView = {
@@ -196,6 +203,16 @@ export function viewParams(view: Partial<ListView>): Record<string, string | num
   return styled ? { ...out, ...effectParams(effect) } : out;
 }
 
+/** An effect chosen for the list, as its address will say it (viewParams): the style and the steps let go, and the angle
+    and the soft of one that takes none. */
+export const chosenEffect = (effect: Effect): ViewDraft => ({
+  style: "auto",
+  steps: "auto",
+  effect,
+  ...(effect.kind === "blob" ? { angle: "auto" } : {}),
+  ...(EFFECT_KINDS[effect.kind].soft ? {} : { soft: 0 })
+});
+
 /** A list's search with a change over its own, in the lists' one order: the words, the view, whatever else the
     address says, then the selection. An address written in another order is one the Worker redirects on a reload. */
 export function inOrder(
@@ -267,17 +284,10 @@ export const keptReady = (looks: readonly (string | null | undefined)[]): Promis
   looks.some(look => lookFinish(look).soft) ? loadSoft().catch(() => {}) : Promise.resolve();
 
 /** The effect a card plays, its link opens and its files take: the list's in its palette's own shape (cardEffect), else
-    the card's own as its save kept it (`kept`) while the list draws every palette as saved, no style and no effect set
-    and none being set in the menu (`draft`). */
-export function cardPlays(
-  view: ListView,
-  draft: ViewDraft | null,
-  seed: string,
-  kept: Effect | null
-): Effect | null {
-  if (view.effect) return cardEffect(view.effect, seed);
-  return view.style === "auto" && !(draft && "effect" in draft) ? kept : null;
-}
+    the card's own as its save kept it (`kept`) while the list draws every palette as saved, no style and no effect
+    set. */
+export const cardPlays = (view: ListView, seed: string, kept: Effect | null): Effect | null =>
+  view.effect ? cardEffect(view.effect, seed) : asKept(view) ? kept : null;
 
 /** The effect a card plays: the list's, in its palette's own shape. The glass's is its design; the blob's is the one
     its seed suggests, which the editor settles a blob with none to, so a card plays the blob its link opens. */
@@ -307,7 +317,8 @@ function keyframesOf(seed: string): number {
     11 Nov 2026, of the aurora's Auto on staging: "i dont see it in staging"), or null for a picture that is the
     palette's gradient whatever the list plays, which lies at the palette's own. The soft and the grain are the
     list's or the draft's; where the list draws every palette as saved (no style, no effect and none of either set),
-    the ones its save kept (`kept`, lookFinish), as the card plays the effect it kept (cardPlays). */
+    the ones its save kept (`kept`, lookFinish), as the card plays the effect it kept (cardPlays). A field turned off
+    draws none while it is set, and a choice that lets the style go draws the kept ones at once. */
 export function drawnIn(
   own: Drawn,
   view: ListView,
@@ -315,19 +326,16 @@ export function drawnIn(
   kept?: Pick<Drawn, "soft" | "grain">,
   shows?: Effect | null
 ): Drawn {
-  const angle = draft?.angle ?? view.angle;
-  const v = effectiveView(own, {
-    style: view.style,
-    steps: draft?.steps ?? view.steps,
-    angle
-  });
+  const set = drafted(view, draft);
+  const v = effectiveView(own, set);
   /* the effect the picture plays: the one it is said to show, else the list's, or the one being set in its menu */
-  const playing =
-    shows !== undefined ? shows : draft && "effect" in draft ? draft.effect : view.effect;
-  const turned = playing && angle === "auto" ? effectAutoAngle(playing.kind, v.angle) : v.angle;
-  const asSaved = view.style === "auto" && !view.effect && !(draft && "effect" in draft);
-  const soft = draft?.soft ?? (view.soft || (asSaved ? (kept?.soft ?? 0) : 0));
-  const grain = draft?.grain ?? (view.grain || (asSaved ? (kept?.grain ?? 0) : 0));
+  const playing = shows !== undefined ? shows : set.effect;
+  const turned = playing && set.angle === "auto" ? effectAutoAngle(playing.kind, v.angle) : v.angle;
+  const finish = (part: "soft" | "grain"): number =>
+    set[part] ||
+    (asKept(set) && (draft?.[part] === undefined || "style" in draft) ? (kept?.[part] ?? 0) : 0);
+  const soft = finish("soft");
+  const grain = finish("grain");
   return {
     seed: own.seed,
     ...v,
@@ -338,15 +346,21 @@ export function drawnIn(
   };
 }
 
+/* the effects the cards can draw at once: their pictures' code and their stills' are here */
+const drawable = new Set<Effect["kind"]>();
+/** Whether the cards can draw an effect in the frame that asks for it. */
+export const cardsDraw = (kind: Effect["kind"]): boolean => drawable.has(kind);
+/** Done once they can. The browser's alone. */
+export const readyCards = (kind: Effect["kind"]): Promise<void> =>
+  import("./card-effect.tsx")
+    .then(m => m.readyCardEffects(kind))
+    .then(() => void drawable.add(kind));
+
 /** Done once a list's cards can draw the effect its view plays, their pictures' code asked for with the page's data:
     a list reached in the app shows no card empty while it comes. At once on the server and where none plays. */
 export const effectsReady = (view: ListView): Promise<void> =>
   Promise.all([
-    isServer || !view.effect
-      ? null
-      : import("./card-effect.tsx")
-          .then(m => m.readyCardEffects(view.effect!.kind))
-          .catch(() => {}),
+    isServer || !view.effect ? null : readyCards(view.effect.kind).catch(() => {}),
     /* and a soft view's blur, on the server too, which draws the cards with it (lib/picture.ts) */
     finishReady(view)
   ]).then(() => {});
@@ -358,8 +372,7 @@ export const shownEffect = (
   draft: ViewDraft | null,
   peek: Style | null,
   peeked: Effect | null = null
-): Effect | null =>
-  peek ? null : (peeked ?? (draft && "effect" in draft ? (draft.effect ?? null) : view.effect));
+): Effect | null => (peek ? null : (peeked ?? drafted(view, draft).effect));
 
 /** The peeks and the draft the frame holds for the page's cards, and the page's first palette for the control's
     swatch. A style's tile rested on previews the style (`peek`), an effect's the effect (`peekedEffect`), as the

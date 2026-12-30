@@ -24,7 +24,7 @@
     border: 1px solid var(--color-glass-edge);
     border-radius: var(--radius-surface);
     background-color: var(--color-glass);
-    backdrop-filter: blur(var(--size-blur-glass));
+    backdrop-filter: var(--glass);
     box-shadow: var(--color-shadow-pop);
     [data-icon] > & {
       max-width: min(calc(100vw - var(--space-s8)), calc(100cqi - 2 * var(--space-s3)));

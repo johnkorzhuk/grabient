@@ -100,12 +100,7 @@ export function paletteStrips(
   );
   return items.map(item => {
     const shown = drawnIn(inputOf(item), view, null, lookFinish(item.look));
-    const plays = cardPlays(
-      view,
-      null,
-      item.kseed,
-      item.look ? lookEffect(item.kseed, item.look) : null
-    );
+    const plays = cardPlays(view, item.kseed, item.look ? lookEffect(item.kseed, item.look) : null);
     const P = decodePalette(item.kseed);
     /* playing an effect, it is read as the effect's page reads it: the colors the effect is drawn from */
     const as = plays && P ? { ...shown, ...effectView(P) } : shown;

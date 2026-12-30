@@ -1,7 +1,10 @@
+import { isServer } from "@solidjs/web";
 import type { QueryClient } from "@tanstack/solid-query";
 import type { FramedData } from "../../app/shell.ts";
 import { paletteAddress } from "../../lib/page-meta.ts";
+import { tagsQuery } from "../collections/queries.ts";
 import { effectsReady, keptReady } from "../list/appearance.ts";
+import { fieldTagsQuery } from "../search/queries.ts";
 import type { GalleryPlace, ListParams } from "./address.ts";
 import { homePaint, paintOf } from "./drawing.ts";
 import {
@@ -45,6 +48,16 @@ const RISING_EDGE = RISING_TTL / 1000;
 const left = (fetchedAt: number, ttl: number) =>
   Math.max(0, Math.min(ttl, Math.floor((fetchedAt + ttl * 1000 - Date.now()) / 1000)));
 
+/* The tags under the field, which the server draws with the page: read beside the page's own reads, where the render
+   would ask for them only once those are in. A browser keeps the row it shows until the next lands. */
+const fieldTags = async (client: QueryClient, words: string, home: boolean): Promise<void> => {
+  if (!isServer) return;
+  await Promise.all([
+    client.prefetchQuery(fieldTagsQuery(words, home)),
+    home && words ? client.prefetchQuery(tagsQuery(words)) : undefined
+  ]);
+};
+
 export async function loadPalettes(
   client: QueryClient,
   place: Extract<GalleryPlace, { kind: "list" }>
@@ -59,7 +72,8 @@ export async function loadPalettes(
   const [data] = await Promise.all([
     client.ensureQueryData(options as Parameters<QueryClient["ensureQueryData"]>[0]),
     client.ensureQueryData(framesQuery()),
-    effectsReady(place.params)
+    effectsReady(place.params),
+    fieldTags(client, place.params.words, false)
   ]);
   const page = keptPage(client, source, place.params.page);
   if (failed(data as object) || !page) return { edge: 0, status: (data as Failed).status };
@@ -98,7 +112,12 @@ export async function loadHome(client: QueryClient, params: ListParams): Promise
   ] as const;
   /* searched, the palettes are read before the collections, so words only the model reads are read by it once */
   const head = params.words ? await reads[0]() : reads[0]();
-  const [answered, collections] = await Promise.all([head, reads[1](), effectsReady(params)]);
+  const [answered, collections] = await Promise.all([
+    head,
+    reads[1](),
+    effectsReady(params),
+    fieldTags(client, params.words, true)
+  ]);
   if (failed(answered) || failed(collections)) return { edge: 0 };
   await keptReady(answered.palettes.map(item => item.look));
   const paint = homePaint(answered.palettes, collections.items, params);

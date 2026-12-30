@@ -1,7 +1,5 @@
-/* A collection on a palette card's footprint. The picture is a card's height at every width; the glow is a blurred copy
-   of it, shown under the pointer or with focus inside, and the seams are the page's solid ground, so the glow shows
-   around the picture and never through it. The line beneath is the card's: the title cut with an ellipsis, the count at
-   the end. */
+/* A collection on a palette card's footprint. The picture is a card's height at every width, and the seams are the
+   page's solid ground. The line beneath is the card's: the title cut with an ellipsis, the count at the end. */
 @layer components {
   .card {
     display: flex;
@@ -14,11 +12,6 @@
     isolation: isolate;
     height: var(--size-card);
     border-radius: var(--radius-surface);
-    --show: 0;
-    &:hover,
-    &:has(:focus-visible) {
-      --show: 1;
-    }
   }
   .grid {
     position: absolute;
@@ -33,15 +26,6 @@
     outline-offset: 2px;
     &:focus-visible {
       outline-width: 1px;
-    }
-    &[data-glow] {
-      z-index: -1;
-      pointer-events: none;
-      background-color: transparent;
-      filter: blur(var(--size-blur-glass));
-      transform: translateY(6px);
-      opacity: calc(var(--show) * var(--card-glow, 0.75));
-      transition: opacity var(--motion-fast) var(--motion-ease);
     }
   }
   .tile {

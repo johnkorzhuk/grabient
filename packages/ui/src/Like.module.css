@@ -50,7 +50,6 @@
       border-color: var(--color-art-edge);
       --fill: var(--color-art);
       color: var(--color-on-art);
-      backdrop-filter: blur(var(--size-blur-frost));
       &:hover {
         --fill: var(--color-art-hover);
       }

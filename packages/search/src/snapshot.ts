@@ -5,9 +5,14 @@
    schedule's job loads.
 
    The file is one JSON head line padded with spaces to a 4-byte boundary, then palette scales (float32), palette rows
-   (int8), collection scales, collection rows, and the collections' text vectors (float32). */
+   (int8), collection scales, collection rows, the collections' text vectors (float32), and from format 2 the tags of
+   the vocabulary's phrases (TAG_BYTES each). A copy of format 1 has none, and every search reads one. */
 
-export const SNAPSHOT_FORMAT = 1;
+export const SNAPSHOT_FORMAT = 2;
+const FORMATS: readonly number[] = [1, SNAPSHOT_FORMAT];
+/** A phrase's tag: how many colors it shows, with 128 added where the phrase is a search of its own, then five colors
+    of three bytes. */
+export const TAG_BYTES = 16;
 
 export interface Rows {
   n: number;
@@ -47,10 +52,48 @@ export interface Snapshot {
   texts: Float32Array;
   /** the mark of the text each vector was made from (textMark), "" for none */
   textOf: string[];
+  /** each phrase of the vocabulary of this version as a tag (TAG_BYTES), by its row; none in a copy of format 1, or
+      where the build had no vocabulary */
+  tags?: Uint8Array;
+  /** the phrase the next build reads the tags again from: each reads a few hundred */
+  tagsNext?: number;
+  /** how many phrases from `tagsNext` on no build has read from this site's palettes by this rule yet: whoever asks for
+      one of those works it out */
+  tagsUnread?: number;
+  /** the number of the rule the tags were made by (apps/web server/search/tags.ts TAGS_RULE) */
+  tagsRule?: number;
   /** the state of the site this was built from */
   mark: string;
-  /** what the next build still owes: palettes not measured yet and texts whose embedding failed */
+  /** what the next build still owes: palettes not measured yet, texts whose embedding failed and phrases whose tag no
+      build has read yet */
   pending: number;
+}
+
+/** The colors a phrase shows as a tag, and whether it is a search of its own, from the snapshot's table. */
+export function tagAt(tags: Uint8Array, row: number): { colors: string[]; plain: boolean } {
+  const at = row * TAG_BYTES;
+  const head = tags[at];
+  const colors: string[] = [];
+  for (let i = 0; i < (head & 127); i++) {
+    const c = at + 1 + 3 * i;
+    const n = (tags[c] << 16) | (tags[c + 1] << 8) | tags[c + 2];
+    colors.push(`#${n.toString(16).padStart(6, "0")}`);
+  }
+  return { colors, plain: head > 127 };
+}
+/** Writes a phrase's tag into the table. */
+export function writeTag(
+  tags: Uint8Array,
+  row: number,
+  { colors, plain }: { colors: readonly string[]; plain: boolean }
+): void {
+  const at = row * TAG_BYTES;
+  tags.fill(0, at, at + TAG_BYTES);
+  tags[at] = colors.length | (plain ? 128 : 0);
+  colors.forEach((hex, i) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    tags.set([n >> 16, (n >> 8) & 255, n & 255], at + 1 + 3 * i);
+  });
 }
 
 interface Head {
@@ -69,6 +112,11 @@ interface Head {
   described?: [number, string][];
   /** [tag, ...its words in other languages], left out when the site says none */
   said?: string[][];
+  /** how many phrases have their tags at the end of the file */
+  tagged?: number;
+  tagsNext?: number;
+  tagsUnread?: number;
+  tagsRule?: number;
 }
 
 export function encodeSnapshot(s: Snapshot): Uint8Array {
@@ -76,7 +124,8 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
     words ? [[row, words]] : []
   );
   const head: Head = {
-    format: SNAPSHOT_FORMAT,
+    // a copy without the tags is the first format's to the byte
+    format: s.tags ? SNAPSHOT_FORMAT : 1,
     version: s.version,
     d: s.d,
     builtAt: s.builtAt,
@@ -94,13 +143,26 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       text: s.textOf[i]
     })),
     ...(described.length ? { described } : {}),
-    ...(s.said.length ? { said: s.said } : {})
+    ...(s.said.length ? { said: s.said } : {}),
+    ...(s.tags
+      ? {
+          tagged: s.tags.length / TAG_BYTES,
+          tagsNext: s.tagsNext ?? 0,
+          ...(s.tagsUnread ? { tagsUnread: s.tagsUnread } : {}),
+          ...((s.tagsRule ?? 1) > 1 ? { tagsRule: s.tagsRule } : {})
+        }
+      : {})
   };
   const json = new TextEncoder().encode(JSON.stringify(head));
   const start = Math.ceil((json.length + 1) / 4) * 4;
-  const parts = [s.palettes.scale, s.palettes.q, s.collections.scale, s.collections.q, s.texts].map(
-    a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength)
-  );
+  const parts = [
+    s.palettes.scale,
+    s.palettes.q,
+    s.collections.scale,
+    s.collections.q,
+    s.texts,
+    ...(s.tags ? [s.tags] : [])
+  ].map(a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   const out = new Uint8Array(start + parts.reduce((sum, part) => sum + part.length, 0));
   out.fill(0x20, json.length, start - 1);
   out.set(json);
@@ -122,13 +184,14 @@ export function decodeSnapshot(bytes: ArrayBuffer | Uint8Array): Snapshot {
   const nl = u8.indexOf(0x0a);
   if (nl < 0) throw new Error("Not a search snapshot");
   const head = JSON.parse(new TextDecoder().decode(u8.subarray(0, nl))) as Head;
-  if (head.format !== SNAPSHOT_FORMAT) {
-    throw new Error(`Search snapshot format ${head.format}: this code reads ${SNAPSHOT_FORMAT}`);
+  if (!FORMATS.includes(head.format)) {
+    throw new Error(`Search snapshot format ${head.format}: this code reads ${FORMATS.join(", ")}`);
   }
   const n = head.seeds.length;
   const m = head.collections.length;
   const d = head.d;
-  if (u8.byteLength - nl - 1 !== n * 4 + n * d + m * 4 + m * d + m * d * 4) {
+  const tagged = head.tagged ?? 0;
+  if (u8.byteLength - nl - 1 !== n * 4 + n * d + m * 4 + m * d + m * d * 4 + tagged * TAG_BYTES) {
     throw new Error("Search snapshot rows do not match its head");
   }
   const buffer = u8.buffer as ArrayBuffer;
@@ -148,6 +211,7 @@ export function decodeSnapshot(bytes: ArrayBuffer | Uint8Array): Snapshot {
   };
   const palettes: Rows = { n, scale: floats(n), q: ints(n * d) };
   const collections: Rows = { n: m, scale: floats(m), q: ints(m * d) };
+  const texts = floats(m * d);
   return {
     version: head.version,
     d,
@@ -163,8 +227,17 @@ export function decodeSnapshot(bytes: ArrayBuffer | Uint8Array): Snapshot {
     names: head.collections.map(c => ({ words: c.words, subject: c.subject, members: c.members })),
     described: describedOf(head.described, n),
     said: saidOf(head.said),
-    texts: floats(m * d),
+    texts,
     textOf: head.collections.map(c => c.text),
+    ...(tagged
+      ? {
+          tags: new Uint8Array(buffer, at, tagged * TAG_BYTES),
+          tagsNext: Number(head.tagsNext) || 0,
+          tagsUnread: Number(head.tagsUnread) || 0,
+          // a copy that says none is of the first rule
+          tagsRule: Number(head.tagsRule) || 1
+        }
+      : {}),
     mark: head.mark,
     pending: head.pending
   };
@@ -204,7 +277,7 @@ export function snapshotHead(
   const end = text.indexOf(',"seeds":');
   if (end < 0) return null;
   const head = JSON.parse(`${text.slice(0, end)}}`) as Omit<Head, "seeds">;
-  if (head.format !== SNAPSHOT_FORMAT) return null;
+  if (!FORMATS.includes(head.format)) return null;
   const { version, d, builtAt, mark, pending } = head;
   return { version, d, builtAt, mark, pending };
 }

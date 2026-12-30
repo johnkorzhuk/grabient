@@ -17,8 +17,8 @@
   line-height: var(--font-lh-ui);
   opacity: 0;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(var(--size-blur-glass));
-  backdrop-filter: blur(var(--size-blur-glass));
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
   transition: opacity var(--motion-fast) var(--motion-ease);
   &[data-shown] {
     opacity: 1;

@@ -1,12 +1,10 @@
 /* The ad on a palette card's footprint (PaletteCard): a picture a card's height at every width, then a line at the
    card's line's height, so it keeps its row's pitch on every list. The picture is the ad's drawing, which fills the
-   card and arranges itself to its shape. Under the pointer or with the keyboard's focus a blurred copy of its sky
-   lights under it, as a palette's gradient does under its card, and the line steps up. */
+   card and arranges itself to its shape. Under the pointer or with the keyboard's focus its line steps up. */
 @layer components {
   .ad {
     /* the drawing's own sky, under it until it has come */
     --ground: #d3ecff;
-    --show: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-s3);
@@ -15,12 +13,10 @@
     text-decoration: none;
     outline: none;
     &:focus-visible {
-      --show: 1;
       color: var(--color-ink2);
     }
     @media (hover: hover) {
       &:hover {
-        --show: 1;
         color: var(--color-ink2);
       }
     }
@@ -39,18 +35,6 @@
       outline-width: 1px;
     }
   }
-  .glow {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: var(--radius-surface);
-    background-color: var(--ground);
-    filter: blur(var(--size-blur-glass));
-    transform: translateY(6px);
-    opacity: calc(var(--show) * var(--card-glow, 0.75));
-    pointer-events: none;
-    transition: opacity var(--motion-fast) var(--motion-ease);
-  }
   .ground {
     /* the drawing's colors are its own: forced colors leave them as they are */
     forced-color-adjust: none;
@@ -60,33 +44,11 @@
     border-radius: var(--radius-surface);
     background-color: var(--ground);
   }
-  /* the drawing fills the card and lays itself out to its shape; the still one stands in for it under less motion,
-     and loads only then (a picture not drawn and marked lazy is never asked for) */
-  .moving,
+  /* the drawing fills the card and lays itself out to its shape: held still, under the moving one (AdScene.tsx) */
   .still {
     display: block;
     width: 100%;
     height: 100%;
-  }
-  .still,
-  :global(html[data-motion="reduce"]) .moving {
-    display: none;
-  }
-  :global(html[data-motion="reduce"]) .still {
-    display: block;
-  }
-  /* the live eye lies where the picture lays its logo, and shows only while it follows the pointer (ListAd.tsx) */
-  .live {
-    position: absolute;
-    top: 7.7%;
-    left: 5.5%;
-    width: 38%;
-    height: 7.6%;
-    opacity: 0;
-    pointer-events: none;
-    &[data-follows] {
-      opacity: 1;
-    }
   }
   /* the card's line: the touch height under a finger, as every card's */
   .line {

@@ -67,12 +67,12 @@ export async function listAnswer(
   const page = await publicCollections(env, params, {
     model: url.searchParams.get("model") === "1",
     request,
-    ctx
+    ctx,
+    lang: askedLocale(url)
   });
   const origin = publicOrigin(env, request);
-  const items = await localizeCollections({ DB: replica(env) }, askedLocale(url), page.items);
   return Response.json(
-    { ...page, items: items.map(item => withUrl(origin, item)) },
+    { ...page, items: page.items.map(item => withUrl(origin, item)) },
     {
       headers: page.unkept
         ? NO_STORE

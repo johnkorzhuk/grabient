@@ -16,6 +16,8 @@ import {
   readingName,
   readingPhrase,
   readPalette,
+  seedName,
+  seedReading,
   TITLE_LINK,
   titleWords,
   writtenTitle
@@ -352,6 +354,12 @@ const titledAs = (style: Style, effect?: EffectKind | null) =>
 /** A palette by what its colors are called in the reader's language: "Vivid navy, blue and lavender". */
 export const paletteName = (P: Palette, view?: Partial<Pick<View, "style" | "steps">>) =>
   readingName(readPalette(P, view?.style, view?.steps), language());
+/** The same on a palette's own page, by its seed, whose reading is kept (the engine's seedName): in its view, or in
+    the one its colors are read in there (readView). */
+const nameOf = (
+  page: Extract<Page, { kind: "palette" }>,
+  view: Pick<View, "style" | "steps"> = page.view
+) => seedName(page.seed, view.style, view.steps, language());
 /** That name as a title says it, with the palette's style or the effect it plays: "Vivid navy, blue and lavender
     gradient", "… color palette", "… rosette gradient". A page whose palette has a title of other words says it under
     that title, and so does a card's tooltip. */
@@ -561,6 +569,10 @@ export function indexedAddress(address: string, languages?: readonly string[]): 
   if (first.startsWith("@") || second) return false;
   return english || !languages || languages.includes(language);
 }
+/** The same for a palette's page in the reader's language, where a card's link leads: a palette is read in English
+    alone. Said of every card a list draws, without its address read again. */
+export const relToPalette = (): string | undefined =>
+  locale() === DEFAULT_LOCALE ? undefined : "nofollow";
 /** A link's rel: nofollow where production keeps the page it leads to out of the index (indexedAddress). */
 export const relTo = (href: string, languages?: readonly string[]): string | undefined =>
   indexedAddress(href, languages) ? undefined : "nofollow";
@@ -640,7 +652,7 @@ export function heading(page: Page): string {
       const own = ownTitle(page);
       return own
         ? writtenTitle(own, page.view.style, page.effect?.kind)
-        : styledName(paletteName(page.palette, readView(page)), page.view.style, page.effect?.kind);
+        : styledName(nameOf(page, readView(page)), page.view.style, page.effect?.kind);
     }
     case "search":
       return say(msg("Palettes like {name}"), msg("{subject} gradients and color palettes"), "");
@@ -896,7 +908,9 @@ function palettePage(
 ): string {
   const { seed, palette: P } = page;
   const view = readView(page);
-  const reading = readPalette(P, view.style, view.steps);
+  // kept by its seed, as the heading below names it again
+  const reading =
+    seedReading(seed, view.style, view.steps) ?? readPalette(P, view.style, view.steps);
   const name = readingName(reading, language());
   const style = titledAs(view.style, page.effect?.kind);
   const hexes = sampleStops(P, view.steps).map(stop => stop.hex);
@@ -923,9 +937,7 @@ function palettePage(
   const title = untitled(meta.title);
   const held = page.heldBy ?? [];
   /* a written title is the page's name; what its colors call it stays beside it, for a search in colors */
-  const called = written
-    ? t("{name} {style}", { name: paletteName(page.palette, page.view), style })
-    : undefined;
+  const called = written ? t("{name} {style}", { name: nameOf(page), style }) : undefined;
   meta.structuredData.push(
     {
       "@context": SCHEMA,

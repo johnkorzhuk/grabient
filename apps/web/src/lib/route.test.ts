@@ -14,4 +14,6 @@ test("a page is drawn from its search without the browser's own words and a land
   const landed = { ...search, utm_source: "news", UTM_Medium: "email", gclid: "x", ref: "ph" };
   expect(drawnSearch(landed)).toEqual({ q: "sea", page: 2 });
   expect(drawnSearch({ q: "sea", referrer: "x" })).toEqual({ q: "sea", referrer: "x" });
+  // the same match whichever order the address wrote them in
+  expect(searchOf(drawnSearch({ page: 2, q: "sea" }))).toBe(searchOf(drawnSearch(search)));
 });

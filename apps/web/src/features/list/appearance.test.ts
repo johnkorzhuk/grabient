@@ -5,7 +5,10 @@ import { expect, test } from "vitest";
 import {
   AS_SAVED,
   cardEffect,
+  cardPlays,
+  chosenEffect,
   createAppearance,
+  drafted,
   drawnIn,
   inOrder,
   inView,
@@ -16,6 +19,7 @@ import {
   lookFinish,
   readListView,
   shownEffect,
+  type ViewDraft,
   viewOver,
   viewParams,
   viewSince
@@ -120,7 +124,60 @@ test("a card draws the soft and the grain its save kept while its list draws eve
   });
   const glass: Effect = { kind: "glass", speed: 1, fps: 60, look: EFFECT_LOOK };
   expect(drawnIn(own, { ...AS_SAVED, effect: glass }, null, kept)).toEqual(own);
-  expect(drawnIn(own, AS_SAVED, { effect: null }, kept)).toEqual(own);
+  /* nor does one whose menu has just chosen either; one that lets them go draws the kept ones again, as it will once
+     the route has it, though a field turned off draws none while it is set */
+  expect(drawnIn(own, AS_SAVED, { effect: glass }, kept)).toEqual(own);
+  expect(drawnIn(own, AS_SAVED, { style: "radialGradient" }, kept)).toEqual({
+    ...own,
+    style: "radialGradient"
+  });
+  const playsGlass = { ...AS_SAVED, soft: 60, effect: glass };
+  expect(drawnIn(own, playsGlass, { style: "auto", soft: 0, effect: null }, kept)).toEqual({
+    ...own,
+    soft: 35,
+    grain: 20
+  });
+});
+
+test("what the menu chooses is drawn from the draft as the route will draw it once it has it", () => {
+  const own = { seed: SEED, style: "radialSwatches" as const, steps: 9, angle: 10 };
+  const kept = lookFinish("style=glass&soft=35&grain=20");
+  const keptEffect = lookEffect(SEED, "style=glass&soft=35&grain=20");
+  const blob = readListView({ style: "blob" }).effect!;
+  const aurora = readListView({ style: "aurora" }).effect!;
+  const views: ListView[] = [
+    AS_SAVED,
+    { ...AS_SAVED, style: "linearGradient", steps: 12, angle: 200, soft: 40, grain: 10 },
+    { ...AS_SAVED, effect: GLASS, angle: 45, soft: 40 },
+    { ...AS_SAVED, effect: blob, grain: 5 }
+  ];
+  const choices: ViewDraft[] = [
+    { style: "angularSwatches", steps: "auto", effect: null },
+    { style: "auto", steps: 5, effect: null },
+    { style: "auto", steps: "auto", angle: "auto", soft: 0, grain: 0, effect: null },
+    chosenEffect(GLASS),
+    chosenEffect(blob),
+    chosenEffect(aurora)
+  ];
+  for (const view of views)
+    for (const choice of choices) {
+      const taken = listViewOf(
+        new URLSearchParams(inView("", { ...view, ...choice }).replace(/^\?/, ""))
+      );
+      expect(drafted(view, choice)).toEqual(taken);
+      expect(drawnIn(own, view, choice, kept)).toEqual(drawnIn(own, taken, null, kept));
+      expect(shownEffect(view, choice, null)).toEqual(taken.effect);
+      expect(cardPlays(drafted(view, choice), SEED, keptEffect)).toEqual(
+        cardPlays(taken, SEED, keptEffect)
+      );
+    }
+  /* the card's own effect while its list draws every palette as saved, and none of it over a style or an effect */
+  expect(cardPlays(AS_SAVED, SEED, keptEffect)).toBe(keptEffect);
+  expect(cardPlays({ ...AS_SAVED, steps: 5 }, SEED, keptEffect)).toBe(keptEffect);
+  expect(cardPlays({ ...AS_SAVED, style: "linearGradient" }, SEED, keptEffect)).toBeNull();
+  expect(cardPlays({ ...AS_SAVED, effect: blob }, SEED, keptEffect)).toEqual(
+    cardEffect(blob, SEED)
+  );
 });
 
 test("a list returned to takes each choice made since it was left, a cleared one included, over its own address", () => {

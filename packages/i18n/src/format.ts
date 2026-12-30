@@ -1,4 +1,4 @@
-import { LOCALE_INFO, type Locale } from "./locales.ts";
+import { DEFAULT_LOCALE, LOCALE_INFO, type Locale } from "./locales.ts";
 
 /* Messages in a subset of ICU MessageFormat:
      {name}                                  a value; a number is written the reader's way (1,234 or 1.234)
@@ -179,6 +179,13 @@ export function numberFormat(
   return format;
 }
 
+/* Intl's formatters take a new isolate about ten milliseconds each to make, for counts that are nearly all small: a whole
+   number under a thousand is its own digits in every language of the site, as none of them groups or signs it. */
+const small = (n: number) => Number.isInteger(n) && n >= 0 && n < 1000 && !Object.is(n, -0);
+/** A number as a sentence says it. */
+const numberText = (locale: Locale, n: number): string =>
+  small(n) ? String(n) : numberFormat(locale).format(n);
+
 const pluralRules = new Map<string, Intl.PluralRules>();
 function pluralRule(locale: Locale, type: Intl.PluralRuleType): Intl.PluralRules {
   const key = `${locale}|${type}`;
@@ -189,6 +196,13 @@ function pluralRule(locale: Locale, type: Intl.PluralRuleType): Intl.PluralRules
   }
   return rules;
 }
+/** The plural case a count takes: English's own for a whole number is one or other, which needs no Intl. */
+const pluralCase = (locale: Locale, type: Intl.PluralRuleType, n: number): string =>
+  locale === DEFAULT_LOCALE && type === "cardinal" && Number.isInteger(n)
+    ? Math.abs(n) === 1
+      ? "one"
+      : "other"
+    : pluralRule(locale, type).select(n);
 
 const STYLES: Record<string, Intl.NumberFormatOptions> = {
   percent: { style: "percent" },
@@ -234,7 +248,7 @@ function render<T>(
   for (const part of parts) {
     if (typeof part === "string") push(out, part);
     else if (part.kind === "count") {
-      push(out, count === undefined ? "#" : numberFormat(locale).format(count));
+      push(out, count === undefined ? "#" : numberText(locale, count));
     } else if (part.kind === "tag") {
       const children: (string | T)[] = [];
       if (part.children) render(part.children, params, locale, tags, count, children);
@@ -249,7 +263,7 @@ function render<T>(
       } else if (part.cases) {
         const n = Number(value);
         const type = part.type === "selectordinal" ? "ordinal" : "cardinal";
-        const key = `=${n}` in part.cases ? `=${n}` : pluralRule(locale, type).select(n);
+        const key = `=${n}` in part.cases ? `=${n}` : pluralCase(locale, type, n);
         render(part.cases[key] ?? part.cases.other, params, locale, tags, n, out);
       } else if (part.type === "number" && typeof value === "number") {
         const style = part.style ? STYLES[part.style] : undefined;
@@ -259,7 +273,7 @@ function render<T>(
           value == null
             ? ""
             : typeof value === "number"
-              ? numberFormat(locale).format(value)
+              ? numberText(locale, value)
               : String(value);
         push(out, isolated(text, locale));
       }

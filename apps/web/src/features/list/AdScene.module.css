@@ -1,0 +1,58 @@
+/* The ad's scene in layers, each a picture laid over the last; AdScene.tsx places and moves them. */
+@layer components {
+  .scene {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    /* out of view it asks nothing */
+    content-visibility: auto;
+    opacity: 0;
+    &[data-shown] {
+      opacity: 1;
+    }
+  }
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* a unit of the computer's drawing, of the logo's, of the press's and of the sun's, which keep their shape in any
+       card, and where each drawing's own corner lies (pixeleye/boxes.ts) */
+    --desk: min(0.5412cqw, 1.029cqh);
+    --desk-x: calc(74.5cqw - 50.5 * var(--desk));
+    --desk-y: calc(87cqh - 72 * var(--desk));
+    --logo: min(0.2375cqw, 0.2923cqh);
+    --logo-x: 5.5cqw;
+    --logo-y: calc(11.5cqh - 13 * var(--logo));
+    --press: min(0.3438cqw, 0.3341cqh);
+    --press-x: 5.5cqw;
+    --press-y: calc(78.35cqh - 22 * var(--press));
+    --sun: min(0.8333cqw, 0.8333cqh);
+    --sun-x: calc(85cqw - 12 * var(--sun));
+    --sun-y: calc(19cqh - 12 * var(--sun));
+    /* in a wide card the sun stands clear of the computer */
+    @container (min-aspect-ratio: 17 / 10) {
+      --sun: min(0.8083cqw, 0.8083cqh);
+      --sun-x: calc(89.45cqw - 12 * var(--sun));
+      --sun-y: calc(18.43cqh - 12 * var(--sun));
+    }
+    /* a wing turns about the middle of its bird's back, half a unit under it */
+    &[data-plays="wing1"],
+    &[data-plays="wing2"] {
+      transform-origin: 0 125%;
+    }
+  }
+  /* the live eye lies where the picture lays its logo, and shows only while it follows the pointer (AdScene.tsx) */
+  .live {
+    position: absolute;
+    top: 7.7%;
+    left: 5.5%;
+    width: 38%;
+    height: 7.6%;
+    opacity: 0;
+    pointer-events: none;
+    &[data-follows] {
+      opacity: 1;
+    }
+  }
+}

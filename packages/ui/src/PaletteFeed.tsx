@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import styles from "./PaletteFeed.module.css";
 import { columnsAt, PaletteGrid } from "./PaletteGrid.tsx";
+import { StillContext } from "./still.ts";
 import { createWindow, type WindowRoom } from "./window.ts";
 
 /* a row before one is measured: the picture, the gap to its line and the line; and the grid's own gap */
@@ -115,7 +116,9 @@ export function PaletteFeed<T>(props: {
               meanwhile (data-still), as a glass list draws their stills */}
           <div class={styles.still} ref={win.wake} data-still="">
             <NoHydration>
-              <For each={props.items.slice(live())}>{item => props.card(() => item)}</For>
+              <StillContext value={true}>
+                <For each={props.items.slice(live())}>{item => props.card(() => item)}</For>
+              </StillContext>
             </NoHydration>
           </div>
         </Show>

@@ -547,4 +547,73 @@ test.describe("on a phone", () => {
     expect(Math.abs(middle(now).x - to.x)).toBeLessThan(2);
     expect(Math.abs(middle(now).y - to.y)).toBeLessThan(2);
   });
+
+  test("a style a finger picks is drawn on every card once, and the address and the links take it after", async ({
+    page
+  }) => {
+    await page.goto("/palettes");
+    await live(page);
+    const button = page.getByRole("button", { name: /^Appearance/ });
+    // the menu is made before the press and nobody meets it: no reader, no key, no name of its own
+    await expect(
+      page.getByRole("button", { name: "Radial", exact: true, includeHidden: true })
+    ).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Radial", exact: true })).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await button.tap();
+    const tile = page.getByRole("button", { name: "Radial", exact: true });
+    await expect(tile).toBeVisible();
+    const picture = card(page, 0).getByRole("img").first();
+    await picture.evaluate(el => {
+      const drawn: string[] = [];
+      Object.assign(window, { drawn });
+      new MutationObserver(() => {
+        const paint = el.style.backgroundImage;
+        if (paint !== drawn.at(-1)) drawn.push(paint);
+      }).observe(el, { attributes: true, attributeFilter: ["style"] });
+    });
+    await tile.tap();
+    await expect(tile).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/[?&]style=radialGradient/);
+    await expect(card(page, 0).locator('a[aria-label^="Edit "]')).toHaveAttribute(
+      "href",
+      /style=radialGradient/
+    );
+    const drawn = await page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]).toMatch(/^radial-gradient/);
+    await page.getByRole("button", { name: "Close", exact: true }).tap();
+    await expect(tile).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a tapped card shows its corners, and the copy strip a finger never sees is not made", async ({
+    page
+  }) => {
+    await page.goto("/palettes");
+    await live(page);
+    const first = card(page, 0);
+    await first.getByRole("img").first().tap();
+    await expect(first.locator("[data-open]")).toHaveCount(1);
+    await expect(first.getByRole("button", { name: "Add to selection" })).toHaveCSS("opacity", "1");
+    await expect(first.locator('button[aria-label^="Copy "]')).toHaveCount(0);
+  });
+});
+
+test("the ad's still picture gives way to its moving scene at rest, and stays under less motion", async ({
+  page
+}) => {
+  await page.goto("/palettes");
+  const ad = page.locator('main a[href*="pixeleye.app"]').first();
+  await expect(ad.locator("img").first()).toBeVisible();
+  await expect(ad.locator("[data-shown] [data-plays]").first()).toBeAttached();
+  await expect
+    .poll(() => ad.evaluate(el => el.getAnimations({ subtree: true }).length))
+    .toBeGreaterThan(10);
+  const played = await ad.evaluateHandle(el => el.getAnimations({ subtree: true }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(ad.locator("[data-plays]")).toHaveCount(0);
+  // an endless motion left running keeps the page it stood in from ever being let go
+  expect(await played.evaluate(all => all.every(motion => motion.playState === "idle"))).toBe(true);
+  await expect(ad.locator("img")).toHaveCount(1);
 });

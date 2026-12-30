@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
 import { inPlace } from "../../app/navigation.ts";
-import { relTo } from "../../lib/page-meta.ts";
+import { relTo, relToPalette } from "../../lib/page-meta.ts";
 import type { Drawn } from "../../lib/palette.ts";
 import { cardPicture } from "../../lib/picture.ts";
 import { shownError } from "../../lib/query.ts";
@@ -22,6 +22,7 @@ import { cardWords, type Words } from "../gallery/words.ts";
 import {
   AppearanceContext,
   cardPlays,
+  drafted,
   drawnIn,
   type ListView,
   lookEffect,
@@ -90,7 +91,7 @@ export function ItemCard(props: {
   const words = () => cardWords(shown(), props.words, plays()?.kind);
   /* the look the collection saved, which the card plays while the page draws every palette as saved */
   const kept = createMemo(() => (props.look ? lookEffect(props.own.seed, props.look) : null));
-  const plays = () => cardPlays(props.view, sight.inSight() ? look.draft() : null, seed(), kept());
+  const plays = () => cardPlays(props.view, seed(), kept());
   /* the palette as the selection takes it: in the view the card shows, with the effect it plays */
   const chosen = () => ({ ...shown(), effect: plays() });
   const href = () => paletteHref(shown(), props.view.size, plays(), true);
@@ -109,7 +110,11 @@ export function ItemCard(props: {
       sight.inSight()
         ? shownEffect(props.view, look.draft(), null, look.peekedEffect())
         : shownEffect(props.view, null, null),
-    own: () => (props.view.effect ? null : plays()),
+    /* and its own only while no style and no effect is set, nor chosen in the menu */
+    own: () => {
+      const view = drafted(props.view, sight.inSight() ? look.draft() : null);
+      return view.effect ? null : cardPlays(view, seed(), kept());
+    },
     peek: () => sight.inSight() && look.peek() !== null,
     name
   });
@@ -151,11 +156,10 @@ export function ItemCard(props: {
       picture={effect.picture()}
       blur={effect.blur(picture().soft)}
       pictureLabel={effect.label()}
-      glow={effect.glow()}
       bare={effect.bare()}
       peek={effect.peek()}
       href={href()}
-      rel={relTo(href())}
+      rel={relToPalette()}
       age={props.age}
       title={words().title}
       called={words().called}

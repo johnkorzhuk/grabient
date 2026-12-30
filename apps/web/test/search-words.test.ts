@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { publicCollections } from "../src/server/collections/search.ts";
 import { keepTranslations } from "../src/server/mcp/admin/translations.ts";
 import { searchPalettes } from "../src/server/search/search.ts";
-import { shippedSnapshot } from "../src/server/search/snapshot.ts";
+import { shippedSnapshot, snapshotKey } from "../src/server/search/snapshot.ts";
 import { readMark, syncSnapshot } from "../src/server/search/sync.ts";
 import {
   freshIsolate,
@@ -85,7 +85,7 @@ const word = (stem: string) =>
 /* the stored copy as text, after the build the schedule's next run makes */
 async function built(env: TestEnv): Promise<string> {
   expect(await syncSnapshot(env)).toMatchObject({ status: "built" });
-  const stored = await env.SEARCH_SNAPSHOTS!.get("snapshot-v1.bin");
+  const stored = await env.SEARCH_SNAPSHOTS!.get(snapshotKey("v1"));
   return new TextDecoder().decode(await stored!.arrayBuffer()).toLowerCase();
 }
 
@@ -238,8 +238,10 @@ describe("a collection's tag as another of the site's languages says it", () => 
       true
     ]);
     expect([found.read, found.items]).toEqual([english.read, english.items]);
-    // a language that has no word for it yet reads none, and nothing new is no build
+    // a language that has no word for it yet reads none, and nothing new is no build, once a new site's tags are read
     expect((await searchPalettes(isolate, german)).tier).toBe("account");
+    for (let runs = 0; runs < 20; runs++)
+      if ((await syncSnapshot(env)).status === "unchanged") break;
     expect(await syncSnapshot(env)).toMatchObject({ status: "unchanged" });
 
     await keepTranslations(env, "de", [], [{ tag, word: german, note: "" }]);

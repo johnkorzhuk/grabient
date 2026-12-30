@@ -13,11 +13,10 @@ const SEED = "kWTATrcQ7MeMxv1MwbbLKq84";
 /** The Worker's bindings a picture reads, in memory: a bucket, flags all on, a limiter that allows all. */
 function world() {
   const objects = new Map<string, Uint8Array>();
+  const db = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) };
   const env = {
     DEPLOYMENT: "staging",
-    DB: {
-      prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) })
-    },
+    DB: { ...db, withSession: () => db },
     UPLOADS: {
       get: async (name: string) => {
         const bytes = objects.get(name);

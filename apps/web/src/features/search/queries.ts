@@ -47,6 +47,17 @@ const readSuggestions = createIsomorphicFn()
     )
   );
 
+const AT_REST = 24;
+const TYPED = 12;
+/** The tags under a gallery field that holds these words: the home's rows are of searches and collections in turn, so
+    with words each kind gives half. */
+export const fieldTagsQuery = (words: string, home: boolean) =>
+  suggestionsQuery(
+    words,
+    words ? { limit: home ? HOME_TYPED : TYPED } : { both: home, limit: AT_REST }
+  );
+export const HOME_TYPED = TYPED / 2;
+
 /** The tags under the field for what it holds: the row at rest, typed words' phrases, or a palette's searches. `both`
     is the home's row of searches and collections. None where they could not be read, which is never fresh: the next
     page that shows the row asks again, as does the connection's return. */

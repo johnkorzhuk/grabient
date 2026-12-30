@@ -191,6 +191,7 @@ export function Shell() {
               rule
               home={home()}
               status={offlineStatus()}
+              film={water.film()}
               barRef={el => {
                 bar = el;
               }}

@@ -108,11 +108,14 @@ function bucket() {
 }
 
 /** A database whose k_flags holds these flags off. */
-const flagsOff = (...names: string[]) => ({
-  prepare: () => ({
-    bind: () => ({ all: async () => ({ results: names.map(name => ({ name, enabled: 0 })) }) })
-  })
-});
+const flagsOff = (...names: string[]) => {
+  const db = {
+    prepare: () => ({
+      bind: () => ({ all: async () => ({ results: names.map(name => ({ name, enabled: 0 })) }) })
+    })
+  };
+  return { ...db, withSession: () => db };
+};
 
 /** The limiter's Durable Objects, each counting its limits through their windows as limits/config.ts sets them, or
     through `windows` (seconds) in place of a limit's own; it refuses the limits in `refuse` outright. */

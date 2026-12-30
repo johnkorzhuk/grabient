@@ -7,7 +7,7 @@ import {
   messageKey
 } from "@grabient/i18n";
 import type { LexiconFile } from "@grabient/search/lexicon.ts";
-import { all, batch, type Db, type Statement } from "@grabient/server/db/d1.ts";
+import { all, batch, type Db, type Param, type Statement } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { madeOnce } from "@grabient/server/shared-work.ts";
 import { searchAsset } from "../../search/files.ts";
@@ -70,18 +70,19 @@ export async function collectionWords(
   locale: TranslatedLocale | null,
   slugs: readonly string[]
 ): Promise<Map<string, Words>> {
-  const out = new Map<string, Words>();
-  if (!locale || !slugs.length) return out;
+  if (!locale || !slugs.length) return new Map();
   const rows = await all<WordRow>(
     env.DB,
     `${WORDS} AND t.locale = ? WHERE c.slug IN (SELECT value FROM json_each(?))`,
     locale,
     JSON.stringify([...new Set(slugs)])
   );
-  for (const row of rows)
-    if (current(row)) out.set(row.slug, { title: row.title, description: row.description });
-  return out;
+  return wordsBySlug(rows);
 }
+const wordsBySlug = (rows: readonly WordRow[]) =>
+  new Map<string, Words>(
+    rows.filter(current).map(row => [row.slug, { title: row.title, description: row.description }])
+  );
 
 /** Each tag's word in `locale`, by the tag as Grabient's collections write it. */
 export async function tagWords(
@@ -90,14 +91,20 @@ export async function tagWords(
   tags: readonly string[]
 ): Promise<Map<string, string>> {
   if (!locale || !tags.length) return new Map();
-  const rows = await all<{ key: string; title: string }>(
-    env.DB,
-    "SELECT key, title FROM k_translations WHERE kind = 'tag' AND locale = ? AND key IN (SELECT value FROM json_each(?))",
-    locale,
-    JSON.stringify([...new Set(tags)])
+  return tagsByKey(
+    await all<TagRow>(
+      env.DB,
+      "SELECT key, title FROM k_translations WHERE kind = 'tag' AND locale = ? AND key IN (SELECT value FROM json_each(?))",
+      locale,
+      JSON.stringify([...new Set(tags)])
+    )
   );
-  return new Map(rows.map(row => [row.key, row.title]));
 }
+interface TagRow {
+  key: string;
+  title: string;
+}
+const tagsByKey = (rows: readonly TagRow[]) => new Map(rows.map(row => [row.key, row.title]));
 
 interface Collectionish {
   slug: string;
@@ -107,6 +114,33 @@ interface Collectionish {
   owner?: { kind: string };
 }
 const grabients = (c: Collectionish) => c.owner?.kind === "agent";
+
+/** What a page of collections says in another language: the collections' words by their slugs, and their tags' words. */
+export interface Said {
+  words: Map<string, Words>;
+  tagged: Map<string, string>;
+}
+/** The statements that read a page's words in `locale` with the page itself, in its trip to the database: `page` is
+    the page's ids as SQL, with its parameters. */
+export const saidStatements = (
+  locale: TranslatedLocale,
+  page: string,
+  ...params: Param[]
+): [Statement, Statement] => [
+  [`${WORDS} AND t.locale = ? WHERE c.id IN (${page})`, locale, ...params],
+  [
+    `SELECT key, title FROM k_translations WHERE kind = 'tag' AND locale = ? AND key IN (
+       SELECT value FROM k_collections c, json_each(CASE WHEN json_valid(c.tags) THEN c.tags ELSE '[]' END)
+       WHERE c.owner_kind = 'agent' AND c.id IN (${page}))`,
+    locale,
+    ...params
+  ]
+];
+/** What those statements answered. */
+export const saidOf = (words: readonly unknown[], tags: readonly unknown[]): Said => ({
+  words: wordsBySlug(words as WordRow[]),
+  tagged: tagsByKey(tags as TagRow[])
+});
 
 /** Collections as a page in `locale` shows them: Grabient's own in that language where they are translated, every
     other as written. Only Grabient's own have their tags translated: a reader's tags are the reader's words. */
@@ -128,6 +162,13 @@ export async function localizeCollections<T extends Collectionish>(
       list.filter(grabients).flatMap(c => c.tags ?? [])
     )
   ]);
+  return localizedWith({ words, tagged }, list);
+}
+/** The same from words already read. */
+export function localizedWith<T extends Collectionish>(
+  { words, tagged }: Said,
+  list: readonly T[]
+): T[] {
   return list.map(c => {
     const said = words.get(c.slug);
     const tags =
@@ -156,11 +197,46 @@ export async function localizeDocument<T extends Collectionish>(
   doc: T
 ): Promise<{ doc: T; languages: TranslatedLocale[] }> {
   if (!grabients(doc)) return { doc, languages: [] };
-  const rows = (await all<WordRow>(env.DB, `${WORDS} WHERE c.slug = ?`, doc.slug)).filter(current);
+  const [rows, tagged] = await Promise.all([
+    all<WordRow>(env.DB, `${WORDS} WHERE c.slug = ?`, doc.slug),
+    tagWords(env, locale, doc.tags ?? [])
+  ]);
+  return documentWith(locale, doc, rows, tagged);
+}
+/** The same in the trip that reads the collection itself, by its slug: its words in every language, and its tags' in
+    `locale`. */
+export const documentStatements = (
+  locale: TranslatedLocale | null,
+  slug: string
+): [Statement, Statement] => [
+  [`${WORDS} WHERE c.slug = ? AND c.visibility = 'public'`, slug],
+  locale
+    ? saidStatements(
+        locale,
+        "SELECT id FROM k_collections WHERE slug = ? AND visibility = 'public'",
+        slug
+      )[1]
+    : ["SELECT NULL WHERE 0"]
+];
+export const localizedDocument = <T extends Collectionish>(
+  locale: TranslatedLocale | null,
+  doc: T,
+  words: readonly unknown[],
+  tags: readonly unknown[]
+): { doc: T; languages: TranslatedLocale[] } =>
+  grabients(doc)
+    ? documentWith(locale, doc, words as WordRow[], tagsByKey(tags as TagRow[]))
+    : { doc, languages: [] };
+function documentWith<T extends Collectionish>(
+  locale: TranslatedLocale | null,
+  doc: T,
+  read: readonly WordRow[],
+  tagged: Map<string, string>
+): { doc: T; languages: TranslatedLocale[] } {
+  const rows = read.filter(current);
   const languages = TRANSLATED_LOCALES.filter(l => rows.some(row => row.locale === l));
   if (!locale) return { doc, languages };
   const said = rows.find(row => row.locale === locale);
-  const tagged = await tagWords(env, locale, doc.tags ?? []);
   return {
     doc: {
       ...doc,

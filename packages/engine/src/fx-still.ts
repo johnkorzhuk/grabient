@@ -3,7 +3,7 @@
    picture of its light under its range's shape, the picture's own palette the palette's colors), so a list of them is
    cheap and a page's first paint has it; the name a page gives a still (fxStillKey), which the server paints from the
    head as the glass's and the blob's stills are painted (apps/web server/fx-still.ts); their SVG file, moving where it
-   can, their loop, and the colors a card's glow takes.
+   can, and their loop.
 
    A still is the one design drawn in a square and laid over any box as CSS's cover lays it, centered: each kind lays
    its picture out from the box's longer side (ROSETTE_SPAN, SILK_SPAN, PAPERCUT_SPAN, AURORA_SPAN, a field effect's
@@ -22,7 +22,6 @@ import {
   auroraStillSvg
 } from "./aurora-svg.ts";
 import { svgUrl } from "./css.ts";
-import { sampleStops } from "./curve.ts";
 import { dimpleFileSvg, dimpleFrameSvg, dimpleStillSvg } from "./dimple-svg.ts";
 import {
   effectGround,
@@ -63,7 +62,7 @@ import {
   stringsStillSvg,
   stringsTraceAsk
 } from "./strings-svg.ts";
-import type { Size, Style } from "./view.ts";
+import type { Size } from "./view.ts";
 
 /** Where the pointer is in a picture's box, 0 to 1 each way, for an effect the pointer moves (EFFECT_KINDS' motion);
     null, and for every other effect: nowhere, the effect's first frame. */
@@ -278,17 +277,4 @@ export function fxLoop(kind: VectorKind, P: Palette, look: FxLook): number {
     case "silk":
       return SILK_LOOP;
   }
-}
-
-/** The glow under a card that plays it: the palette's colors as the effect lays them, along the angle of each but the
-    rosette and the dimple, or out from the rosette's heart as its rings run, and from the dimple's hollow. */
-export function fxGlow(
-  kind: VectorKind,
-  P: Palette,
-  angle: number
-): { stops: string[]; style: Style; angle: number } {
-  const stops = sampleStops(P, 6).map(s => s.hex);
-  return kind === "rosette" || kind === "dimple"
-    ? { stops, style: "radialGradient", angle }
-    : { stops, style: "linearGradient", angle };
 }

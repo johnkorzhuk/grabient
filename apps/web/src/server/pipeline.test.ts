@@ -117,6 +117,88 @@ test("grabient.com is answered only by the deploy made for it", async () => {
   expect(counted).toEqual(["failure 503 page"]);
 });
 
+describe("a query in another order", () => {
+  const as = (agent: string) => ({ headers: { "User-Agent": agent } });
+  const GPT =
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.3; +https://openai.com/gptbot)";
+  const SEED = "/kS7Q8Yy5S_SChv0";
+  const sorted = `${SEED}?angle=45&steps=9&style=linearSwatches`;
+  const own = `${SEED}?style=linearSwatches&steps=9&angle=45`;
+
+  test("is the page itself to a crawler that sorts a query, drawn and kept once as the site's own order is", async () => {
+    const drawn = await get(sorted, as(GPT));
+    expect([drawn.status, drawn.headers.get("X-Grabient-Cache")]).toEqual([200, "MISS"]);
+    expect(asked.map(request => request.url)).toEqual([`https://grabient.test${own}`]);
+    for (const [path, init] of [
+      [own, {}],
+      [sorted, as("ChatGPT-User/1.0")]
+    ] as const) {
+      const kept = await get(path, init);
+      expect([kept.status, kept.headers.get("X-Grabient-Cache")]).toEqual([200, "HIT"]);
+    }
+    expect((await get("/ja/palettes?page=2&q=blue%20sky", as(GPT))).status).toBe(200);
+    expect(asked.at(-1)?.url).toBe("https://grabient.test/ja/palettes?q=blue+sky&page=2");
+  });
+
+  /* every query a page knows, in the site's own order: a gradient's view, each effect's settings, a soft and a grain, a
+     list's words, page and size, and the browser's own words */
+  test.each([
+    `${SEED}?style=radialSwatches&steps=9&angle=45&soft=40&grain=20&size=1200x630&lock=hue&selection`,
+    `${SEED}?style=glass&angle=30&soft=40&grain=20&size=1200x630&speed=2&fps=30&shape=7`,
+    `${SEED}?style=blob&grain=20&speed=0.5&frost=0.5&shape=7&bg=%23101014`,
+    `${SEED}?style=strata&angle=30&speed=0&steps=9&shape=7`,
+    `${SEED}?style=strings&soft=5&shape=7&bg=%23f4efe6`,
+    `${SEED}?style=dimple&angle=30&roam=1&zoom=1.5`,
+    `${SEED}?style=aurora&angle=30&shape=7&path=line,10,20,30&bg=%23102030`,
+    "/?q=ocean&style=silk&angle=30&grain=20&speed=0.5&page=2",
+    "/palettes?q=blue+sky&style=glass&angle=30&soft=40&grain=20&size=1200x630&speed=2&page=2&limit=48&selection",
+    "/palettes/rising/3m?style=blob&grain=20&frost=0.5&bg=%23101014&page=2",
+    "/collections?q=ocean&style=linearSwatches&steps=9&angle=45&soft=40&page=2&limit=12",
+    "/collections/rising/1y?style=dimple&angle=30&roam=1&zoom=1.5&page=2",
+    "/ocean-depths?style=papercut&angle=30&soft=40&grain=20&speed=2",
+    "/ocean-depths/rising?style=radialGradient&steps=9&angle=45&grain=20",
+    "/ja/palettes?q=blue+sky&style=rosette&angle=30&grain=20&page=2"
+  ])("serves a crawler %s however it sorts it", async own => {
+    const [path, query = ""] = own.split("?");
+    const byName = query.split("&").sort();
+    for (const order of [byName, [...byName.slice(1), byName[0]]]) {
+      const asks = `${path}?${order.join("&")}`;
+      const sent = await get(asks);
+      expect([sent.status, location(sent)]).toEqual([301, own]);
+      const served = await get(asks, as(GPT));
+      expect([served.status, location(served)]).toEqual([200, undefined]);
+    }
+    // drawn once, at the site's own order, for every order and for a browser
+    expect(asked.map(request => request.url)).toEqual([`https://grabient.test${own}`]);
+    expect((await get(own)).headers.get("X-Grabient-Cache")).toBe("HIT");
+  });
+
+  test.each([
+    ["a browser", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/159.0.0.0 Safari/537.36"],
+    [
+      "a search engine that keeps an address as it is written",
+      "Mozilla/5.0 (compatible; Googlebot/2.1)"
+    ]
+  ])("sends %s to the site's own order", async (_, agent) => {
+    const response = await get(sorted, as(agent));
+    expect([response.status, location(response)]).toEqual([301, own]);
+  });
+
+  test("counts an old link once, answered where it stands", async () => {
+    const old = "/_gKtgN_gOugFdgGogIugCCgCcgBkgLWgJ6gI5?angle=0&steps=5&style=linearSwatches";
+    expect((await get(old, as(GPT))).status).toBe(301);
+    expect(counted.filter(point => point.startsWith("legacy"))).toEqual(["legacy fitted crawler"]);
+  });
+
+  test("still sends every crawler from an address that differs in more than order", async () => {
+    const response = await get("/kS7Q8Yy5S_SChv0?angle=90&steps=9&style=linearSwatches", as(GPT));
+    expect([response.status, location(response)]).toEqual([
+      301,
+      "/kS7Q8Yy5S_SChv0?style=linearSwatches&steps=9"
+    ]);
+  });
+});
+
 describe("the language in the address", () => {
   test.each([
     ["/JA/palettes?page=2", "/ja/palettes?page=2"],
@@ -486,7 +568,8 @@ describe("the edge cache", () => {
   ])("keeps one document for %s at every address its route draws alike", async (path, search) => {
     const landed = { ...search, utm_source: "news", gclid: "x" };
     expect((await get(path + searchOf(landed))).status).toBe(200);
-    const drawn = await get(path + searchOf(drawnSearch(landed)));
+    const alike = path + searchOf(drawnSearch(landed));
+    const drawn = await get(canonicalRedirect(alike) ?? alike);
     expect([drawn.headers.get("X-Grabient-Cache"), asked.length]).toEqual(["HIT", 1]);
   });
 

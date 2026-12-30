@@ -6,6 +6,7 @@
      node scripts/search/index.ts export [--local] [--mode staging|production]   the public site -> cache/export.json
      node scripts/search/index.ts pairs     public collections as training pairs -> cache/app-pairs.json
      node scripts/search/index.ts build     public/search/snapshot.bin from the export, embedding through cf
+     node scripts/search/index.ts tags      every phrase's colors as a tag, into the base: after build, or a retrain
      node scripts/search/index.ts status [origin]   what a deployed Worker answers from, beside the shipped base */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,7 +16,9 @@ import { decodeSnapshot, encodeSnapshot, subjectOf } from "@grabient/search/snap
 import { loadTower } from "@grabient/search/tower.ts";
 import type { Db } from "@grabient/server/db/d1.ts";
 import { DATABASES, ORIGINS } from "../../cloudflare.config.ts";
+import { loadVocabulary } from "../../src/server/search/files.ts";
 import { readMark, readSite } from "../../src/server/search/sync.ts";
+import { refreshTags } from "../../src/server/search/tags.ts";
 import { cf } from "./cf.ts";
 import { type Embedder, embedTexts } from "./embed.ts";
 import { CACHE, PUBLIC } from "./paths.ts";
@@ -152,6 +155,22 @@ async function build() {
     );
 }
 
+/** The base with each phrase of the vocabulary as a tag (refreshTags), which the Worker's builds then keep current. */
+async function tags() {
+  const file = resolve(PUBLIC, "snapshot.bin");
+  const snapshot = decodeSnapshot(readFileSync(file));
+  const read = async (input: RequestInfo | URL) =>
+    new Response(readFileSync(resolve(PUBLIC, new URL(String(input)).pathname.split("/").pop()!)));
+  const vocabulary = await loadVocabulary({ ASSETS: { fetch: read } as unknown as Fetcher });
+  if (!vocabulary || vocabulary.version !== snapshot.version)
+    throw new Error("The base and the vocabulary are of two models: build the base first.");
+  snapshot.tags = undefined;
+  refreshTags(snapshot, vocabulary, vocabulary.phrases.length);
+  const bytes = encodeSnapshot(snapshot);
+  writeFileSync(file, bytes);
+  console.log(`${vocabulary.phrases.length} tags, ${(bytes.length / 1024).toFixed(0)} KB`);
+}
+
 /** What a deployed Worker answers from, beside the base in this checkout. */
 async function status(origin: string) {
   const live = (await (await fetch(`${origin.replace(/\/$/, "")}/api/search/status`)).json()) as {
@@ -190,10 +209,11 @@ try {
   if (command === "export") await exportSite(values.local, mode);
   else if (command === "pairs") writePairs();
   else if (command === "build") await build();
+  else if (command === "tags") await tags();
   else if (command === "status") await status(argument ?? ORIGINS.staging);
   else
     throw new Error(
-      "usage: node scripts/search/index.ts export [--local] [--mode staging|production] | pairs | build | status [origin]"
+      "usage: node scripts/search/index.ts export [--local] [--mode staging|production] | pairs | build | tags | status [origin]"
     );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

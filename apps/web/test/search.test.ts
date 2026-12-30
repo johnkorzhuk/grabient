@@ -1,8 +1,10 @@
+import { env as worker } from "cloudflare:workers";
+import { decodeSnapshot, encodeSnapshot, TAG_BYTES } from "@grabient/search/snapshot.ts";
 import { run } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { setFlag } from "@grabient/server/flags/flags.ts";
 import * as v from "valibot";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchAnswer } from "../src/features/gallery/schema.ts";
 import { keepTranslations, type TranslatedLocale } from "../src/server/mcp/admin/translations.ts";
 import { accountSearchResponse } from "../src/server/search/account.ts";
@@ -18,7 +20,7 @@ import {
   scheduleSearches
 } from "../src/server/search/schedule.ts";
 import { searchPalettes } from "../src/server/search/search.ts";
-import { snapshotStatus } from "../src/server/search/snapshot.ts";
+import { loadSnapshot, snapshotKey, snapshotStatus } from "../src/server/search/snapshot.ts";
 import { syncSnapshot } from "../src/server/search/sync.ts";
 import {
   popularSearches,
@@ -26,6 +28,7 @@ import {
   suggestionsFor
 } from "../src/server/search/tags.ts";
 import { searchVotesResponse } from "../src/server/search/votes.ts";
+import { knowSite } from "../src/server/shared-reads.ts";
 import {
   address,
   bodyOf,
@@ -368,7 +371,19 @@ describe("the snapshot kept current", () => {
       titled: 1,
       collections: 1
     });
-    const meta = (await env.SEARCH_SNAPSHOTS!.head("snapshot-v1.bin"))?.customMetadata;
+    /* a site's first build has read a few of the tags, from its own palettes and none from the shipped copy's, so the
+       runs after it build on until it has them all */
+    const stored = async () =>
+      decodeSnapshot(await (await env.SEARCH_SNAPSHOTS!.get(snapshotKey("v1")))!.arrayBuffer());
+    const first = await stored();
+    const phrases = first.tags!.length / TAG_BYTES;
+    expect([first.tagsUnread, first.pending]).toEqual([phrases - 200, phrases - 200]);
+    let runs = 1;
+    while ((await syncSnapshot(env)).status === "built" && runs < 40) runs++;
+    expect(runs).toBe(Math.ceil(phrases / 200));
+    const [tag] = await popularSearches(freshIsolate(env), 1);
+    expect(tag!.colors.length).toBeGreaterThan(0);
+    const meta = (await env.SEARCH_SNAPSHOTS!.head(snapshotKey("v1")))?.customMetadata;
     expect(meta).toMatchObject({ palettes: "4", collections: "1", pending: "0" });
 
     // an idle run reads the counts once and the stored copy's metadata once, and writes nothing
@@ -419,13 +434,37 @@ describe("the snapshot kept current", () => {
     expect(gone.items.map(item => item.kseed)).not.toContain(gallery[1]);
   });
 
+  it("goes on from the first format's copy where the store holds none of this one, and starts its tags", async () => {
+    const env = testEnv();
+    const store = env.SEARCH_SNAPSHOTS!;
+    const first = "snapshot-v1.bin";
+    const kept = await store.get(snapshotKey("v1"));
+    const { tags: _tags, tagsNext: _next, ...bare } = decodeSnapshot(await kept!.arrayBuffer());
+    await store.put(first, encodeSnapshot({ ...bare, mark: "older" }), {
+      customMetadata: { ...kept!.customMetadata, mark: "older" }
+    });
+    await store.delete(snapshotKey("v1"));
+    // a search reads it until the next build
+    expect(await snapshotStatus(freshIsolate(env))).toMatchObject({
+      from: "store",
+      palettes: bare.seeds.length
+    });
+    expect(await syncSnapshot(env)).toMatchObject({ status: "built", measured: 0 });
+    const built = decodeSnapshot(await (await store.get(snapshotKey("v1")))!.arrayBuffer());
+    expect(bare.seeds).toEqual(expect.arrayContaining(built.seeds));
+    expect(built.tagsUnread).toBe(built.tags!.length / TAG_BYTES - 200);
+    // the old one stays for the deploy before
+    expect(await store.head(first)).not.toBeNull();
+    await store.delete(first);
+  });
+
   it("refuses a build that lost most of its palettes, and stops while updates are off", async () => {
     const env = testEnv();
     await run(env.DB, "DELETE FROM k_palettes");
     await run(env.DB, "DELETE FROM k_collection_items");
     expect(await syncSnapshot(env)).toMatchObject({ status: "skipped" });
     expect(
-      (await env.SEARCH_SNAPSHOTS!.head("snapshot-v1.bin"))?.customMetadata?.palettes
+      (await env.SEARCH_SNAPSHOTS!.head(snapshotKey("v1")))?.customMetadata?.palettes
     ).not.toBe("0");
 
     await run(
@@ -609,5 +648,76 @@ describe("tags in another language", () => {
       "/palettes?q=blue+hour",
       "blue hour"
     ]);
+  });
+});
+
+/* The live site alone keeps reads for a data center's isolates (shared-reads.ts); the tests' Worker is local
+   development's. */
+describe("what a data center's isolates share of the search", () => {
+  beforeEach(() => knowSite({ DEPLOYMENT: "production", PUBLIC_ORIGIN: "https://grabient.test" }));
+  afterEach(() => {
+    knowSite(worker);
+    vi.restoreAllMocks();
+  });
+
+  it("is a row made while the lists could be read: one made without them stands for its own isolate, for a minute", async () => {
+    const env = testEnv();
+    const lead = "lavender";
+    const now = Date.now();
+    await run(env.DB, "DELETE FROM k_scheduled_searches");
+    await run(
+      env.DB,
+      "INSERT INTO k_scheduled_searches (words, starts_at, ends_at, position, created_at) VALUES (?, ?, ?, 0, ?)",
+      lead,
+      now - DAY,
+      now + DAY,
+      now
+    );
+    const ask = new URLSearchParams("both=1&limit=7");
+    const failing: D1Database = new Proxy(env.DB, {
+      get(target, key) {
+        if (key === "withSession") return () => failing;
+        if (key === "batch")
+          return async () => {
+            throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
+          };
+        const value = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      }
+    });
+    const busy = () => ({ ...freshIsolate(env), DB: overheard(failing) });
+    const well = () => ({ ...freshIsolate(env), DB: overheard(env.DB) });
+    // no copy yet: the row stands on the year, and the next isolate makes its own with the lists
+    const without = await suggestionsFor(busy(), ask);
+    expect(without.length).toBeGreaterThan(0);
+    expect(without[0]!.query).not.toBe(lead);
+    const made = await suggestionsFor(well(), ask);
+    expect(made[0]!.query).toBe(lead);
+    // the copy it left answers an isolate that cannot read them, past its time too
+    await vi.waitFor(async () => expect(await suggestionsFor(busy(), ask, now)).toEqual(made));
+    vi.spyOn(Date, "now").mockReturnValue(now + 10 * 60_000);
+    expect(await suggestionsFor(busy(), ask, now + 10 * 60_000)).toEqual(made);
+    await run(env.DB, "DELETE FROM k_scheduled_searches");
+  });
+
+  it("is a copy of the snapshot, looked past by its own age: a build shows five minutes after the copy was read", async () => {
+    const env = testEnv();
+    const store = env.SEARCH_SNAPSHOTS!;
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    const held = decodeSnapshot(await (await store.get(snapshotKey("v1")))!.arrayBuffer());
+    // the first isolate of the data center brings the copy
+    expect((await loadSnapshot(freshIsolate(env)))!.builtAt).toBe(held.builtAt);
+    clock.mockReturnValue(start + 4 * 60_000);
+    const later = freshIsolate(env);
+    expect((await loadSnapshot(later))!.builtAt).toBe(held.builtAt);
+    const next = { ...held, builtAt: held.builtAt + 1 };
+    await store.put(snapshotKey("v1"), encodeSnapshot(next), {
+      customMetadata: { builtAt: String(next.builtAt), mark: next.mark, pending: "0" }
+    });
+    clock.mockReturnValue(start + 4.9 * 60_000);
+    expect((await loadSnapshot(later))!.builtAt).toBe(held.builtAt);
+    clock.mockReturnValue(start + 5.1 * 60_000);
+    expect((await loadSnapshot(later))!.builtAt).toBe(next.builtAt);
   });
 });

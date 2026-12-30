@@ -109,3 +109,35 @@ test("every palette link of a list has words, the ones its label says", async ({
   for (const card of cards) expect(card.words).toMatch(/^Edit \S/);
   for (const card of cards) expect(card.words).toBe(card.label);
 });
+
+/* a search, a list that plays an effect with a soft and a grain, and a palette's page that plays one with settings of
+   its own, each asked with its query in the order of its names */
+for (const [asked, canonical] of [
+  ["/palettes?page=2&q=blue", /\/palettes\?q=blue&page=2$/],
+  ["/palettes?angle=30&grain=20&soft=40&speed=0&style=glass", /\/palettes$/],
+  ["/kS7Q8Yy5S_SChv0?angle=30&grain=20&shape=7&soft=40&speed=0&style=glass", /\/kS7Q8Yy5S_SChv0$/]
+] as const) {
+  test(`a crawler that sorts a query and runs scripts keeps the page it was sent: ${asked}`, async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot"
+    });
+    const page = await context.newPage();
+    const read: string[] = [];
+    page.on("request", request => {
+      const { pathname } = new URL(request.url());
+      if (/^\/api\/(search\.json|palettes|hot|collections|palette-facts)/.test(pathname))
+        read.push(pathname);
+      // the page asked for once more by its own scripts
+      if (asked.startsWith(`${pathname}?`) && !request.isNavigationRequest()) read.push(pathname);
+    });
+    const response = await page.goto(asked);
+    expect([response?.status(), response?.request().redirectedFrom()]).toEqual([200, null]);
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    expect(read).toEqual([]);
+    await context.close();
+  });
+}
