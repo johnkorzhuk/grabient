@@ -2767,6 +2767,35 @@ test.describe("on a phone", () => {
       .toBe(true);
   });
 
+  test("a tap on a card the server drew has it say what is known of its palette: its title over its age", async ({
+    page
+  }) => {
+    const asked: (string | null)[] = [];
+    await page.route(
+      url => url.pathname === "/api/palette-facts",
+      route => {
+        asked.push(new URL(route.request().url()).searchParams.get("seed"));
+        const view = { style: "linearGradient", steps: 7, angle: 90 };
+        return route.fulfill({
+          json: {
+            written: { title: "Harbor at six", view },
+            heldBy: [],
+            likes: 3,
+            readAt: Date.now()
+          }
+        });
+      }
+    );
+    await page.goto("/palettes");
+    await hydrated(page);
+    const seed = await seedOf(page, 1);
+    await card(page, 1).locator("[data-own]").tap();
+    const title = card(page, 1).getByText("Harbor at six");
+    await expect(title).toHaveCSS("opacity", "1");
+    await expect(card(page, 1).locator("[data-age]")).toHaveCSS("opacity", "0");
+    expect(asked).toEqual([seed]);
+  });
+
   test("a tap opens a card's corners where it stands, and a tap on another moves them there", async ({
     page
   }) => {

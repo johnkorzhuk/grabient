@@ -77,6 +77,7 @@ import {
   linkIn,
   linkNow,
   paintIn,
+  saysMore,
   shownIn,
   stripsOf
 } from "./still.ts";
@@ -264,8 +265,10 @@ export function Still(props: {
       const wasOpen = cornersOf(card);
       card.remove();
       live.set(drawn.element, { still: card, said: page.said, end: drawn.end });
-      if (wasOpen)
+      if (wasOpen) {
         openCorners(drawn.element.querySelector<HTMLElement>("[data-own]")!.parentElement!);
+        saysMore(drawn.element);
+      }
       same?.(drawn.element)?.focus({ preventScroll: true });
       if (hovered)
         drawn.element

@@ -45,6 +45,12 @@ export const keptEffect = (own: Own) => (own.look ? lookEffect(own.seed, own.loo
 export const shownIn = (own: Own, view: ListView): Drawn =>
   drawnIn(own, view, null, lookFinish(own.look));
 
+/** Has a card that is alive ask what an open card says, its title and who brought it, as its component does as the focus
+    comes into it: a finger had opened it already, and no picture plays for a finger. */
+export const saysMore = (card: Element): void => {
+  card.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+};
+
 /* a picture is painted again only when it changes */
 const painted = new WeakMap<HTMLElement, string>();
 

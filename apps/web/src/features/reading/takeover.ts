@@ -18,7 +18,7 @@ import { FIELD, noteSearched } from "./frame.ts";
 import { loadStills } from "./parts.ts";
 import { sameControl } from "./press.ts";
 import { ownOf, picturesIn, placeOf } from "./reading.ts";
-import { type CardParts, cardOf, keptEffect } from "./still.ts";
+import { type CardParts, cardOf, keptEffect, saysMore } from "./still.ts";
 
 /* What the page's own components take over from the still page as they take its place (page.tsx), and the page's cards
    where theirs do. It comes with the components' code. */
@@ -154,7 +154,10 @@ export function carry(host: HTMLElement, asked: string, router: AnyRouter): () =
     }
     const picture =
       open && document.querySelector(`main article [data-own^="${CSS.escape(open)} "]`);
-    if (picture && !picture.closest("[data-open]")) openCorners(picture.parentElement!);
+    if (picture && !picture.closest("[data-open]")) {
+      openCorners(picture.parentElement!);
+      saysMore(picture.closest("article")!);
+    }
     if (along) document.querySelector(TAGS)?.scrollTo({ left: along, behavior: "instant" });
     // a menu's own words take the focus once it is open
     list?.(document)?.click();

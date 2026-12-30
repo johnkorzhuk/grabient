@@ -2734,7 +2734,7 @@
       "apps/web/src/features/gallery/Home.tsx:264",
       "apps/web/src/features/gallery/Palettes.tsx:363",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:75",
-      "apps/web/src/features/reading/Still.tsx:397"
+      "apps/web/src/features/reading/Still.tsx:400"
     ]
   },
   "Lock chroma": {
@@ -4109,7 +4109,7 @@
       "apps/web/src/features/gallery/Palettes.tsx:616",
       "apps/web/src/features/gallery/Palettes.tsx:621",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:79",
-      "apps/web/src/features/reading/Still.tsx:402"
+      "apps/web/src/features/reading/Still.tsx:405"
     ]
   },
   "Return to <host>{host}</host>": {
@@ -4446,7 +4446,7 @@
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:259",
       "apps/web/src/features/gallery/account.ts:29",
-      "apps/web/src/features/reading/Still.tsx:157"
+      "apps/web/src/features/reading/Still.tsx:158"
     ]
   },
   "Seat saved": {
@@ -4940,7 +4940,7 @@
       "apps/web/src/features/newsletter/Picker.tsx:124",
       "apps/web/src/features/newsletter/Picker.tsx:151",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:25",
-      "apps/web/src/features/reading/Still.tsx:140",
+      "apps/web/src/features/reading/Still.tsx:141",
       "apps/web/src/lib/query.ts:125",
       "apps/web/src/server/editor/facts.ts:135",
       "apps/web/src/server/gallery/credit.ts:120",
@@ -5938,7 +5938,7 @@
       "apps/web/src/features/collections/CollectionsPage.tsx:412",
       "apps/web/src/features/gallery/Home.tsx:259",
       "apps/web/src/features/gallery/Palettes.tsx:359",
-      "apps/web/src/features/reading/Still.tsx:157"
+      "apps/web/src/features/reading/Still.tsx:158"
     ]
   },
   "Use a valid email, or leave it empty.": {
