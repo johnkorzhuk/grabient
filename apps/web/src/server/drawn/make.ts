@@ -193,16 +193,28 @@ export interface DrawnReport {
   checks: number;
   strips: number;
 }
-/** One run's part. The names come first, since a strip carries its palettes'. */
+/** One run's part. The names come first, since a strip carries its palettes'. Each kind is made by itself: a row one of
+    them fails on, which every run would meet again, holds back neither of the others, and the run fails at its end. */
 export async function makeDrawn(
   env: JobEnv,
   { names = NAMES_A_RUN, checks = CHECKS_A_RUN, now = Date.now() } = {}
 ): Promise<DrawnReport> {
-  return {
-    names: await makeNames(env, names),
-    checks: await makeChecks(env, checks),
-    strips: await makeStrips(env, now)
+  const failed: unknown[] = [];
+  const made = async (kind: Promise<number>) => {
+    try {
+      return await kind;
+    } catch (error) {
+      failed.push(error);
+      return 0;
+    }
   };
+  const report = {
+    names: await made(makeNames(env, names)),
+    checks: await made(makeChecks(env, checks)),
+    strips: await made(makeStrips(env, now))
+  };
+  if (failed.length) throw failed[0];
+  return report;
 }
 
 /** Lets go of the names and checks of palettes the site shows no more. */

@@ -309,6 +309,46 @@ describe("what the job works out once", () => {
     expect(await shown()).toEqual([kept, ...rest]);
   });
 
+  it("checks a written title anew where its words were changed by hand, its time left as it was", async () => {
+    const [text] = await all<{ seed: string; title: string }>(
+      env.DB,
+      `SELECT t.seed, t.title FROM k_palette_texts t JOIN k_title_checks h ON h.seed = t.seed AND h.holds & 1
+       ORDER BY t.seed LIMIT 1`
+    );
+    const holds = () =>
+      all<{ holds: number }>(env.DB, "SELECT holds FROM k_title_checks WHERE seed = ?", text!.seed);
+    const say = (title: string) =>
+      run(env.DB, "UPDATE k_palette_texts SET title = ? WHERE seed = ?", title, text!.seed);
+    // a palette has every color of these four for its title at most by chance, and no palette here does
+    await say("Black white red and green");
+    expect(await holds()).toEqual([]);
+    expect(await makeDrawn(env)).toMatchObject({ names: 0, checks: 1 });
+    expect((await holds())[0]!.holds & 1).toBe(0);
+    await say(text!.title);
+    expect((await makeDrawn(env)).checks).toBe(1);
+    expect((await holds())[0]!.holds & 1).toBe(1);
+  });
+
+  it("makes the checks and the strips where the names cannot be made, and the run fails at its end", async () => {
+    const shown = await pages();
+    await run(env.DB, "DELETE FROM k_names");
+    await run(env.DB, "DELETE FROM k_title_checks");
+    await run(env.DB, "DELETE FROM k_collection_strips");
+    await run(
+      env.DB,
+      `CREATE TRIGGER no_names BEFORE INSERT ON k_names BEGIN SELECT RAISE(ABORT, 'no names today'); END`
+    );
+    await expect(makeDrawn(env)).rejects.toThrow(/no names today/);
+    await run(env.DB, "DROP TRIGGER no_names");
+    const count = async (table: string) =>
+      (await all<{ n: number }>(env.DB, `SELECT COUNT(*) AS n FROM ${table}`))[0]!.n;
+    expect(await count("k_names")).toBe(0);
+    expect(await count("k_title_checks")).toBeGreaterThan(0);
+    expect(await count("k_collection_strips")).toBeGreaterThanOrEqual(4);
+    while ((await makeDrawn(env)).names);
+    expect(await pages()).toEqual(shown);
+  });
+
   it("is passed over where another rule made it, a strip's names among it", async () => {
     const slug = slugs[2]!;
     const wrong = `2 ${JSON.stringify([[], ["black"], 0])}`;

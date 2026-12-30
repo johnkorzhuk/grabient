@@ -164,17 +164,19 @@ copy pays for them.
 
 `src/server/drawn/make.ts`, on a schedule of its own halfway between the ten-minute job's runs, writes what the database
 alone decides (migration `0066_drawn_once.sql`): each palette's name in the views the site saved it in (`k_names`),
-whether its colors bear its written title and description out (`k_title_checks`), and each public collection as lists and
-its page draw it, its first palettes in both orders with their names and any look it keeps them in, its colors and its
-tags' colors (`k_collection_strips`). A page takes a row only while it is true: made by the rule that stands
+whether its colors bear its written title and description out (`k_title_checks`), and each public collection as lists
+and its page draw it, its first palettes in both orders with their names and any look it keeps them in, its colors and
+its tags' colors (`k_collection_strips`). A page takes a row only while it is true: made by the rule that stands
 (`NAMING_RULE` in the engine's `naming.ts`, `TITLE_RULE` in `drawn/read.ts`, which a test holds to what they say, and
 `STRIP_RULE` beside it, raised by hand with any change to what a strip holds) and of the text or the collection as it
-stands, its palettes' likes among it, so a like shows on a list as soon as the list's own minutes let it. For anything
-else it works it out itself, as it does with the tables empty or missing, so emptying one is always safe. A name is a
-palette's by its colors, whatever plays over them: a page says an effect after it, and reads a look a strip carries again
-by its own code. A run makes some hundreds of names and checks, so a new database or a raised rule is full within a few
-hours. It reads the tags' colors of the collections that changed and a twelfth of the rest, so those trail the gallery
-by two hours at most. A Preview runs no schedule, so its pages work everything out themselves.
+stands, its palettes' likes among it, so a like shows on a list as soon as the list's own minutes let it. A text changed
+in the database by hand loses its check with its words, whatever its `updated_at` says (a trigger,
+`0067_title_checks_follow.sql`). For anything else it works it out itself, as it does with the tables empty or missing,
+so emptying one is always safe. A name is a palette's by its colors, whatever plays over them: a page says an effect
+after it, and reads a look a strip carries again by its own code. A run makes some hundreds of names and checks, so a
+new database or a raised rule is full within a few hours. It reads the tags' colors of the collections that changed and
+a twelfth of the rest, so those trail the gallery by two hours at most. A Preview runs no schedule, so its pages work
+everything out themselves.
 
 The search's snapshot holds each phrase of the vocabulary as a tag, its colors read from the nearest palettes. A build
 goes on from the stored one's and reads 200 again, so a tag's colors trail the gallery by some fifteen builds. A site

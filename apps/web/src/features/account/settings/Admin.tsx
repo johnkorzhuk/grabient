@@ -24,6 +24,8 @@ const NewsletterSends = lazy(() =>
   import("./NewsletterSends.tsx").then(m => ({ default: m.NewsletterSends }))
 );
 const MINUTE: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+/* the page's own copy of the answer, whose key is the account's (collections/queries.ts) */
+const ownFlags = (flags: FlagState[]) => structuredClone(flags);
 
 /** The admin tools switch, the newsletter's test and its send, for an admin's account. */
 export function AdminSection() {
@@ -128,7 +130,8 @@ export function SiteFeatures() {
     queryFn: readFlags,
     enabled: isAdmin() && !offline(),
     staleTime: Number.POSITIVE_INFINITY,
-    reconcile: "name"
+    reconcile: "name",
+    select: ownFlags
   }));
   /* the rows a press has drawn over what the server held, each until the server answers for it */
   const [pressed, setPressed] = createStore<Partial<Record<FlagName, FlagState>>>({});

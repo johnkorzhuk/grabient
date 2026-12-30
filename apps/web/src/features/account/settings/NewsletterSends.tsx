@@ -37,6 +37,8 @@ const pollWhileLive = (query: { state: { data: SendsAnswer | undefined } }) =>
 /* the server's own: a start sooner than this is refused */
 const LEAD_MS = 15 * 60_000;
 const ACTIVE: ReadonlySet<string> = new Set(["prepared", "armed", "sending", "paused"]);
+/* the page's own copy of the answer, whose key is the account's (collections/queries.ts) */
+const ownSends = (answer: SendsAnswer) => structuredClone(answer);
 const WHEN: Intl.DateTimeFormatOptions = {
   weekday: "short",
   month: "short",
@@ -124,7 +126,8 @@ export function NewsletterSends() {
     queryKey: key(),
     queryFn: readSends,
     enabled: isAdmin() && !offline(),
-    refetchInterval: pollWhileLive
+    refetchInterval: pollWhileLive,
+    select: ownSends
   }));
   const [segment, setSegment] = createSignal<Segment>("admins");
   const [problems, setProblems] = createSignal<Problem[]>([]);
