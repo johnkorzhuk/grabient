@@ -20,16 +20,15 @@ import styles from "./Appearance.module.css";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
 import { focusLeft, fromPanelOf, pressOutside, typingIn } from "./dismiss.ts";
-import { afterDrawn } from "./drawn.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
-import { whenIdle } from "./idle.ts";
 import joined from "./joined.module.css";
 import { placeMenu } from "./Menu.tsx";
 import { fingers } from "./pointer.ts";
 import { Scrub } from "./Scrub.tsx";
 import { Text } from "./Text.tsx";
 import { tooltip } from "./Tooltip.tsx";
+import { inTurn } from "./turns.ts";
 
 /* How the palette is drawn: style, steps and angle in one control. The button reads the current look over a swatch of
    it and opens a tile per style, painted with the palette at hand, then Steps and Angle. On a list route nothing is
@@ -223,7 +222,7 @@ export function AppearanceMenu(props: AppearanceProps) {
   };
   /* Close is found by its name in the reader's language, when Reset leaves under the focus */
   const closeLabel = t("Close");
-  /* A floating menu's extra tiles take their pictures once the frames that show the menu are drawn (drawn.ts), and let
+  /* A floating menu's extra tiles take their pictures once the frames that show the menu are drawn (turns.ts), and let
      them go as it is put away: made and not shown, it asks for no effect's code and draws none. An effect's picture
      asks for its code and draws or decodes a still, and the press that opened the menu waited on every one: on a
      Pixel 7 at a quarter of its speed (3 Dec 2026) the home page's menu answered in 128 to 184 ms where production's,
@@ -233,7 +232,7 @@ export function AppearanceMenu(props: AppearanceProps) {
   const [pictured, setPictured] = createSignal(!untrack(() => props.floating));
   const picture = () => {
     if (!props.floating) return () => {};
-    const wait = afterDrawn(() => setPictured(true));
+    const wait = inTurn(() => setPictured(true), true);
     return () => {
       wait();
       setPictured(false);
@@ -477,7 +476,7 @@ export function Appearance(props: {
 }) {
   const [made, setMade] = createSignal(false);
   const make = () => setMade(true);
-  onSettled(() => (fingers() && !made() ? whenIdle(make) : undefined));
+  onSettled(() => (fingers() && !made() ? inTurn(make) : undefined));
   /* a finger reaches the button as it presses it: a module asked for then holds the press's answer back */
   const reach = () => {
     make();
@@ -485,7 +484,7 @@ export function Appearance(props: {
   };
   createEffect(
     () => props.open,
-    open => (open ? afterDrawn(() => props.onReach?.()) : undefined)
+    open => (open ? inTurn(() => props.onReach?.(), true) : undefined)
   );
   return (
     <span class={styles.control}>

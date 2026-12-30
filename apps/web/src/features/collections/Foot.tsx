@@ -31,7 +31,11 @@ function Export(props: {
     </a>
   );
   return (
-    <section class={styles.export} aria-labelledby="collection-export">
+    <section
+      class={styles.export}
+      data-files={props.doc.updatedAt}
+      aria-labelledby="collection-export"
+    >
       <div class={styles.head}>
         <Text variant="h2" as="h2" id="collection-export">
           {t("Export")}

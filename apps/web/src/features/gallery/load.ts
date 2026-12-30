@@ -31,6 +31,8 @@ export interface Loaded extends FramedData {
   robots?: string;
   /** the status a page that renders answers with, when it is no 200 */
   status?: number;
+  /** why what the page shows could not be read, in the reader's words, where it could not */
+  unread?: string;
   /** the palettes the page lists, at the addresses their cards link, for its structured data */
   palettes?: string[];
 }
@@ -76,7 +78,8 @@ export async function loadPalettes(
     fieldTags(client, place.params.words, false)
   ]);
   const page = keptPage(client, source, place.params.page);
-  if (failed(data as object) || !page) return { edge: 0, status: (data as Failed).status };
+  if (failed(data as object) || !page)
+    return { edge: 0, status: (data as Failed).status, unread: (data as Failed).failed };
   /* and the blur's code where a palette's own look, the one a save published it in, is soft, so the server draws it as
      the card will */
   await keptReady(page.items.map(item => item.look));
@@ -118,7 +121,8 @@ export async function loadHome(client: QueryClient, params: ListParams): Promise
     effectsReady(params),
     fieldTags(client, params.words, true)
   ]);
-  if (failed(answered) || failed(collections)) return { edge: 0 };
+  if (failed(answered)) return { edge: 0, unread: answered.failed };
+  if (failed(collections)) return { edge: 0, unread: collections.failed };
   await keptReady(answered.palettes.map(item => item.look));
   const paint = homePaint(answered.palettes, collections.items, params);
   if (answered.limited || answered.tier === "unavailable") {

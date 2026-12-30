@@ -4,14 +4,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { heading, paletteAddress } from "../../lib/page-meta.ts";
 import type { Failed } from "../../lib/query.ts";
 import { AS_SAVED } from "../list/appearance.ts";
-import type { ListPlace } from "./params.ts";
+import { type ListPlace, listPlace } from "./params.ts";
 import type { Found } from "./queries.ts";
 import {
   collectionHead,
   listHead,
   listMeta,
   listPaint,
-  listPlace,
   loadCollection,
   loadList,
   loadSaved
@@ -215,8 +214,10 @@ describe("a public list's loader", () => {
     });
     expect(await loadList(lists(pageOf([])), place())).not.toHaveProperty("unkept");
   });
-  test("renders its page for a read that failed, with nothing to hand on", async () => {
-    expect(await loadList(lists({ failed: "No answer." }), place())).toEqual({});
+  test("renders its page for a read that failed, with nothing to hand on but why", async () => {
+    expect(await loadList(lists({ failed: "No answer." }), place())).toEqual({
+      unread: "No answer."
+    });
   });
   test("leads Rising in a frame turned off to the week's, its words and view kept", async () => {
     const at = place({
@@ -383,7 +384,7 @@ describe("a collection page's loader", () => {
   });
   test("renders its page for a read that failed", async () => {
     const cache = holding("ocean-depths", { failed: "No answer." });
-    expect(await loadCollection(cache, at("ocean-depths"))).toEqual({});
+    expect(await loadCollection(cache, at("ocean-depths"))).toEqual({ unread: "No answer." });
   });
 });
 
@@ -467,6 +468,26 @@ describe("a collection page's loader in a browser, where nothing lives", () => {
     const doc = { ...list.items[0]!, title: "Ocean depths, read", items: [] };
     const read = { "collection ocean-depths": { doc, fetchedAt: 9, ...reason } };
     expect((await opened(read)).kept.doc?.title).toBe("Ocean depths, read");
+  });
+
+  test("has the page the server drew wait for the whole collection as it wakes, and say why it could not be read", async () => {
+    const reason = { failed: "Couldn't load this collection." };
+    const cache = cacheOf({
+      collections: { items: [summary("ocean-depths", SEEDS.slice(0, 2))], fetchedAt: 5 },
+      "collection ocean-depths": reason
+    });
+    expect(await loadCollection(cache, { ...at(), wakes: true })).toEqual({
+      unread: reason.failed
+    });
+    expect(cache.getQueryData(["collection", "ocean-depths"])).toEqual(reason);
+  });
+
+  test("keeps the page of a private collection, which the server says is one and no public read finds", async () => {
+    const cache = cacheOf({ "collection ocean-depths": { doc: null, fetchedAt: 0 } });
+    const woken = { ...at(), wakes: true };
+    await expect(loadCollection(cache, woken)).rejects.toEqual(reload);
+    expect(await loadCollection(cache, { ...woken, private: true })).toMatchObject({ status: 404 });
+    expect(cache.getQueryData(["collection", "ocean-depths"])).toMatchObject({ private: true });
   });
 
   test.each([

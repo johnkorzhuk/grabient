@@ -1,9 +1,8 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/solid-router";
 import { readSeedPage } from "../../features/editor/address.ts";
-import { searchReader } from "../../features/editor/page.ts";
 import { ExamplesPage } from "../../features/examples/ExamplesPage.tsx";
 import { PAGE } from "../../lib/cache.ts";
-import { pageHead } from "../../lib/page-meta.ts";
+import { pageHeadOf } from "../../lib/head.ts";
 import { drawnSearch } from "../../lib/route.ts";
 import { loadSoft } from "../../lib/soft-load.ts";
 
@@ -18,7 +17,8 @@ export const Route = createFileRoute("/$id/examples")({
   loader: async ({ params, deps }) => {
     if (Object.keys(deps.search).length)
       throw redirect({ to: "/$id/examples", params, search: {}, statusCode: 301 });
-    const page = readSeedPage(params.id, searchReader({}));
+    // the address says the palette alone, so its reader has nothing to give
+    const page = readSeedPage(params.id, new URLSearchParams());
     if (!page) throw notFound();
     /* the hero's look, from a module of its own: the route's start carries none of the page, and with it the field
        effects' colors (paint.ts), which the parts' looks read as the page draws; and the blur's code, since the
@@ -42,12 +42,12 @@ export const Route = createFileRoute("/$id/examples")({
   headers: () => PAGE,
   head: ({ loaderData }) =>
     loaderData
-      ? pageHead({
+      ? pageHeadOf({
           kind: "examples",
           seed: loaderData.seed,
           view: loaderData.view,
           effect: loaderData.effect
-        })
+        })(null)
       : {},
   staticData: { frame: "app" },
   component: function Examples() {

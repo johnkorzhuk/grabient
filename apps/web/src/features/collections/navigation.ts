@@ -40,7 +40,7 @@ export function recallList(): void {
 }
 
 /** A collections list is on screen: the list a collection opened from here leads back to. */
-export function rememberList(place: ListPlace): void {
+export function rememberList(place: Came): void {
   if (isServer) return;
   live = true;
   keep({ order: place.order, frame: place.frame, query: place.query });

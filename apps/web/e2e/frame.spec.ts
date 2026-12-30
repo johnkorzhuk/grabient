@@ -1,6 +1,5 @@
-import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
+import { adminSession } from "./admin.ts";
 import { live } from "./live.ts";
 
 /* The frame around the pages: what its header's corner writes to the address and when the route takes it, the view a
@@ -12,6 +11,36 @@ async function open(page: Page, address: string) {
   await page.goto(address);
   await live(page);
 }
+
+for (const address of ["/kS7CQ31Do6asvY-", "/bright-gradients", "/about"])
+  test(`${address} scrolled before its scripts come stays where its reader put it, and a reload returns there`, async ({
+    page
+  }) => {
+    const held: Route[] = [];
+    let holding = true;
+    await page.route("**/*", route => {
+      if (holding && route.request().resourceType() === "script") held.push(route);
+      else void route.continue();
+    });
+    await page.goto(address, { waitUntil: "commit" });
+    await page.locator("main").waitFor();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          scrollTo(0, 300);
+          return scrollY;
+        })
+      )
+      .toBe(300);
+    holding = false;
+    await Promise.all(held.map(route => route.continue()));
+    await page.waitForFunction(() => !("$_TSR" in window), undefined, { timeout: 30_000 });
+    // the router puts a page at its depth once it has drawn it
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(300);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(300);
+  });
 
 test("a view being set reaches the address in the lists' order, and the route and the links once it rests", async ({
   page
@@ -89,13 +118,12 @@ test("a list that Back returns to takes the view chosen since it was left", asyn
   await page.getByRole("button", { name: /^Appearance/ }).click();
   await page.getByRole("button", { name: "Radial", exact: true }).click();
   await expect(page).toHaveURL(/\/palettes\/rising\?style=radialGradient$/);
+  // the tab remembers it once the page has it, a moment after the address: the wordmark leads home in it
+  const home = page.locator("header a[data-home]");
+  await expect(home).toHaveAttribute("href", "/?style=radialGradient");
   await page.goBack();
   await expect(page).toHaveURL(/\/palettes\?style=radialGradient$/);
-  // the tab still remembers it: the wordmark leads home in it
-  await expect(page.locator("header a[data-home]")).toHaveAttribute(
-    "href",
-    "/?style=radialGradient"
-  );
+  await expect(home).toHaveAttribute("href", "/?style=radialGradient");
   await page.goForward();
   await expect(page).toHaveURL(/\/palettes\/rising\?style=radialGradient$/);
 });
@@ -139,10 +167,6 @@ function reported(page: Page): string[] {
 /** Goes down the page to where `link` stands and presses it from there with the keyboard. Returns that depth. */
 async function pressFrom(page: Page, link: Locator): Promise<number> {
   await link.evaluate(a => scrollTo(0, Math.max(0, a.getBoundingClientRect().top + scrollY - 400)));
-  /* a scroll starts the list's window once the browser has answered it, which draws live cards in the place of the
-     still ones the server drew: a press on a still card's link waits for them, or the link it holds may be one the
-     window has taken away, which no focus reaches */
-  await expect.poll(() => link.evaluate(a => !a.closest("[data-still]"))).toBe(true);
   const depth = await page.evaluate(() => scrollY);
   await link.evaluate(a => (a as HTMLElement).focus({ preventScroll: true }));
   await page.keyboard.press("Enter");
@@ -276,23 +300,6 @@ test("Saved plays each palette as it was saved, effect and settings included, an
   ).toHaveCount(0);
   expect(reports).toEqual([]);
 });
-
-/** The Cookie the local copy of staging's data takes for its test admin, verify-admin: the session it keeps, signed with
-    the secret the dev server reads from .dev.vars, or in a clone with none the one the config binds (E2E_AUTH_SECRET).
-    No other spec signs in as this account, so what a test saves under it races nothing. */
-function adminSession() {
-  const token = "tokenadminverify0000000000000000";
-  let vars = "";
-  try {
-    vars = readFileSync(new URL("../.dev.vars", import.meta.url), "utf8");
-  } catch {
-    /* a clone with no .dev.vars */
-  }
-  const secret =
-    vars.match(/^BETTER_AUTH_SECRET=["']?(.*?)["']?$/m)?.[1] ?? process.env.E2E_AUTH_SECRET ?? "";
-  const signature = createHmac("sha256", secret).update(token).digest("base64");
-  return { name: "better-auth.session_token", value: encodeURIComponent(`${token}.${signature}`) };
-}
 
 test("a palette liked from a card playing the glass is in Saved playing it as it was saved, from the database, and opens so", async ({
   page,
@@ -476,11 +483,19 @@ test("the editor's heart keeps the look on screen with its effect, soft and grai
   expect(reports).toEqual([]);
 });
 
+/** Has a page's own document refused as the app reads it, so the app draws the page from the API's answers, which the
+    tests stand in for: the page an account's reader is given, and anyone's whose document does not come. */
+const fromApi = (page: Page, ...paths: string[]) =>
+  page.route(
+    url => paths.includes(url.pathname),
+    route => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback())
+  );
 test("a collection opened from a list by its title, and a palette from the collection, each land styled and Back returns to each", async ({
   page
 }) => {
   const reports = reported(page);
   const slug = "e2e-gradients";
+  await fromApi(page, "/collections/rising", `/${slug}`, `/${slug}/rising`);
   const preview = [{ seed: "kS7CQ31Do6asvY-", style: "linearGradient", steps: 7, angle: 90 }];
   const words = {
     slug,

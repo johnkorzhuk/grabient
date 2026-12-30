@@ -19,8 +19,8 @@ import {
   type ExtraTile,
   styleLabel
 } from "@grabient/ui/Appearance.tsx";
-import { afterDrawn } from "@grabient/ui/drawn.ts";
 import { BRAND_SUPPLY } from "@grabient/ui/supply.ts";
+import { inTurn } from "@grabient/ui/turns.ts";
 import { useLocation, useRouter, useSearch } from "@tanstack/solid-router";
 import {
   createEffect,
@@ -29,6 +29,7 @@ import {
   Loading,
   lazy,
   onCleanup,
+  onSettled,
   Show,
   untrack,
   useContext
@@ -184,6 +185,14 @@ export function ListAppearance() {
     else rememberView(own);
   });
   onCleanup(drop);
+  /* a press that comes before the route has a choice finds it settled, so a link leads on from the page as it is now */
+  onSettled(() => {
+    const first = (e: Event) => {
+      if (callOff && !(e.target as Element).closest("#appearance-menu")) settle();
+    };
+    document.addEventListener("click", first, true);
+    return () => document.removeEventListener("click", first, true);
+  });
 
   const chosen = () => {
     const v = shown();
@@ -227,7 +236,7 @@ export function ListAppearance() {
     peekStyle(null);
     draw(next);
     stop();
-    callOff = afterDrawn(settle);
+    callOff = inTurn(settle, true);
   };
   const reset = () => {
     kept.steps = "auto";
@@ -447,6 +456,7 @@ export function ListAppearance() {
         }
       }}
       onReach={() => {
+        look.reach();
         /* the effects' tiles and every still's code, asked for together rather than each as its picture comes, and
            the blur, for the Soft field */
         void import("./ListEffects.tsx").then(

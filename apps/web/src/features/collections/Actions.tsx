@@ -39,7 +39,7 @@ const unarmed = (armed: boolean, name: string) => (armed ? undefined : t(name));
 
 export function Actions(props: {
   slug: string;
-  doc: CollectionDocument;
+  doc: Pick<CollectionDocument, "slug" | "visibility"> & { items: { length: number } };
   /** the palettes in the page's order and view, as the selection holds them */
   palettes: readonly Chosen[];
   owned: boolean;
@@ -310,6 +310,7 @@ export function Actions(props: {
     <div
       ref={row}
       class={styles.actions}
+      data-actions=""
       onFocusOut={disarm}
       onKeyDown={e => {
         if (e.key === "Escape" && disarm()) e.stopPropagation();

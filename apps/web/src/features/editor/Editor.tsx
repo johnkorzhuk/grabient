@@ -1,6 +1,5 @@
-import { K_MAX, K_MIN } from "@grabient/engine";
 import { encodePalette } from "@grabient/engine/codec.ts";
-import { hexToSrgb, luminance } from "@grabient/engine/color.ts";
+import { hexToSrgb, lchToP3, luminance, toCssP3 } from "@grabient/engine/color.ts";
 import { gradientCss } from "@grabient/engine/css.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
 import {
@@ -15,8 +14,13 @@ import {
 } from "@grabient/engine/effect.ts";
 import { glassColors } from "@grabient/engine/glass-colors.ts";
 import type { Palette } from "@grabient/engine/palette.ts";
-import { stopNear } from "@grabient/engine/strip.ts";
-import { effectSoftShare, GRAIN_MAX, resolveSize, type Size } from "@grabient/engine/view.ts";
+import {
+  effectSoftShare,
+  GRAIN_MAX,
+  isFixedSize,
+  resolveSize,
+  type Size
+} from "@grabient/engine/view.ts";
 import { msg, t } from "@grabient/i18n";
 import { announce } from "@grabient/ui/announce.ts";
 import { BackToTop } from "@grabient/ui/BackToTop.tsx";
@@ -29,26 +33,28 @@ import {
   SWATCH_CHIPS
 } from "@grabient/ui/FormatStrip.tsx";
 import { createFlashGuard } from "@grabient/ui/flash.ts";
-import { HexField } from "@grabient/ui/HexField.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
-import { Keyframes } from "@grabient/ui/Keyframes.tsx";
 import { keyRow } from "@grabient/ui/keymap.ts";
 import { matches, rowKeys, typing } from "@grabient/ui/keys.ts";
 import { Like } from "@grabient/ui/Like.tsx";
+import { createLive, printing } from "@grabient/ui/live.ts";
 import { reducesNow } from "@grabient/ui/motion.ts";
-import { createHold } from "@grabient/ui/press.ts";
+import { bandOf, PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
 import { SizeControl } from "@grabient/ui/SizeControl.tsx";
-import { StopStrip } from "@grabient/ui/StopStrip.tsx";
-import { tooltip } from "@grabient/ui/Tooltip.tsx";
+import { PageStrip } from "@grabient/ui/StopStrip.tsx";
 import { size, space } from "@grabient/ui/tokens.ts";
+import { inTurn } from "@grabient/ui/turns.ts";
+import { isServer } from "@solidjs/web";
 import { useLocation, useRouter } from "@tanstack/solid-router";
+import { createIsomorphicFn } from "@tanstack/solid-start";
 import {
   createEffect,
   createMemo,
   createSignal,
-  For,
+  type Element,
   Loading,
   lazy,
+  NoHydration,
   onCleanup,
   onSettled,
   Show,
@@ -56,10 +62,12 @@ import {
   useContext
 } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
+import { engaged } from "../../app/engaged.ts";
+import { loadAgain, rewriteQuietly } from "../../app/navigation.ts";
 import { ShellContext } from "../../app/shell.ts";
 import { toast } from "../../app/toast.ts";
 import { type PaletteView, relTo } from "../../lib/page-meta.ts";
-import { GRAIN_IMAGE, pictureCss, pictureOf } from "../../lib/picture.ts";
+import { drawn as drawnStops, GRAIN_IMAGE } from "../../lib/picture.ts";
 import { shownError } from "../../lib/query.ts";
 import {
   countDue,
@@ -69,8 +77,9 @@ import {
   readLikeCounts,
   toggleLike
 } from "../account/likes.ts";
+import { account } from "../account/session.ts";
 import { similarHref } from "../gallery/similar.ts";
-import { rememberedView } from "../list/appearance.ts";
+import { recallView, rememberedView } from "../list/appearance.ts";
 import { useInEditor } from "../palette-use/use.ts";
 import { createSelectionScreen } from "../selection/SelectionScreen.tsx";
 import {
@@ -80,37 +89,48 @@ import {
   selection,
   toggle as toggleSelected
 } from "../selection/selection.ts";
-
-import { endBoot } from "./boot.ts";
-import { Actions, AxisRow } from "./Controls.tsx";
-import { Corner, type Panel } from "./Corner.tsx";
+import { endBoot, FIT_SCRIPT } from "./boot.ts";
+import type { Panel } from "./Corner.tsx";
 import styles from "./Editor.module.css";
 import { holdCorner } from "./EditorCorner.tsx";
 import { createPaletteEditor, type PaletteEditor } from "./editor.ts";
 import { effectUnderCss } from "./effect-under.ts";
 import { FilePicture } from "./FilePicture.tsx";
+import { GlassLayer } from "./GlassLayer.tsx";
+import { followAddress, pageAt } from "./history.ts";
+import { editorBindings, keyOf } from "./keys.ts";
+import { brought, codeLost, codeNear } from "./late.ts";
+import { savedLook } from "./look.ts";
+import { MENU_PARTS } from "./menu-parts.ts";
+import { effectName, paletteName } from "./name.ts";
+import {
+  factsOf,
+  keepFacts,
+  loadSelectionScreen,
+  NARROW,
+  type PaletteData,
+  type Part,
+  paletteTitle,
+  SheetPart,
+  SidePart
+} from "./page.ts";
+import { createFormats, pressed } from "./pressed.ts";
+import { createRest, type Rest } from "./rest.ts";
+import { createReturn } from "./return.ts";
+import { StaticPart } from "./StaticPalette.tsx";
+import { createPaletteSave, type PaletteSave } from "./save.ts";
 import {
   clipAddress,
-  copyFormat,
-  copyLink,
   effectCopyFormats,
   NO_IMAGE_CLIPBOARD,
   NO_VIDEO_HERE,
   STRIP_COPY,
   STRIP_FILES,
-  saveFormat,
   stageFileFormats,
   stageLinkFormats,
   type Taken
-} from "./formats.ts";
-import { GlassLayer } from "./GlassLayer.tsx";
-import { followAddress, pageAt } from "./history.ts";
-import { editorBindings, keyOf } from "./keys.ts";
-import { savedLook } from "./look.ts";
-import { effectName, paletteName } from "./name.ts";
-import { factsOf, keepFacts, NARROW, type PaletteData, paletteTitle, Sheet } from "./page.ts";
-import { createRest, type Rest } from "./rest.ts";
-import { createPaletteSave, type PaletteSave } from "./save.ts";
+} from "./taken.ts";
+import { createNear, trail } from "./trail.ts";
 
 /* The editor, at a palette's address. A side that never leaves the window holds the controls: the keyframes, then
    lightness, chroma and hue, each its numbers over its plot, then the actions and the hex of a keyframe held alone.
@@ -123,40 +143,87 @@ import { createPaletteSave, type PaletteSave } from "./save.ts";
 
 /* a window this low or lower shows nothing of the sheet under the first screen (the styles' own max-height) */
 const LOW = 560;
-/* The glass's drawing and its player come when the reader turns the glass on. */
-/* The account's collections come with the first palette selected: no page needs them before. */
-/* The blob comes when the reader chooses it, never with the editor's first load. */
-const BlobLayer = lazy(() => import("./BlobLayer.tsx").then(m => ({ default: m.BlobLayer })));
-/* the vector effects' layer comes with one of them, never with the editor's first load */
-const FxLayer = lazy(() => import("./FxLayer.tsx").then(m => ({ default: m.FxLayer })));
-const AddToCollection = lazy(() =>
-  import("./Collect.tsx").then(m => ({ default: m.AddToCollection }))
+/* The blob's layer and the vector effects' are code of their own, which comes with one of them, never with a page that
+   shows none. The server draws the layer of the effect an address names and tells the browser its code beside the
+   editor's, so the page takes it up in place. Any other is the browser's alone, and says so by picking its component
+   itself: one named by its export and first drawn while the server's page is being taken up, as the effect a reader
+   chose for an address that names none is, would be looked for in that page. The glass's layer is the page's own, since
+   an address that names no style plays it. */
+const SentBlobLayer = lazy(() => import("./BlobLayer.tsx"), { export: "BlobLayer" });
+const SentFxLayer = lazy(() => import("./FxLayer.tsx"), { export: "FxLayer" });
+const OwnBlobLayer = lazy(() =>
+  brought(() => import("./BlobLayer.tsx").then(m => ({ default: m.BlobLayer })))
 );
-const SaveSelection = lazy(() => import("./Collect.tsx").then(m => ({ default: m.SaveSelection })));
-/* the plots' height where the controls follow the strip, and the least and most beside the page */
-const PLOT_FLOW = 132;
-const PLOT_LEAST = 96;
-const PLOT_MOST = 220;
+const OwnFxLayer = lazy(() =>
+  brought(() => import("./FxLayer.tsx").then(m => ({ default: m.FxLayer })))
+);
+/* the page a crawler reads, which the server alone draws: the browser's build of the editor carries none of it */
+const staticPart = createIsomorphicFn()
+  .server((data: PaletteData): Element => <StaticPart data={data} />)
+  .client((_data: PaletteData): Element => null);
+/* The account's collections come with the first palette selected: no page needs them before. */
+const AddToCollection = lazy(() =>
+  brought(() => import("./Collect.tsx").then(m => ({ default: m.AddToCollection })))
+);
+const SaveSelection = lazy(() =>
+  brought(() => import("./Collect.tsx").then(m => ({ default: m.SaveSelection })))
+);
+/* how long a page has been live when the sheet's code is asked for, where nothing asked sooner */
+const SHEET_CODE_MS = 3000;
 /* how soon after a press that turned the palette its new name is the press's to say: a page's undo lands later */
 const TURN_SAID_MS = 1500;
-/* a field typed in on a touch screen: how far down the window it may stand and be over any keyboard, the room the side
-   gives its rows to rise there (more than any keyboard is tall), and the least a row keeps under the side's top */
-const OVER_KEYS = 1 / 3;
-const TYPING_ROOM = "60dvh";
-const LIFT_GAP = space.s4;
-
-/** Whether the window answers a media query, followed while the calling component is mounted. */
-function createMedia(query: string) {
-  const media = matchMedia(query);
-  const [matches, setMatches] = createSignal(media.matches);
+/** Whether the window answers a media query, followed while the calling component is mounted: no until the page is
+    live, since the server that drew it knows no window. */
+function createMedia(query: string, live: () => boolean) {
+  const media = isServer ? null : matchMedia(query);
+  const [matches, setMatches] = createSignal(!!media?.matches);
   const follow = (event: MediaQueryListEvent) => setMatches(event.matches);
-  media.addEventListener("change", follow);
-  onCleanup(() => media.removeEventListener("change", follow));
-  return matches;
+  media?.addEventListener("change", follow);
+  onCleanup(() => media?.removeEventListener("change", follow));
+  return () => live() && matches();
+}
+
+/** A part of the page whose code comes after the first screen's: there at once where the browser has its code and a
+    reader is to see it whole (`now`), else in its turn once `wanted` says so, ahead of the parts out of the window where
+    its reader waits for it (`awaited`), and at once for a printer. Its place stays empty while its code does not come
+    (late.ts), and code that is not here is not asked for while the connection is known to be gone. */
+function createPart<T>(
+  part: Part<T>,
+  wanted: () => boolean,
+  now: () => boolean,
+  awaited: () => boolean = () => false
+): () => T | null {
+  const [code, setCode] = createSignal<{ made: T } | null>(
+    untrack(() => {
+      const made = now() ? part.now() : undefined;
+      return made ? { made } : null;
+    })
+  );
+  createEffect(
+    () => wanted() && !code() && (codeNear() || !!part.now()),
+    asked => {
+      if (!asked) return;
+      let left = false;
+      let off = () => {};
+      const here = part.now();
+      void (here ? Promise.resolve(here) : brought(part.load)).then(made => {
+        if (!left) off = inTurn(() => setCode({ made }), untrack(awaited));
+      });
+      return () => {
+        left = true;
+        off();
+      };
+    }
+  );
+  createEffect(printing, on => {
+    const made = on && !untrack(code) ? part.now() : undefined;
+    if (made) setCode({ made });
+  });
+  return () => code()?.made ?? null;
 }
 
 /** The side's panel: shown or put away, kept in this browser. A window 900px wide or less has no side to put away. */
-function createPanel(narrow: () => boolean): Panel {
+function createPanel(narrow: () => boolean, live: () => boolean): Panel {
   const KEY = "grabient-panel";
   const stored = () => {
     try {
@@ -165,8 +232,8 @@ function createPanel(narrow: () => boolean): Panel {
       return true;
     }
   };
-  const [pref, setPref] = createSignal(stored());
-  const open = () => pref() || narrow();
+  const [pref, setPref] = createSignal(isServer || stored());
+  const open = () => !live() || pref() || narrow();
   return {
     open,
     toggle() {
@@ -182,25 +249,44 @@ function createPanel(narrow: () => boolean): Panel {
   };
 }
 
-/** The editor over the palette the route names. It mounts in the browser over the page the server sent. */
-export default function Editor(props: { data: PaletteData }) {
+/** The editor over the palette the route names. The server draws its first screen (the picture, the strip, the name,
+    their presses) and the browser takes that up where it stands: nothing of it is drawn again. What only the browser
+    knows (`live`) and every other part come after, each in its place. `first` is what the page opened with, which the
+    route reads as the document is taken up, before this code is in, and the location is the router's as it stands: a
+    component that starts on a signal written since the server drew its page is made anew once that page is taken up,
+    and every press made on it meanwhile goes with it. */
+export default function Editor(props: { data: PaletteData; first: PaletteData }) {
+  const live = createLive();
+  /* the browser draws a page it opens itself whole, from its first frame: nothing of it was sent */
+  const sent = !untrack(live);
   const router = useRouter();
   const location = useLocation();
   const shell = useContext(ShellContext)!;
-  const first = untrack(() => props.data);
+  const first = props.first;
   keepFacts(first);
   /* what Random keeps and the selection are the address's alone: the route's data never carries them */
-  const e = createPaletteEditor(
-    pageAt(untrack(location)) ?? first.page,
-    untrack(location).state as { edits?: unknown; opened?: unknown }
-  );
+  const entry = () => router.latestLocation.state as { edits?: unknown; opened?: unknown };
+  const at = pageAt(router.latestLocation) ?? first.page;
+  const e = createPaletteEditor(at, sent ? undefined : entry(), false, sent);
+  /* what the entry, the tab and this browser keep of the page, which the server never saw: its undo, the view it opened
+     with, the effect the reader chose for an address that names no style. Before the presses made while the page
+     started, which are done over it. */
+  onSettled(() => {
+    if (!sent) return;
+    recallView();
+    e.arrive(at, entry());
+  });
   const rest = createRest();
   rest.opened(first.page.seed);
   /* the styles' own answers, so the parts drawn and the rules that lay them out never disagree */
-  const narrow = createMedia(`(max-width: ${NARROW}px)`);
-  const panel = createPanel(narrow);
-  holdCorner(() => <Corner editor={e} panel={panel} />);
-  const address = followAddress(e, router, location, page => rest.opened(page.seed));
+  const narrow = createMedia(`(max-width: ${NARROW}px)`, live);
+  const panel = createPanel(narrow, live);
+  holdCorner({ editor: e, panel, parts: MENU_PARTS });
+  const back = createReturn();
+  const address = followAddress(e, router, location, page => {
+    rest.opened(page.seed);
+    back.landed();
+  });
   const save = createPaletteSave({
     seed: e.seed,
     opened: e.openedSeed,
@@ -252,6 +338,22 @@ export default function Editor(props: { data: PaletteData }) {
     addEventListener("keydown", onKey, true);
     return () => removeEventListener("keydown", onKey, true);
   });
+  /* Code this document gets no more (late.ts): the page loads again for it at its own address, which holds every edit,
+     once the reader's hand is off it. An entry of the history does so once: what is missing there too stays away. */
+  createEffect(
+    () => codeLost() && !e.pressing(),
+    now => {
+      if (!now || (history.state as { again?: boolean } | null)?.again) return;
+      const timer = setInterval(() => {
+        if (typing(document.activeElement)) return;
+        clearInterval(timer);
+        address.settle();
+        rewriteQuietly(window.location.href, { ...history.state, again: true });
+        loadAgain();
+      }, 250);
+      return () => clearInterval(timer);
+    }
+  );
   /* the page's end never stretches with a finger: what is pinned (the strip, a phone's foot) would part from it */
   onSettled(() => {
     const root = document.documentElement;
@@ -297,22 +399,44 @@ export default function Editor(props: { data: PaletteData }) {
   );
   /* the check's state is this browser's selection, read once the page is live */
   onSettled(loadSelection);
-  onSettled(endBoot);
+  /* the first screen is live: the page it stood in for goes, and the mark with it */
+  createEffect(live, on => {
+    if (!on) return;
+    const copied = endBoot();
+    if (!copied) return;
+    for (let i = 0; i < copied; i++) used("copy", "hex");
+    announce(t("Copied"));
+  });
+  /* An address that opens the selection's screen over the page: the page stays out of sight, as the mark kept it while
+     it started, until the screen's code is in or cannot come, so the screen is the first thing drawn. */
+  const [behind, setBehind] = createSignal(
+    sent && new URLSearchParams(router.latestLocation.searchStr).has("selection")
+  );
+  onSettled(() => {
+    if (!untrack(behind)) return;
+    let left = false;
+    void Promise.resolve(loadSelectionScreen(router.latestLocation.searchStr)).then(() => {
+      if (!left) setBehind(false);
+    });
+    return () => {
+      left = true;
+    };
+  });
 
   /* the palette as a copy or a download takes it: the effect while one plays, moving or held as it plays */
-  const taken = (stage: Size): Taken => ({
-    seed: e.seed(),
-    style: e.style(),
-    steps: e.steps(),
-    angle: e.angle(),
-    soft: e.softIn(e.effects.kind()),
-    grain: e.grain(),
-    size: e.size(),
-    pixels: resolveSize(e.size(), stage),
-    stops: e.stopsTaken(),
-    effect: e.effect(),
+  const taken = (stage: Size, from: PaletteEditor = e): Taken => ({
+    seed: from.seed(),
+    style: from.style(),
+    steps: from.steps(),
+    angle: from.angle(),
+    soft: from.softIn(from.effects.kind()),
+    grain: from.grain(),
+    size: from.size(),
+    pixels: resolveSize(from.size(), stage),
+    stops: from.stopsTaken(),
+    effect: from.effect(),
     /* an effect draws no gradient, so its copy's name says no style */
-    name: e.effect() ? effectName(e) : name()
+    name: from.effect() ? effectName(from) : name()
   });
   const used = (action: "copy" | "download", format: string) =>
     useInEditor(action, format, e.openedSeed(), drawn());
@@ -324,6 +448,8 @@ export default function Editor(props: { data: PaletteData }) {
     count: () => likeCount(e.seed(), e.seed() === first.page.seed ? (first.facts?.likes ?? 0) : 0),
     toggle() {
       const { seed, ...view } = drawn();
+      // the way to sign in leads back to the address, which an edit made a moment ago may still wait to be in
+      if (!account()) address.settle();
       /* the look keeps the soft and the grain beside the effect, so Saved draws the palette as it was saved */
       const look = savedLook(seed, { ...view, soft: e.soft(), grain: e.grain() }, e.effect());
       toggleLike(seed, !liked(seed), { view, look }).catch((reason: unknown) =>
@@ -331,17 +457,44 @@ export default function Editor(props: { data: PaletteData }) {
       );
     }
   };
+  /* what the page says of the palette, its name first, follows the frame that shows it: but for what a page the server
+     drew learns as it comes to life, which its first frame says */
+  const [steady, setSteady] = createSignal(!sent);
+  onSettled(() => {
+    if (sent) return inTurn(() => setSteady(true), true);
+  });
+  const told = trail(
+    e,
+    () => !steady() || back.returning(),
+    () => true
+  );
   const facts = () =>
-    factsOf(e.seed()) ?? (e.seed() === props.data.page.seed ? props.data.facts : null);
+    factsOf(told.seed()) ?? (told.seed() === props.data.page.seed ? props.data.facts : null);
   /* the server's heading is the page's while its palette, style, steps and effect are: a written title names the
      palette drawn as it was saved, which a turn of its angle leaves standing, and its colors' name says the style or
-     the effect it is drawn as */
-  const own = () =>
-    e.seed() === first.page.seed &&
-    e.style() === first.page.view.style &&
-    e.steps() === first.page.view.steps &&
-    (e.effects.kind() ?? null) === (first.page.effect?.kind ?? null);
-  const heading = () => (own() ? first.heading : undefined);
+     the effect it is drawn as, the glass over an address that names none too. A page the server drew is called as its
+     address is until this browser's own choice of effect is known. */
+  const heading = () => {
+    if (
+      told.seed() !== first.page.seed ||
+      told.style() !== first.page.view.style ||
+      told.steps() !== first.page.view.steps
+    )
+      return undefined;
+    const named = first.page.effect?.kind ?? null;
+    const kind = told.effects.known() ? told.effects.kind() : named;
+    return kind === named ? first.heading : kind === "glass" ? first.laid : undefined;
+  };
+  /* the name the page shows for the palette, read once a change by the sheet's name row, the picture's caption and the
+     press to palettes like it */
+  const name = createMemo(() => paletteName(told, heading(), facts()));
+  /* Both names a page may have while it does not know whether its reader plays the glass over an address that names no
+     style: the styles choose one before the first paint, as they choose the picture, so the name and the room it takes
+     are right from there on. */
+  const either = () =>
+    !told.effects.known() && first.laid && first.laid !== first.heading
+      ? { glass: first.laid, plain: name() }
+      : null;
   /* the palette the server's page opened, as its files, while the editor draws it as it opened: the picture under the
      paint an image search indexes. One the browser opened later, a size, or an edit has none, so no edit asks for one. */
   const file = () => {
@@ -357,38 +510,41 @@ export default function Editor(props: { data: PaletteData }) {
       ? { seed, view, alt }
       : undefined;
   };
-  /* the name the page shows for the palette, read once a change by the sheet's name row, the picture's caption and the
-     press to palettes like it */
-  const name = createMemo(() => paletteName(e, heading(), facts()));
   /* a press that turned the palette into another at once tells a screen reader, once, the name the page shows for it
      now; a drag's palettes are named only as they are drawn */
   let said = 0;
   createEffect(
-    () => [e.seed(), heading(), facts()],
-    () => {
+    () => [told.seed(), name()] as const,
+    ([, called]) => {
       const at = e.turnedAt();
       if (at === said || performance.now() - at >= TURN_SAID_MS) return;
       said = at;
-      announce(untrack(name));
+      announce(called);
     }
   );
   return (
     <>
       <Page
+        data={first}
+        live={live}
+        sent={sent}
         editor={e}
         panel={panel}
         narrow={narrow}
         save={save}
+        back={back}
         rest={rest}
         facts={facts}
         frames={first.frames}
         name={name}
+        either={either}
         file={file}
         opened={e.openedSeed}
         taken={taken}
         used={used}
         heart={heart}
         chosen={chosen}
+        behind={behind}
       />
       {chosen.screen()}
     </>
@@ -401,29 +557,42 @@ interface Heart {
   toggle: () => void;
 }
 interface PageProps {
+  data: PaletteData;
+  /** what only the browser knows may be drawn */
+  live: () => boolean;
+  /** the server drew this page: its first screen stands, and the rest comes after it */
+  sent: boolean;
   editor: PaletteEditor;
   panel: Panel;
   /** the window has no room for a side: the controls follow the strip */
   narrow: () => boolean;
   save: PaletteSave;
+  /** the page's way back to where its reader left it */
+  back: ReturnType<typeof createReturn>;
   rest: Rest;
   facts: () => PaletteData["facts"];
   frames: PaletteData["frames"];
   /** the palette's name as the page shows it (name.ts) */
   name: () => string;
+  /** both names it may have, while the page does not know which its reader's is */
+  either: () => { glass: string; plain: string } | null;
   /** the server's palette as its files, while it is drawn as its page opened (FilePicture) */
   file: () => { seed: string; view: PaletteView; alt: string } | undefined;
   opened: () => string;
-  taken: (stage: Size) => Taken;
+  /** the palette as a copy or a download takes it, read `from` the editor or a part's own view of it (trail.ts) */
+  taken: (stage: Size, from?: PaletteEditor) => Taken;
   used: (action: "copy" | "download", format: string) => void;
   heart: Heart;
   /** the selection's export screen: while it stands the page steps away, kept as it was for Close */
   chosen: ReturnType<typeof createSelectionScreen>;
+  /** the address opens that screen over the page the server drew, and its code is still on its way */
+  behind: () => boolean;
 }
 
 function Page(props: PageProps) {
   const e = props.editor;
   let page!: HTMLElement;
+  let sheet!: HTMLElement;
   let stage: HTMLElement | undefined;
   let rail: HTMLElement | undefined;
   const [band, setBand] = createSignal<number | null>(null);
@@ -433,10 +602,12 @@ function Page(props: PageProps) {
   const narrow = props.narrow;
   /* a window too low for the sheet's name under the first screen: the styles put its row away, and the height the
      sheet reports for it must not bring it back */
-  const low = createMedia(`(max-height: ${LOW}px)`);
-  /* the side stands beside the page, or its rows follow the strip */
+  const low = createMedia(`(max-height: ${LOW}px)`, props.live);
+  /* the side stands beside the page, or its rows follow the strip. Until the page is live its styles choose, so every
+     place one may stand in is there (Editor.module.css, `.boot`) */
   const sided = () => props.panel.open() || narrow();
   const railed = () => !props.panel.open() && !narrow();
+  const unsure = () => !props.live();
   /* The page's scroll, read once a frame: it has left its rest; the sheet's name has come up a press and a gap, clear
      of the press at the page's corner; the strip is at its place under the header, so the picture is covered; and which
      of the two screens is nearer, for the press that leads to the other. */
@@ -465,7 +636,10 @@ function Page(props: PageProps) {
     /* The observer's first report, after the first layout, reads the scroll, so nothing here forces a layout; a
        page that changes size has another reach. It is read in the next frame: a write in the observer's own callback
        lays the page out again while the browser is still telling of the last layout, which it reports as an error. */
-    const sizes = new ResizeObserver(soon);
+    const sizes = new ResizeObserver(() => {
+      grown();
+      soon();
+    });
     sizes.observe(page);
     addEventListener("scroll", soon, { passive: true });
     return () => {
@@ -475,38 +649,117 @@ function Page(props: PageProps) {
     };
   });
   const go = (top: number) => scrollTo({ top, behavior: reducesNow() ? "auto" : "smooth" });
-  /* What stands under the first screen comes once the first screen stands. Beside the page the sheet's name shows
-     under the picture and sizes it, so there the sheet is the first screen's own and comes with it, its code with the
-     editor's (page.ts). */
-  const [late, setLate] = createSignal(!untrack(narrow));
-  onSettled(() => {
-    if (untrack(late)) return;
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(() => setLate(true), { timeout: 1000 });
-      return () => cancelIdleCallback(id);
+  /* What stands under the first screen comes once its reader is near it. It is there from the first frame beside the
+     side of a page the browser opens itself, and wherever a reader comes back to it. */
+  const { returning, grown } = props.back;
+  const cameBack = untrack(returning);
+  const whole = cameBack || untrack(() => !props.sent && !narrow());
+  /* and the picture over it has the height its name's row leaves it, which it hears a frame later otherwise */
+  createEffect(
+    () => returning() && !narrow() && props.name(),
+    named => {
+      if (named) setBand(bandOf(sheet));
     }
-    const id = setTimeout(() => setLate(true), 50);
-    return () => clearTimeout(id);
+  );
+  const [near, setNear] = createSignal(false);
+  onSettled(() => {
+    const seen = new IntersectionObserver(
+      entries => {
+        if (!entries[entries.length - 1].isIntersecting) return;
+        setNear(true);
+        seen.disconnect();
+      },
+      { rootMargin: "50% 0px" }
+    );
+    seen.observe(sheet);
+    return () => seen.disconnect();
+  });
+  const part = createPart(
+    SheetPart,
+    () => props.live() && (near() || returning()),
+    () => whole,
+    returning
+  );
+  /* its code is asked for once the first presses are likely past, wherever the reader is: one who comes to it with no
+     connection, or after another build has taken this one's place, finds it all the same */
+  createEffect(
+    () => props.live() && codeNear(),
+    on => {
+      if (!on) return;
+      let off = () => {};
+      const timer = setTimeout(() => {
+        off = inTurn(() => void SheetPart.load().catch(() => {}));
+      }, SHEET_CODE_MS);
+      return () => {
+        clearTimeout(timer);
+        off();
+      };
+    }
+  );
+  const sheetNear = createNear(() => sheet);
+  const parts = createMemo(() => {
+    const made = part();
+    return made
+      ? untrack(() => {
+          const editor = trail(e, returning, sheetNear);
+          return made.createSheet({
+            editor,
+            sheet: () => sheet,
+            whole: whole || printing(),
+            returning,
+            rest: props.rest,
+            facts: props.facts,
+            frames: props.frames,
+            name: props.name,
+            opened: props.opened,
+            taken: () => props.taken(stageSize()),
+            written: () => props.taken(stageSize(), editor),
+            used: props.used,
+            clear: docked,
+            /* a page come back to has a reader, who may not have moved on it yet */
+            engaged: () => engaged() || cameBack,
+            selection: props.chosen.press
+          });
+        })
+      : null;
+  });
+  const stageEditor = trail(e, () => !docked());
+  /* what stood in for the page while it started is nobody's: no part drew it here, so it is taken out by hand, with the
+     room its script measured, which the page now says of itself */
+  createEffect(props.live, on => {
+    if (!on) return;
+    for (const old of page.querySelectorAll(":scope > script, :scope > .palette-static"))
+      old.remove();
+    page.style.removeProperty("--dock-h");
   });
   return (
     <main
       ref={page}
       id="main"
-      class={styles.page}
-      hidden={props.chosen.open()}
+      class={[styles.page, { [styles.boot]: unsure() }]}
+      hidden={props.chosen.open() || (props.live() && props.behind())}
       data-alone={sided() ? undefined : ""}
       data-railed={railed() ? "" : undefined}
       data-beside-scrollbar=""
-      style={band() !== null && !narrow() && !low() ? { "--peek": `${band()}px` } : undefined}
+      style={
+        band() !== null && !narrow() && !low() && !printing()
+          ? { "--peek": `${band()}px` }
+          : undefined
+      }
     >
+      {/* the page a crawler reads, and a reader whose scripts never come: gone with the boot */}
+      <Show when={unsure()}>
+        <NoHydration>{staticPart(props.data)}</NoHydration>
+      </Show>
       {/* the parts stand in the order they are read and the keyboard walks them: beside the page the side comes first;
           where its rows follow the strip, after the strip */}
       <Show when={sided() && !narrow()}>
-        <Side {...props} narrow={false} />
+        <Aside {...props} narrow={false} />
       </Show>
       <div class={styles.scrolled}>
         <Stage
           {...props}
+          editor={stageEditor}
           moved={moved()}
           raised={raised()}
           docked={docked()}
@@ -516,10 +769,9 @@ function Page(props: PageProps) {
             stage = el;
           }}
         />
-        <Show when={railed()}>
-          <Rail
-            editor={e}
-            panel={props.panel}
+        <Show when={unsure() || railed()}>
+          <RailDock
+            {...props}
             out={docked()}
             ref={el => {
               rail = el;
@@ -532,29 +784,24 @@ function Page(props: PageProps) {
           marked={sided()}
           onCopy={() => props.used("copy", "hex")}
         />
-        {/* where the controls follow the strip they are under the first screen, and come with the sheet */}
-        <Show when={narrow() && late()}>
-          <Side {...props} narrow />
+        <Show when={unsure() || narrow() || printing()}>
+          <Aside {...props} narrow />
         </Show>
-        <Show when={late()}>
-          <Loading>
-            <Sheet
-              editor={e}
-              rest={props.rest}
-              facts={props.facts}
-              frames={props.frames}
-              name={props.name}
-              opened={props.opened}
-              taken={() => props.taken(stageSize())}
-              used={props.used}
-              resting={!raised()}
-              clear={docked()}
-              onBand={height => setBand(height)}
-              actions={<Tools editor={e} heart={props.heart} paper />}
-              selection={props.chosen.press()}
-            />
-          </Loading>
-        </Show>
+        <PaletteSheet
+          ref={el => {
+            sheet = el;
+          }}
+          title={<Name either={props.either}>{parts()?.title() ?? props.name()}</Name>}
+          titleAs={unsure() ? "div" : undefined}
+          onBand={height => setBand(height)}
+          resting={!raised()}
+          actions={<Tools editor={e} heart={props.heart} paper />}
+          line={parts()?.line()}
+          words={parts()?.words()}
+          figures={parts()?.figures()}
+        >
+          {parts()?.list()}
+        </PaletteSheet>
       </div>
       <BackToTop
         shown={!narrow() || docked()}
@@ -569,7 +816,81 @@ function Page(props: PageProps) {
       <span class={styles.floats} data-away={moved() ? undefined : ""} inert={!moved()}>
         {props.chosen.float()}
       </span>
+      <Show when={unsure()}>
+        <NoHydration>
+          <script innerHTML={import.meta.env.SSR ? FIT_SCRIPT : ""} />
+        </NoHydration>
+      </Show>
     </main>
+  );
+}
+
+/** The palette's name, or both it may have while the page does not know its reader's, the styles choosing. */
+function Name(props: { either: PageProps["either"]; children: Element }) {
+  return (
+    <Show when={props.either()} fallback={props.children}>
+      {names => (
+        <>
+          <span class={styles.glassOn}>{names().glass}</span>
+          <span class={styles.glassOff}>{names().plain}</span>
+        </>
+      )}
+    </Show>
+  );
+}
+
+/** The side's place: beside the page, or after the strip where a window has no room for a side. Its rows come into it
+    with their own code, and it is named once it holds them. */
+function Aside(props: Omit<PageProps, "narrow"> & { narrow: boolean }) {
+  let side!: HTMLElement;
+  const part = createPart(
+    SidePart,
+    props.live,
+    () => props.live() && (!props.narrow || printing())
+  );
+  const label = () => (part() ? t("Editor") : undefined);
+  return (
+    <aside
+      ref={side}
+      class={styles.side}
+      data-narrow={props.narrow ? "" : undefined}
+      aria-label={label()}
+    >
+      <Show when={part()}>
+        {made => {
+          const { Side } = untrack(made);
+          return <Side editor={props.editor} save={props.save} narrow={props.narrow} side={side} />;
+        }}
+      </Show>
+    </aside>
+  );
+}
+
+/** The keyframe rail's place between the picture and the strip, while the side is away: its line until its handles
+    come. */
+function RailDock(props: PageProps & { out: boolean; ref: (el: HTMLElement) => void }) {
+  const part = createPart(SidePart, props.live, props.live);
+  return (
+    <div
+      ref={props.ref}
+      class={styles.railDock}
+      data-out={props.out ? "" : undefined}
+      inert={props.out}
+    >
+      <Show
+        when={part()}
+        fallback={
+          <div class={styles.rail}>
+            <i class={styles.railLine} />
+          </div>
+        }
+      >
+        {made => {
+          const { Rail } = untrack(made);
+          return <Rail editor={props.editor} panel={props.panel} />;
+        }}
+      </Show>
+    </div>
   );
 }
 
@@ -660,31 +981,46 @@ function Stage(
      always has them */
   const [shown, setShown] = createSignal(false);
   let finger = false;
-  /* the artwork never flashes: a press that turns it back waits a moment, the state behind it never does */
+  /* the artwork never flashes: a press that turns it back waits a moment, the state behind it never does. An effect's
+     colors are held as the gradient's are: a held key turns the palette faster than three times a second, and the
+     glass repaints the whole picture */
   const calm = createFlashGuard(e.shownStops, lights);
-  /* the picture with its finish: a soft one blurred from the palette's own colors, held by the flash guard as the
-     glass's are, and under a soft effect the gradient its files lay there (effect-under.ts), whatever the gradient was
-     set to before the effect was picked; the grain over either */
+  const calmPalette = createFlashGuard(e.shownPalette, P => lights(stopsOf6(P)));
+  /* The effect the page names for its picture: none for an address that names no style until this browser's own choice
+     is known, though the glass, which most readers play over one, is drawn already (GlassLayer's `choice`). */
+  const said = () => (e.effects.known() ? e.effect() : (props.data.page.effect ?? null));
+  /* the gradient under everything, in both of a screen's color spaces, since the styles choose, as they do of the
+     server's: a soft one blurred from the palette's own colors, and under a soft effect the gradient its files lay
+     there (effect-under.ts), whatever the gradient was set to before the effect was picked */
   const art = () => {
-    const kind = e.shownEffect();
+    const kind = e.effects.known() ? e.shownEffect() : (said()?.kind ?? null);
     const soft = e.softIn(kind);
     /* at the angle of what shows: an effect's own where it stands upright, the page's under a gradient */
     const angle = e.angleIn(kind);
-    if (kind && soft) return effectUnderCss(calmPalette(), kind, angle, soft, e.wide());
+    const both = (paint: (wide: boolean) => string) => ({
+      "--art": paint(false),
+      "--art-p3": paint(true)
+    });
+    if (kind && soft) return both(wide => effectUnderCss(calmPalette(), kind, angle, soft, wide));
+    const style = e.shownStyle();
     if (!soft)
-      return gradientCss(
-        calm().map(s => s.paint ?? s.hex),
-        e.shownStyle(),
-        angle
+      return both(wide =>
+        gradientCss(
+          calm().map(s => (wide ? s.p3 : s.hex)),
+          style,
+          angle
+        )
       );
     const P = calmPalette();
-    return pictureCss(
-      pictureOf(
-        sampleStops(P, Math.max(e.steps(), P.anchors.length)),
-        { style: e.shownStyle(), soft },
-        e.wide()
-      ),
-      angle
+    const d = drawnStops(sampleStops(P, Math.max(e.steps(), P.anchors.length)), { style, soft });
+    return both(wide =>
+      gradientCss(
+        d.stops.map(s => (wide ? toCssP3(lchToP3(...s.lch)) : s.hex)),
+        d.style,
+        angle,
+        undefined,
+        d.at
+      )
     );
   };
   /* a soft effect that lets the page through (engine/effect.ts effectBare: the strings on a translucent or clear
@@ -694,10 +1030,6 @@ function Stage(
     const kind = e.shownEffect();
     return !!kind && !!e.softIn(kind) && effectBare(kind, e.effects.settings(kind).look);
   };
-  const under = () => (onPage() ? "var(--color-bg)" : art());
-  /* what the picture is to a screen reader: the gradient, or while an effect plays the page's own name for it, which
-     names the effect as its title and heading do ("Duotone beige to red sandstone") */
-  const label = () => (e.effect() ? props.name() : t("The gradient"));
   /* an effect's soft: its layer blurred by a share of the stage's longer side (engine/view.ts effectSoftShare), its
      edges going to the gradient under it rather than to the page */
   const fxBlur = () => {
@@ -705,6 +1037,13 @@ function Stage(
     const soft = e.softIn(kind);
     return kind && soft ? `blur(${(effectSoftShare(soft) * 100).toFixed(3)}cqmax)` : undefined;
   };
+  const picture = () => ({
+    ...(onPage() ? { "--art": "var(--color-bg)", "--art-p3": "var(--color-bg)" } : art()),
+    "--fx-blur": fxBlur()
+  });
+  /* what the picture is to a screen reader: the gradient, or while an effect plays the page's own name for it, which
+     names the effect as its title and heading do ("Duotone beige to red sandstone") */
+  const label = () => (said() ? props.name() : t("The gradient"));
   /* the grain over the picture, the gradient's or an effect's: the tile at full strength at the grain's opacity, so a
      grain being set changes no file and nothing flickers as one comes (lib/picture.ts) */
   const grainLayer = () => (
@@ -725,14 +1064,24 @@ function Stage(
     if (peek !== undefined) return peek;
     return e.size() ? resolveSize(e.size(), props.stage) : null;
   };
+  /* a size with an auto side is the stage's own shape, which the server cannot know: its stage stands empty until the
+     page has measured it */
+  const [measured, setMeasured] = createSignal(untrack(() => !props.sent));
+  const unmeasured = () => {
+    const size = e.size();
+    return !measured() && !!size && !isFixedSize(size);
+  };
   onSettled(() => {
+    /* a tap made while the page started has shown them already (boot.ts) */
+    if (el.hasAttribute("data-shown")) setShown(true);
     const away = (event: PointerEvent) => {
       if (shown() && !el.contains(event.target as Node)) setShown(false);
     };
     document.addEventListener("pointerdown", away, true);
     const sizes = new ResizeObserver(() => {
-      if (el.clientWidth)
-        props.onStage({ width: Math.round(el.clientWidth), height: Math.round(el.clientHeight) });
+      if (!el.clientWidth) return;
+      props.onStage({ width: Math.round(el.clientWidth), height: Math.round(el.clientHeight) });
+      setMeasured(true);
     });
     sizes.observe(el);
     return () => {
@@ -741,9 +1090,11 @@ function Stage(
       setSizePeek(undefined);
     };
   });
+  const formats = createFormats(props.live);
   const copy = async (f: Format) => {
     try {
-      await copyFormat(f, props.taken(props.stage));
+      const take = props.taken(props.stage);
+      await formats(made => made.copyFormat(f, take));
       props.used("copy", f);
       return true;
     } catch (error) {
@@ -757,7 +1108,8 @@ function Stage(
   };
   const link = async (f: Format) => {
     try {
-      await copyLink(f, props.taken(props.stage));
+      const take = props.taken(props.stage);
+      await formats(made => made.copyLink(f, take));
       props.used("copy", `link:${f}`);
       return true;
     } catch {
@@ -765,11 +1117,13 @@ function Stage(
       return false;
     }
   };
-  const download = (f: Format) =>
-    saveFormat(f, props.taken(props.stage)).then(
+  const download = (f: Format) => {
+    const take = props.taken(props.stage);
+    return formats(made => made.saveFormat(f, take)).then(
       () => props.used("download", f),
       () => toast(t("Couldn't download the file."))
     );
+  };
   /* The effect's MP4, made in this browser as it is asked for: its making (video-download.ts) and its chip's ring
      (MakingIcon.tsx) come with the first press, never with the page. The chip shows how far along it is, and a press
      on it while it is made stops it, as the stage going does. A making is of the clip on the stage as the press found
@@ -805,7 +1159,9 @@ function Stage(
     try {
       const [clips, ring] = await (import.meta.env.SSR
         ? (new Promise(() => {}) as never)
-        : Promise.all([import("./video-download.ts"), import("@grabient/ui/MakingIcon.tsx")]));
+        : pressed(() =>
+            Promise.all([import("./video-download.ts"), import("@grabient/ui/MakingIcon.tsx")])
+          ));
       const shown = (done: number) => {
         if (!stop.signal.aborted)
           setMaking({
@@ -842,31 +1198,37 @@ function Stage(
     }
   };
   const similar = () => similarHref(e.seed(), rememberedView());
-  /* the fluted glass over the gradient while it plays, its colors held by the flash guard as the gradient's are: a
-     held key turns the palette faster than three times a second, and the glass repaints the whole picture */
-  const calmPalette = createFlashGuard(e.shownPalette, P => lights(stopsOf6(P)));
+  /* The layer an effect plays in, over the gradient: the server draws the one the page opens on, its still painted from
+     the head by the name its holder says (server/glass-still.ts, blob-still.ts, fx-still.ts), and the page takes that up
+     where it stands, so the first frame is the last one that is not the player's. Each reads its settings through a
+     memo, which tells of a change of them alone. The fluted glass's: */
+  const glassSettings = createMemo(() => e.effects.settings("glass"));
   const glassLayer = () => (
     <Show when={e.shownEffect() === "glass"}>
       <GlassLayer
         palette={calmPalette()}
         view={{
-          speed: e.effects.settings("glass").speed,
-          fps: e.effects.settings("glass").fps,
+          speed: glassSettings().speed,
+          fps: glassSettings().fps,
           angle: e.angleIn("glass"),
-          shape: e.effects.settings("glass").look.shape
+          shape: glassSettings().look.shape
         }}
+        choice={!e.effects.known() && !props.data.page.styled}
       />
     </Show>
   );
-  /* the blob over the gradient while it plays, its colors held by the flash guard too; its shape the palette's own
-     suggestion until one is set, as choosing it gives, for a tile under the pointer that shows it before it is chosen */
-  const blobSettings = () => {
+  /* the blob's, its shape the palette's own suggestion until one is set, as choosing it gives, for a tile under the
+     pointer that shows it before it is chosen */
+  const blobSettings = createMemo(() => {
     const s = e.effects.settings("blob");
     return s.look.shape === null ? { ...s, look: { ...s.look, shape: blobShapeOf(e.seed()) } } : s;
-  };
+  });
+  /* the kind of the layer the server drew, where it drew one of the lazy ones */
+  const sent = untrack(() => (props.sent ? props.data.page.effect?.kind : undefined));
+  const BlobLayer = sent === "blob" ? SentBlobLayer : OwnBlobLayer;
   const blobLayer = () => (
     <Show when={e.shownEffect() === "blob"}>
-      {/* while its code comes, the still the first screen showed stands in its place (server/blob-still.ts) */}
+      {/* while its code comes, its still by the same name in its place */}
       <Loading
         fallback={
           <div class={styles.blob}>
@@ -881,49 +1243,38 @@ function Stage(
       </Loading>
     </Show>
   );
-  /* a vector effect over the gradient while it plays (EFFECT_KINDS), its colors held by the flash guard as
-     well; while its code comes, the still the first screen showed stands in its place (server/fx-still.ts), on the
-     page's own ground where the effect's ground lets the page through, as the first screen and the layer lay it
-     (Boot.tsx, FxLayer.tsx: without it the gradient under the layer showed through an aurora's clear range from the
-     editor's arrival until the layer's code came; John, 17 Nov 2026: "why do i see a lienar gradient flash when the
-     page loads?"). One layer
-     a kind, each shown by a plain test as the glass's and the blob's are: a layer keeps the kind it was made for (its
-     player plays that kind), so another kind is another layer, and nothing reads a kind its condition no longer holds
-     while a tile under the pointer turns the picture to another style and back */
-  const fxLayerOf = (kind: VectorKind) => (
-    <Show when={e.shownEffect() === kind}>
-      <Loading
-        fallback={
-          <div
-            class={styles.fx}
-            data-bare={effectBare(kind, e.effects.settings(kind).look) ? "" : undefined}
-            data-cut={effectBare(kind, e.effects.settings(kind).look) ? "" : undefined}
-          >
-            <div
-              class={styles.glassStill}
-              data-fx-still={fxStillKey(
-                kind,
-                encodePalette(calmPalette()),
-                fxLookOf(e.effects.settings(kind).look, e.angleIn(kind))
-              )}
-              data-fx-stage={fxStillKey(
-                kind,
-                encodePalette(calmPalette()),
-                fxLookOf(e.effects.settings(kind).look, e.angleIn(kind))
-              )}
-            />
-          </div>
-        }
-      >
-        <FxLayer
-          kind={kind}
-          palette={calmPalette()}
-          settings={e.effects.settings(kind)}
-          angle={e.angleIn(kind)}
-        />
-      </Loading>
-    </Show>
-  );
+  /* a vector effect's (EFFECT_KINDS): while its code comes, its still by the same name in its place, on the page's own
+     ground where the effect's ground lets the page through, as the layer lays it (FxLayer.tsx: without it the gradient
+     under the layer showed through an aurora's clear range from the editor's arrival until the layer's code came; John,
+     17 Nov 2026: "why do i see a lienar gradient flash when the page loads?"). One layer a kind, each shown by a plain
+     test as the glass's and the blob's are: a layer keeps the kind it was made for (its player plays that kind), so
+     another kind is another layer, and nothing reads a kind its condition no longer holds while a tile under the
+     pointer turns the picture to another style and back */
+  const fxLayerOf = (kind: VectorKind) => {
+    const FxLayer = sent === kind ? SentFxLayer : OwnFxLayer;
+    const settings = createMemo(() => e.effects.settings(kind));
+    const bare = () => (effectBare(kind, settings().look) ? "" : undefined);
+    const still = () =>
+      fxStillKey(kind, encodePalette(calmPalette()), fxLookOf(settings().look, e.angleIn(kind)));
+    return (
+      <Show when={e.shownEffect() === kind}>
+        <Loading
+          fallback={
+            <div class={styles.fx} data-bare={bare()} data-cut={bare()}>
+              <div class={styles.glassStill} data-fx-still={still()} data-fx-stage={still()} />
+            </div>
+          }
+        >
+          <FxLayer
+            kind={kind}
+            palette={calmPalette()}
+            settings={settings()}
+            angle={e.angleIn(kind)}
+          />
+        </Loading>
+      </Show>
+    );
+  };
   /* every vector kind's layer, as EFFECT_KINDS names them */
   const fxLayer = () => <>{EFFECTS.filter(isVectorKind).map(fxLayerOf)}</>;
   return (
@@ -934,6 +1285,7 @@ function Stage(
         props.ref(div);
       }}
       class={styles.stage}
+      data-picture-stage=""
       data-shown={shown() ? "" : undefined}
       data-out={props.docked ? "" : undefined}
       inert={props.docked}
@@ -941,8 +1293,9 @@ function Stage(
         finger = event.pointerType === "touch";
       }}
       onClick={event => {
-        if ((event.target as Element).closest("a, button, input, [role='dialog']")) return;
-        if (finger) setShown(!shown());
+        if ((event.target as HTMLElement).closest("a, button, input, [role='dialog']")) return;
+        /* a tap made before the page was live is told again by its click alone, which says a finger's where it can */
+        if (finger || ("pointerType" in event && event.pointerType === "touch")) setShown(!shown());
       }}
     >
       <Show
@@ -959,15 +1312,7 @@ function Stage(
                 />
               )}
             </Show>
-            <div
-              class={styles.paint}
-              role="img"
-              aria-label={label()}
-              style={{
-                background: under(),
-                "--fx-blur": fxBlur()
-              }}
-            >
+            <div class={styles.paint} role="img" aria-label={label()} style={picture()}>
               {glassLayer()}
               {blobLayer()}
               {fxLayer()}
@@ -977,27 +1322,28 @@ function Stage(
         }
       >
         {size => (
-          <div
-            class={styles.fitted}
-            role="img"
-            aria-label={label()}
-            style={{
-              "--ar": String(size().width / size().height),
-              "--w": `${size().width}px`,
-              background: under(),
-              "--fx-blur": fxBlur()
-            }}
-          >
-            {glassLayer()}
-            {blobLayer()}
-            {fxLayer()}
-            {grainLayer()}
-          </div>
+          <Show when={!unmeasured()}>
+            <div
+              class={styles.fitted}
+              role="img"
+              aria-label={label()}
+              style={{
+                "--ar": String(size().width / size().height),
+                "--w": `${size().width}px`,
+                ...picture()
+              }}
+            >
+              {glassLayer()}
+              {blobLayer()}
+              {fxLayer()}
+              {grainLayer()}
+            </div>
+          </Show>
         )}
       </Show>
       {/* the name at the picture's foot, on a phone, where the sheet's name row is under the first screen */}
       <p class={styles.caption} dir="auto" aria-hidden="true">
-        {props.name()}
+        <Name either={props.either}>{props.name()}</Name>
       </p>
       {/* the palettes like this one, where a card has its Edit; it goes with the presses beside it */}
       <div class={styles.topStart} data-away={props.raised ? "" : undefined}>
@@ -1040,7 +1386,11 @@ function Stage(
           />
         </span>
       </div>
-      <div class={styles.bottomEnd} data-away={props.moved ? "" : undefined}>
+      <div
+        class={styles.bottomEnd}
+        data-away={props.moved ? "" : undefined}
+        data-choice={e.effects.known() || props.data.page.styled ? undefined : ""}
+      >
         <span class={styles.waits}>
           <FormatStrip
             size="lg"
@@ -1055,128 +1405,6 @@ function Stage(
             onLink={link}
           />
         </span>
-      </div>
-    </div>
-  );
-}
-
-/** The keyframe rail, while the side is away: between the picture and the strip. Holding a keyframe brings the side
-    back, where its numbers are. */
-function Rail(props: {
-  editor: PaletteEditor;
-  panel: Panel;
-  out: boolean;
-  /** the rail's box while it stands, for the page to measure */
-  ref: (el: HTMLElement | undefined) => void;
-}) {
-  const e = props.editor;
-  let rail!: HTMLDivElement;
-  onCleanup(() => props.ref(undefined));
-  const reveal = () =>
-    queueMicrotask(() => {
-      if (e.held().length && !props.panel.open()) props.panel.toggle();
-    });
-  /* a finger's long press adds a keyframe to the hold or lets it go, as Ctrl or Cmd does; its click is swallowed */
-  let pressed = -1;
-  let longed = false;
-  const hold = createHold(() => {
-    if (pressed < 0) return;
-    longed = true;
-    e.pick(pressed, "toggle");
-    reveal();
-  });
-  /* the side comes back and the rail goes: the keyboard moves to the same keyframe among the side's chips */
-  const handOn = (j: number) => {
-    if (!rail.contains(document.activeElement)) return;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>(`aside [role="listbox"] [data-i="${j}"]`)?.focus()
-      )
-    );
-  };
-  const x = (i: number) => (e.K() > 1 ? (i / (e.K() - 1)) * 100 : 50);
-  return (
-    <div
-      ref={div => {
-        rail = div;
-        props.ref(div);
-      }}
-      class={styles.railDock}
-      data-out={props.out ? "" : undefined}
-      inert={props.out}
-    >
-      <div
-        class={styles.rail}
-        dir="ltr"
-        role="listbox"
-        aria-multiselectable="true"
-        aria-label={t("Keyframes")}
-      >
-        <i class={styles.railLine} aria-hidden="true" />
-        <For each={e.shownKeyframes()} keyed={false}>
-          {(stop, i) => (
-            <button
-              type="button"
-              role="option"
-              class={styles.handle}
-              data-held={e.held().includes(i) ? "" : undefined}
-              aria-selected={e.held().includes(i) ? "true" : "false"}
-              aria-label={t("Keyframe {number}, {hex}", { number: i + 1, hex: stop().hex })}
-              tabindex={i === Math.max(0, e.lead()) ? 0 : -1}
-              style={{ "--x": `${x(i).toFixed(2)}%`, "--c": stop().paint ?? stop().hex }}
-              ref={tooltip(() =>
-                t("Keyframe {number} · {hex}", { number: i + 1, hex: stop().hex })
-              )}
-              onKeyDown={event => {
-                const to =
-                  event.key === "ArrowRight"
-                    ? i + 1
-                    : event.key === "ArrowLeft"
-                      ? i - 1
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? e.K() - 1
-                          : null;
-                if (to === null) return;
-                event.preventDefault();
-                const j = Math.max(0, Math.min(e.K() - 1, to));
-                handOn(j);
-                e.pick(j, event.shiftKey ? "range" : "only");
-                reveal();
-              }}
-              onPointerDown={event => {
-                longed = false;
-                if (event.pointerType === "touch") {
-                  pressed = i;
-                  hold.down(event);
-                }
-              }}
-              onPointerMove={event => hold.move(event)}
-              onPointerUp={event => {
-                hold.up(event);
-                pressed = -1;
-              }}
-              onPointerCancel={() => {
-                hold.cancel();
-                pressed = -1;
-              }}
-              onContextMenu={event => event.preventDefault()}
-              onClick={event => {
-                if (longed) {
-                  longed = false;
-                  return;
-                }
-                handOn(i);
-                e.pick(
-                  i,
-                  event.shiftKey ? "range" : event.metaKey || event.ctrlKey ? "toggle" : "one"
-                );
-                reveal();
-              }}
-            />
-          )}
-        </For>
       </div>
     </div>
   );
@@ -1202,7 +1430,7 @@ function Strip(props: {
   return (
     <div class={styles.bar}>
       {/* the strip guards its own paint against flashing, as the picture does */}
-      <StopStrip
+      <PageStrip
         stops={e.shownStops()}
         marks={marks()}
         reading={e.reading()}
@@ -1210,164 +1438,5 @@ function Strip(props: {
         onCopy={props.onCopy}
       />
     </div>
-  );
-}
-
-/** The side: the keyframes, the three axes and the actions, then the hex of a keyframe held alone. */
-function Side(props: Omit<PageProps, "narrow"> & { narrow: boolean }) {
-  const e = props.editor;
-  let side!: HTMLElement;
-  let rows: HTMLDivElement | undefined;
-  let acts: HTMLDivElement | undefined;
-  const hex = () => e.shownKeyframes()[e.lead()]?.hex ?? "#000000";
-  /* the stop a plot or the color solid is being read at, as the strip lifts it, said again at the hex line's end; the
-     last one read stays while its line fades */
-  const read = createMemo(() => {
-    const at = e.reading();
-    const list = e.shownStops();
-    return at === null || !list.length ? null : list[stopNear(list.length, at)];
-  });
-  const lastRead = createMemo<ReturnType<typeof read>>(prev => read() ?? prev ?? null);
-  /* The plots share what the window leaves the side under its other rows, read from the rows themselves, so a plot's
-     own height takes no part in it. In a window too low for the plots at their least the side scrolls its rows. */
-  const [plotH, setPlotH] = createSignal(160);
-  onSettled(() => {
-    let frame = 0;
-    const size = () => {
-      frame = 0;
-      if (props.narrow || !rows || !acts) return;
-      const others = rows.offsetHeight + acts.offsetHeight - 3 * untrack(plotH);
-      setPlotH(
-        Math.max(PLOT_LEAST, Math.min(PLOT_MOST, Math.floor((side.clientHeight - others) / 3)))
-      );
-    };
-    const soon = () => {
-      if (!frame) frame = requestAnimationFrame(size);
-    };
-    const sizes = new ResizeObserver(soon);
-    sizes.observe(side);
-    if (rows) sizes.observe(rows);
-    if (acts) sizes.observe(acts);
-    soon();
-    return () => {
-      sizes.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  });
-  const height = () => (props.narrow ? PLOT_FLOW : plotH());
-  /* A field typed in on a touch screen beside the page: the keyboard takes the window's lower half, where most of the
-     side's fields stand, and the side is pinned, so no scroll of the page brings one up. The side gives its rows room
-     to rise and brings the field's row into the window's top third, as far as it needs; a field there already moves
-     nothing. When typing ends the room goes and the rows stand where they stood. */
-  let stood = -1;
-  const lift = (event: FocusEvent) => {
-    const field = event.target;
-    if (
-      props.narrow ||
-      !(field instanceof HTMLInputElement) ||
-      field.readOnly ||
-      !matchMedia("(pointer: coarse)").matches
-    )
-      return;
-    const row = (field.closest('[dir="ltr"]') ?? field).getBoundingClientRect();
-    const by = Math.min(
-      row.bottom - innerHeight * OVER_KEYS,
-      row.top - side.getBoundingClientRect().top - LIFT_GAP
-    );
-    if (by <= 0) return;
-    if (stood < 0) stood = side.scrollTop;
-    side.style.setProperty("--typing", TYPING_ROOM);
-    side.scrollTop += by;
-  };
-  const lower = (event: FocusEvent) => {
-    const next = event.relatedTarget;
-    if (stood < 0 || (next instanceof HTMLInputElement && !next.readOnly && side.contains(next)))
-      return;
-    side.style.removeProperty("--typing");
-    side.scrollTop = stood;
-    stood = -1;
-  };
-  /* Where the rows follow the strip they stand under the first screen, and each axis comes in a task of its own, so a
-     phone answers between them; beside the page they come at once, as the reader sees them. */
-  const [axes, setAxes] = createSignal(untrack(() => props.narrow) ? 0 : 3);
-  onSettled(() => {
-    if (untrack(axes) === 3) return;
-    let shown = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const next = () => {
-      setAxes(++shown);
-      if (shown < 3) timer = setTimeout(next, 0);
-    };
-    timer = setTimeout(next, 0);
-    return () => clearTimeout(timer);
-  });
-  return (
-    <aside
-      ref={side}
-      class={styles.side}
-      data-narrow={props.narrow ? "" : undefined}
-      aria-label={t("Editor")}
-      onFocusIn={lift}
-      onFocusOut={lower}
-    >
-      <div ref={rows} class={styles.rows}>
-        <div class={styles.section}>
-          <Keyframes
-            stops={e.shownKeyframes()}
-            selection={e.held()}
-            lead={e.lead() >= 0 ? e.lead() : undefined}
-            onPick={e.pick}
-            onSweep={e.sweep}
-            onRestore={e.restore}
-            min={K_MIN}
-            max={K_MAX}
-            onAdd={() => e.addKeyframe()}
-            onRemove={() => e.removeKeyframes()}
-            removeLabel={t(e.multi() ? msg("Remove keyframes") : msg("Remove keyframe"))}
-          />
-        </div>
-        <For each={(["l", "c", "h"] as const).slice(0, axes())}>
-          {axis => (
-            <div class={styles.section} data-ruled="">
-              <AxisRow editor={e} axis={axis} height={height()} />
-            </div>
-          )}
-        </For>
-      </div>
-      <div ref={acts} class={styles.section} data-ruled="">
-        <Actions editor={e} save={props.save} />
-        {/* the hex of a keyframe held alone; its line is kept while none is, so nothing moves */}
-        <div class={styles.hexRoom}>
-          <Show when={!e.whole() && !e.multi()}>
-            <HexField
-              quiet
-              value={hex()}
-              onCommit={value => e.setHex(value)}
-              onPick={value => void e.setHex(value, false)}
-              beside={() => (props.narrow ? undefined : side)}
-            />
-          </Show>
-          <span
-            class={styles.read}
-            data-unread={read() ? undefined : ""}
-            data-reading=""
-            aria-hidden="true"
-            dir="ltr"
-          >
-            <Show when={lastRead()}>
-              {stop => (
-                <>
-                  <span
-                    class={styles.readSwatch}
-                    style={{ background: stop().paint ?? stop().hex }}
-                  />
-                  <span>{stop().hex}</span>
-                </>
-              )}
-            </Show>
-          </span>
-        </div>
-      </div>
-    </aside>
   );
 }

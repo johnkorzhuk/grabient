@@ -8,7 +8,7 @@ import {
   paletteFile
 } from "../../lib/page-meta.ts";
 import { NO_LOCKS, readSeedPage, type SeedPage } from "./address.ts";
-import { metaPage } from "./StaticPalette.tsx";
+import { metaPage } from "./static-page.ts";
 
 /* What the palette route hands the page's metadata: the facts' saved view, with or without words written for it, is
    the page's address, which its canonical and its structured data name as the sitemap and IndexNow do. */

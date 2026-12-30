@@ -18,16 +18,15 @@ import {
 import { effectEmbedHtml } from "@grabient/engine/effect-embed.ts";
 import { hasVideo, VIDEO_KINDS } from "@grabient/engine/video-kinds.ts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { copyFormat, copyLink } from "./formats.ts";
 import {
-  copyFormat,
-  copyLink,
   effectCopyFormats,
   STRIP_EFFECT_COPY,
   STRIP_FILES,
   stageFileFormats,
   stageLinkFormats,
   type Taken
-} from "./formats.ts";
+} from "./taken.ts";
 
 /* whether the account signed in is an admin's, with the admin tools on */
 const account = vi.hoisted(() => ({ admin: false }));

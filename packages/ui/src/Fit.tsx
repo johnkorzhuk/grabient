@@ -44,13 +44,14 @@ export function Fit(props: {
           : t("Bad fit");
   if (isServer && useContext(StillContext)) {
     const { value, admin } = props;
+    const of = props.query ?? props.collection;
     const state = props.disabled ? " disabled" : "";
     const press = (vote: FitVote, name: string) => {
       const on = value === vote;
       return `<button type="button" class="${styles.press}"${on ? ' data-on=""' : ""}${vote === "down" && admin ? ' data-ruling=""' : ""} aria-pressed="${on ? "true" : "false"}" aria-label="${attr(name)}"${state}>${icon(vote === "up" ? "thumbUp" : "thumbDown", 17, on)}</button>`;
     };
     return markup([
-      `<fieldset class="${styles.row}" aria-label="${attr(t("Fit"))}">${press("up", upName())}${press("down", downName())}</fieldset>`
+      `<fieldset class="${styles.row}" aria-label="${attr(t("Fit"))}" data-for="${props.query ? "query" : "collection"}"${of === undefined ? "" : ` data-of="${attr(of)}"`}>${press("up", upName())}${press("down", downName())}</fieldset>`
     ]);
   }
   const thumb = (vote: FitVote, name: () => string) => (
@@ -69,7 +70,12 @@ export function Fit(props: {
     </button>
   );
   return (
-    <fieldset class={styles.row} aria-label={t("Fit")}>
+    <fieldset
+      class={styles.row}
+      aria-label={t("Fit")}
+      data-for={props.query ? "query" : "collection"}
+      data-of={props.query ?? props.collection}
+    >
       {thumb("up", upName)}
       {thumb("down", downName)}
     </fieldset>

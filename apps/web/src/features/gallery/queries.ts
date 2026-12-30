@@ -14,6 +14,7 @@ import {
   failed,
   freshFor,
   getJson,
+  neverFresh,
   READ_TIMEOUT,
   readAnswer
 } from "../../lib/query.ts";
@@ -48,6 +49,13 @@ import { HomeHead, PalettePage, SavedPage, SearchAnswer } from "./schema.ts";
 export const own = <T>(data: T): T => structuredClone(data);
 
 export { type Failed, failed };
+
+/** Whether an answer is this reader's own to go on from, by their account or by asking again: words only an account's
+    search reads, or reads whole, and an answer that is never fresh. */
+export const asksReader = (read: unknown): boolean =>
+  neverFresh(read) ||
+  (read as { tier?: string } | null)?.tier === "account" ||
+  !!(read as { partial?: unknown } | null)?.partial;
 
 /** How long a public list's answer, a search's or the home's stays fresh, in milliseconds; Rising's lists a minute, so a
     like shows within it. A page the server drew is kept at the edge no longer (load.ts). */

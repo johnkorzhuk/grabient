@@ -17,6 +17,13 @@ function reported(page: Page): string[] {
   });
   return reports;
 }
+/** Has a page's own document refused as the app reads it, so the app draws the page from the API's answers, which the
+    tests stand in for: the page an account's reader is given, and anyone's whose document does not come. */
+const fromApi = (page: Page, ...paths: string[]) =>
+  page.route(
+    url => paths.includes(url.pathname),
+    route => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback())
+  );
 /** Searches from the page's own field. */
 async function search(page: Page, words: string) {
   const field = page.getByRole("searchbox");
@@ -54,7 +61,7 @@ test("a change of view keeps the pages that joined and the depth the reader scro
   expect(await page.evaluate(() => scrollY)).toBe(depth);
 });
 
-test("a list scrolled shifts nothing: rows leave and join the window and every box stays where it stood", async ({
+test("a list scrolled shifts nothing: pages join and every box stays where it stood", async ({
   page
 }) => {
   /* what the browser itself counts as the page shifting (Cumulative Layout Shift), from the page's first frame */
@@ -79,9 +86,8 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
   });
   await page.goto("/palettes");
   await live(page);
-  const feed = page.locator("[data-count]").first();
   await page.mouse.move(600, 600);
-  /* down past the rows the window lets go, then back to the top: the wheel is no press, so a shift after it counts
+  /* down past the pages that join, then back to the top: the wheel is no press, so a shift after it counts
      as a click's would not */
   await expect
     .poll(
@@ -93,14 +99,6 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
       { timeout: 20_000 }
     )
     .toBeGreaterThan(3500);
-  /* the rows above are stood in by padding, which is the grid's own, the cards' parent: on the feed around it the
-     grid's box moved a row at every swap */
-  const padded = await feed.evaluate(el => ({
-    feed: Number.parseFloat(getComputedStyle(el).paddingTop),
-    grid: Number.parseFloat(
-      getComputedStyle(el.querySelector("article")!.parentElement!).paddingTop
-    )
-  }));
   await expect
     .poll(
       async () => {
@@ -116,8 +114,6 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
     () => (window as unknown as { __shifts: { value: number; moved: string[] }[] }).__shifts
   );
   expect(shifts, JSON.stringify(shifts.slice(0, 4))).toEqual([]);
-  expect(padded.grid).toBeGreaterThan(700);
-  expect(padded.feed).toBe(0);
 });
 
 test("a document that opens on a list takes its view, which the wordmark leads home in", async ({
@@ -147,31 +143,34 @@ test("the home reached in the app leaves out the links for readers without scrip
   await expect(page.locator("main noscript")).toHaveCount(0);
 });
 
-test("the home searched reads the collections list's own page, which the list then asks for no more", async ({
+test("the home searched comes whole, and so does the collections list it leads to, each asked for once", async ({
   page
 }) => {
   const reports = reported(page);
   const asked: string[] = [];
   page.on("request", request => {
     const url = new URL(request.url());
-    if (url.pathname === "/api/collections") asked.push(url.search);
+    if (url.pathname === "/api/collections") asked.push(`list ${url.search}`);
+    if (url.pathname === "/collections") asked.push(`page ${url.search}`);
   });
   await page.goto("/");
   await live(page);
   await search(page, "blue");
-  // as the list asks: the popular order, and the words read through the model
-  await expect.poll(() => asked[0]).toBe("?sort=popular&page=1&limit=24&q=blue&model=1");
   await expect(page.getByRole("heading", { name: "Trending: blue" })).toBeVisible();
+  // the home's page came whole, its collections with it
+  expect(asked).toEqual([]);
   await page.locator('main a[href="/collections?q=blue"]').click();
   await expect(page).toHaveURL(/\/collections\?q=blue$/);
   await expect(page.locator("main h1")).toBeVisible();
-  expect(asked.filter(query => query.includes("page=1&"))).toHaveLength(1);
+  await page.waitForTimeout(500);
+  expect(asked).toEqual(["page ?q=blue"]);
   expect(reports).toEqual([]);
 });
 
 test("the home shows a search cut short as its answer, and a read that fails leaves that answer standing", async ({
   page
 }) => {
+  await fromApi(page, "/");
   const reports = reported(page);
   const words = (url: URL) => (url.pathname === "/api/hot" ? url.searchParams.get("q") : null);
   // an allowance ran out: the route answers 429 with what the search found as its body
@@ -210,32 +209,31 @@ test("the home shows a search cut short as its answer, and a read that fails lea
   expect(reports).toEqual([]);
 });
 
-test("a list whose read fails keeps the cards of the list before it, beside Retry", async ({
-  page
-}) => {
+test("a list whose read fails says so beside Retry, which reads it", async ({ page }) => {
+  await fromApi(page, "/palettes/rising");
   const reports = reported(page);
+  let failing = true;
   await page.route(
     url => url.pathname === "/api/palettes" && url.searchParams.get("sort") === "rising",
-    route => route.abort()
+    route => (failing ? route.abort() : route.continue())
   );
   await page.goto("/palettes");
   await live(page);
-  const feed = page.locator("[data-count]").first();
-  const first = await feed.locator("article a[href]").first().getAttribute("href");
   await page.locator('main a[href="/palettes/rising"]').click();
   await expect(page).toHaveURL(/\/palettes\/rising$/);
-  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
   await expect(page.locator("main")).toContainText("Couldn't load palettes.");
-  await expect(feed).toHaveAttribute("data-count", "24");
-  await expect(feed.locator("article a[href]").first()).toHaveAttribute("href", first ?? "");
+  await expect(page.getByRole("heading", { name: "Rising", level: 2 })).toBeVisible();
+  failing = false;
+  await retry.click();
+  await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", "24");
+  await expect(retry).toHaveCount(0);
   expect(reports).toEqual([]);
 });
 
-for (const [path, read] of [
-  ["/palettes", "/api/palettes"],
-  ["/", "/api/hot"]
-] as const) {
-  test(`${path} left until its palettes are old reads them again once, saying so while its cards stand`, async ({
+for (const path of ["/palettes", "/"])
+  test(`${path} opened with palettes read a while ago stands as it came: nothing on it is read or drawn again`, async ({
     page
   }) => {
     // the browser's clock six minutes on: what the server read is past its five minutes
@@ -244,22 +242,17 @@ for (const [path, read] of [
       Date.now = () => now() + 6 * 60_000;
     });
     const asked: string[] = [];
-    await page.route(
-      url => url.pathname === read,
-      async route => {
-        asked.push(read);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        await route.continue();
-      }
-    );
+    page.on("request", request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) asked.push(pathname);
+    });
     await page.goto(path);
-    const line = page.locator("main p[role=status]").last();
-    await expect(line).toHaveText("Updating…");
+    await live(page);
     await expect(page.locator("main article").first()).toBeVisible();
-    await expect(line).toHaveText("");
-    expect(asked).toEqual([read]);
+    await page.waitForTimeout(1500);
+    await expect(page.locator("main p[role=status]").last()).toHaveText("");
+    expect(asked).toEqual([]);
   });
-}
 
 /* With no connection, on the build a deploy serves. A list the service worker never kept opens from its shell: its own
    frame, with why it cannot be read in the list's place, until the connection returns and the list and its tags are
@@ -487,19 +480,28 @@ test("a tile pressed with the mouse goes from its preview to the choice, the loo
   const appearance = page.getByRole("button", { name: /^Appearance/ });
   await appearance.click();
   await expect(page.getByRole("button", { name: "Linear bands", exact: true })).toBeFocused();
-  const picture = page.locator("main article").first().getByRole("img").first();
-  await picture.evaluate(el => {
+  // the first card's picture, whichever element draws it: the server's, or the page's own as an effect wakes it
+  await page.evaluate(() => {
     const drawn: string[] = [];
     Object.assign(window, { drawn });
-    new MutationObserver(() => {
+    const read = () => {
+      const el = document.querySelector<HTMLElement>("main article [role=img]");
+      if (!el) return;
       const now = [el.style.backgroundImage.split("(")[0], el.querySelector("[data-kind]")]
         .map(part => (part instanceof HTMLElement ? part.dataset.kind : part))
         .filter(Boolean)
         .join(" over ");
       if (now !== drawn.at(-1)) drawn.push(now);
-    }).observe(el, { attributes: true, childList: true, subtree: true });
+    };
+    read();
+    new MutationObserver(read).observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true
+    });
   });
-  const drawn = () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  const drawn = () =>
+    page.evaluate(() => (window as unknown as { drawn: string[] }).drawn.slice(1));
   const press = async (name: string) => {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     if (!box) throw new Error(`no ${name}`);
@@ -516,7 +518,7 @@ test("a tile pressed with the mouse goes from its preview to the choice, the loo
   await press("Silk");
   await expect(page).toHaveURL(/\/palettes\?style=silk$/);
   await expect(appearance).toHaveAccessibleName(/^Appearance: Silk/);
-  expect(await drawn()).toEqual(["radial-gradient", "silk"]);
+  await expect.poll(drawn).toEqual(["radial-gradient", "silk"]);
 });
 
 test("a card opens the editor's glass for a reader whose own choice is the gradient", async ({
@@ -607,9 +609,14 @@ test("a glass list draws the glass on every card in view once it idles, with no 
               const box = card.getBoundingClientRect();
               return box.width > 0 && box.bottom > 0 && box.top < innerHeight;
             });
-            const drawn = shown.filter(card =>
-              card.querySelector('canvas[data-painted], [data-glass-still][style*="url("]')
-            );
+            const drawn = shown.filter(card => {
+              const still = card.querySelector("[data-glass-still]");
+              return (
+                card.querySelector("canvas[data-painted]") ||
+                // its SVG, whose filter the field has none of
+                (still && getComputedStyle(still).backgroundImage.includes("feDisplacementMap"))
+              );
+            });
             return shown.length > 1 && drawn.length === shown.length;
           }),
         { timeout: 15_000 }
@@ -618,12 +625,12 @@ test("a glass list draws the glass on every card in view once it idles, with no 
   }
 });
 
-test("a glass list's cards in the window never go back from the glass to their fields as the page wakes them", async ({
+test("a glass list's cards in the window never go back from the glass to their fields as they come alive, one by one or with their page", async ({
   page
 }) => {
   /* the stills drawn on the GPU here too, where the tests' browser draws on its processor: its renderer is said to be
      a GPU's (motion.spec.ts). Each card in the window is followed from the first frame, by its palette, whichever
-     element holds it: the card the server drew still, then the live one the page wakes in its place */
+     element holds it: the card the server drew still, then its component, or the page's own, in its place */
   await page.addInitScript(() => {
     const own = WebGL2RenderingContext.prototype.getParameter;
     WebGL2RenderingContext.prototype.getParameter = function (
@@ -642,7 +649,7 @@ test("a glass list's cards in the window never go back from the glass to their f
         const link = art.closest("article")?.querySelector("a[href^='/k']");
         const seed = link?.getAttribute("href")?.split("?")[0] ?? "";
         /* its ribs: the GPU's still on its canvas, or the still's SVG, whose filter the field has none of */
-        const svg = (art as HTMLElement).style.background.includes("feDisplacementMap");
+        const svg = getComputedStyle(art).backgroundImage.includes("feDisplacementMap");
         const now = art.querySelector("canvas[data-painted]") || svg ? "glass" : "field";
         states[seed] ??= [];
         if (states[seed].at(-1) !== now) states[seed].push(now);
@@ -657,19 +664,39 @@ test("a glass list's cards in the window never go back from the glass to their f
     );
   await page.goto("/palettes?style=glass");
   await live(page);
-  await expect
-    .poll(
-      async () => {
-        const all = Object.values(await states());
-        return all.length > 1 && all.every(card => card.at(-1) === "glass");
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(true);
-  // the cards the server drew still, woken as the page idles
-  await expect(page.locator("[data-still]")).toHaveCount(0, { timeout: 15_000 });
-  for (const [seed, seen] of Object.entries(await states()))
-    expect(seen.slice(seen.indexOf("glass")), seed).toEqual(["glass"]);
+  const glassy = () =>
+    expect
+      .poll(
+        async () => {
+          const all = Object.values(await states());
+          return all.length > 1 && all.every(card => card.at(-1) === "glass");
+        },
+        { timeout: 20_000 }
+      )
+      .toBe(true);
+  const never = async () => {
+    for (const [seed, seen] of Object.entries(await states()))
+      expect(seen.slice(seen.indexOf("glass")), seed).toEqual(["glass"]);
+  };
+  await glassy();
+  // a card the pointer reaches is its component's
+  for (const at of [0, 1]) {
+    const card = page.locator("main article").nth(at);
+    await card.hover();
+    await expect(card).toHaveAttribute("data-alive", "");
+  }
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(500);
+  await never();
+  // and the page its own components' once the glass is set anew, the cards at another angle glass all the same
+  await page.evaluate(() => document.querySelector("main")!.setAttribute("data-was", "sent"));
+  await page.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("spinbutton", { name: /^Angle/ }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("main[data-was]")).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(500);
+  await glassy();
+  await never();
 });
 
 test("a glass list's Angle field keeps the keyboard through every press and follows a drag on", async ({
@@ -837,18 +864,28 @@ test.describe("on a phone", () => {
     await button.tap();
     const first = page.locator("main article").first().getByRole("img").first();
     const name = (await first.getAttribute("aria-label")) ?? "";
-    await first.evaluate(el => {
+    // whichever element draws the first card: the server's, or the page's own as the effect wakes it
+    await page.evaluate(() => {
       const seen = { names: [] as (string | null)[], empty: 0 };
       Object.assign(window, { seen });
-      new MutationObserver(() => {
-        const says = el.getAttribute("aria-label");
+      const read = () => {
+        const el = document.querySelector<HTMLElement>("main article [role=img]");
+        const says = el?.getAttribute("aria-label") ?? null;
         if (says !== seen.names.at(-1)) seen.names.push(says);
+        const still = el?.querySelector<HTMLElement>("[data-fx-still]");
         if (
-          !(el as HTMLElement).style.background &&
-          !el.querySelector(":scope > :not([class*='_grain_'])")
+          !el ||
+          (!el.style.background && !el.querySelector(":scope > :not([class*='_grain_'])")) ||
+          (still && getComputedStyle(still).backgroundImage === "none")
         )
           seen.empty++;
-      }).observe(el, { attributes: true, childList: true, subtree: true });
+      };
+      read();
+      new MutationObserver(read).observe(document.body, {
+        attributes: true,
+        childList: true,
+        subtree: true
+      });
     });
     await page.getByRole("button", { name: "Silk", exact: true }).tap();
     await expect(page).toHaveURL(/\/palettes\?style=silk&grain=30$/);
@@ -862,6 +899,7 @@ test.describe("on a phone", () => {
     );
     expect(seen).toEqual({
       names: [
+        name,
         name.replace(/ (swatches|gradient)$/, ", Silk"),
         name.replace(/ swatches$/, " gradient")
       ],

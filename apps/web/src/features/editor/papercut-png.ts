@@ -11,7 +11,7 @@ import { papercutScene } from "@grabient/engine/papercut.ts";
 import { papercutRows } from "@grabient/engine/papercut-render.ts";
 import { finishOf } from "@grabient/engine/view.ts";
 import { grainSrc } from "../../lib/picture.ts";
-import type { Taken } from "./formats.ts";
+import type { Taken } from "./taken.ts";
 
 /* The papercut's picture as Copy PNG and Download PNG take it (formats.ts pictureCanvas), and the selection's grid,
    loaded with the first one taken, so

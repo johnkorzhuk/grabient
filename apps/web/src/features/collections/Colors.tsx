@@ -2,10 +2,10 @@ import { COLOR_KINDS, type ColorKind } from "@grabient/engine/css.ts";
 import type { ColorKin } from "@grabient/engine/kin.ts";
 import { namedColor } from "@grabient/engine/named-colors.ts";
 import { t } from "@grabient/i18n";
-import { afterDrawn } from "@grabient/ui/drawn.ts";
 import { Segmented } from "@grabient/ui/Segmented.tsx";
 import spelled from "@grabient/ui/spelled.module.css";
 import { Text } from "@grabient/ui/Text.tsx";
+import { inTurn } from "@grabient/ui/turns.ts";
 import { isServer } from "@solidjs/web";
 import {
   createEffect,
@@ -19,7 +19,7 @@ import {
 import { codeFormat, setColorFormat } from "../../lib/color-format.ts";
 import type { ListView } from "../list/appearance.ts";
 import styles from "./colors.module.css";
-import { copyNamed, holdStrip, pressStrip, spellStrips, walkStrips } from "./strips.ts";
+import { codesIn, copyNamed, holdStrip, pressStrip, spellStrips, walkStrips } from "./strips.ts";
 import type { Strip } from "./strips-draw.ts";
 import { type Drawing, drawing, loadDrawing, loadKin } from "./strips-load.ts";
 import type { CollectionDocument, CollectionItem } from "./types.ts";
@@ -38,17 +38,11 @@ import type { CollectionDocument, CollectionItem } from "./types.ts";
    a search and an agent read; the browser keeps them as they were sent, works nothing out as the page starts, and draws
    a list anew only once what it shows has changed (strips-draw.ts, which loads for that). */
 
-/** What the palettes' list is headed: the codes a search asks for as the server writes them, and else the spelling the
-    reader chose, by its own name in every language. */
-function codesIn(kind: ColorKind): string {
-  if (kind === "hex") return t("Hex codes");
-  return t("{format} codes", { format: COLOR_KINDS.find(([k]) => k === kind)![1] });
-}
 /** The one Color format control: which spelling every code is shown and copied in. A press on the one shown is a choice
     too: until a reader makes one, codes are shown in hex and copied CSS is OKLCH, and from then on both are the one. */
 function Format() {
   return (
-    <span class={spelled.spelled} data-as={codeFormat()}>
+    <span class={spelled.spelled} data-as={codeFormat()} data-format="">
       <Segmented
         size="sm"
         aria-label={t("Color format")}
@@ -82,14 +76,15 @@ function List(props: {
      does not come, the list stands as it was */
   const redraw = () => {
     let shown = true;
-    const wait = afterDrawn(
+    const wait = inTurn(
       () =>
         void loadDrawing().then(
           draw => {
             if (shown) draw.drawStrips(list, html(draw));
           },
           () => {}
-        )
+        ),
+      true
     );
     return () => {
       shown = false;
@@ -120,6 +115,7 @@ function List(props: {
         ref={list}
         class={[styles.strips, spelled.spelled, { [styles.kin]: props.kin }]}
         data-as={codeFormat()}
+        data-strips={props.kin ? "kin" : "palettes"}
         style={{ "--copied": JSON.stringify(t("Copied")) }}
         onClick={e => void pressStrip(e)}
         onKeyDown={walkStrips}

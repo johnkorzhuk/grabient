@@ -1,10 +1,10 @@
 /* The blob's stills on a page, drawn by the server, as the glass's are (glass-still.ts). A palette's first screen
-   (Boot.tsx) and a list's cards (EffectArt.tsx) leave empty holders naming the still each shows (data-blob-still: the
-   palette and the blob's look, all its first frame depends on); this writes each name's first frame into
-   the head as a style, the one design covering whatever box holds it, over the blob's own ground where it has one.
-   Rules rather than markup in the holders, since the browser draws the page's elements again as it starts, and the
-   editor's own holder (BlobLayer.tsx) and a card's (BlobArt.tsx) take the same rule: the still stands through both,
-   and the player picks up from it without a seam. A still is about a kilobyte in the compressed page, so a page names
+   (editor/BlobLayer.tsx) and a list's cards (EffectArt.tsx) leave empty holders naming the still each shows
+   (data-blob-still: the palette and the blob's look, all its first frame depends on); this writes each name's first
+   frame into the head as a style, the one design covering whatever box holds it, over the blob's own ground where it
+   has one. Rules rather than markup in the holders, since every element of a name takes its rule, whichever stands
+   there: the server's, the editor's or a card's component in its place (BlobArt.tsx). So the still stands through
+   each, and the player picks up from it without a seam. A still is about a kilobyte in the compressed page, so a page names
    as many as its first screen shows (stills.ts). It loads with the first page that has a holder. */
 import { blobStillBackground } from "@grabient/engine/blob.ts";
 import { decodePalette } from "@grabient/engine/codec.ts";

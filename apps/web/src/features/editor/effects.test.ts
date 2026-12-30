@@ -65,6 +65,34 @@ test("an editor a navigation opens marks its own effect over the mark the page b
   expect(kept()).toBeNull();
 });
 
+test("a page the server drew plays what the server had until it arrives, and only then this browser's own choice, which marks the page", () => {
+  const look = { shape: null, frost: 1, bg: null, steps: null, zoom: null, path: null };
+  const settings = { glass: { speed: 0.5, fps: 60, look }, silk: { speed: 2, fps: 60, look } };
+  store.set(EFFECT_KEY, JSON.stringify({ kind: "silk", settings }));
+  // the head's script marked it before the first paint, and the glass the server drew stays hidden till the choice is known
+  root.dataset.glass = "off";
+  const sent = createEffects(null, false, () => SEED, false, undefined, true);
+  expect([sent.kind(), sent.settings("glass").speed, sent.known()]).toEqual(["glass", 1, false]);
+  expect(sent.addressed()).toBeNull();
+  expect(root.dataset.glass).toBe("off");
+  sent.arrive(null, false);
+  flush();
+  expect([sent.kind(), sent.settings("silk").speed, sent.known()]).toEqual(["silk", 2, true]);
+  expect(sent.addressed()).toBeNull();
+  expect(root.dataset.glass).toBe("off");
+  // an effect the address names plays as the address says, and the others as this browser keeps them
+  const named = { kind: "glass", speed: 1, fps: 60, look: { ...look, shape: 7 } } as const;
+  const page = createEffects(named, true, () => SEED, false, undefined, true);
+  const before = page.settings("glass");
+  page.arrive(named, true);
+  flush();
+  expect(page.effect()).toEqual(named);
+  expect(page.settings("glass")).toBe(before);
+  expect(page.settings("silk").speed).toBe(2);
+  expect(root.dataset.glass).toBeUndefined();
+  expect(page.changed()).toBe(false);
+});
+
 test("a navigation asks the address it goes to whether its editor draws the glass's still", () => {
   let booting = false;
   Object.assign(root, { hasAttribute: () => booting });

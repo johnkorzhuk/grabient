@@ -30,16 +30,19 @@ function writeSearch(search: Record<string, unknown>): string {
 
 /** The router's search as the server draws a page from it: without a landing's campaign tags, which the Worker takes
     off before the app reads the address, and without the browser's own words (the selection, an editor's locks),
-    which the edge leaves out of a page's key. A route's loaderDeps read this alone, so the match a document carries is
-    the match the browser finds at every address the edge serves that document for, and hydration claims the page. The
-    names stand in one order whatever the address's: a crawler that runs scripts can stand at a query in another order
-    than the site's own (server/pipeline.ts), and a match told apart by the order would read the whole page again. */
-export const drawnSearch = (search: Record<string, unknown>): Record<string, unknown> =>
+    which the edge leaves out of a page's key. In the address's own order, for the page's document to be asked for by. */
+export const askedSearch = (search: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(
-    Object.entries(search)
-      .filter(([name]) => !BROWSER_ONLY.includes(name) && !TRACKING_PARAM.test(name))
-      .sort(([a], [b]) => (a < b ? -1 : 1))
+    Object.entries(search).filter(
+      ([name]) => !BROWSER_ONLY.includes(name) && !TRACKING_PARAM.test(name)
+    )
   );
+/** The same search as a page is known by. A route's loaderDeps read this alone, so the match a document carries is the
+    match the browser finds at every address the edge serves that document for, and hydration claims the page. The names
+    stand in one order whatever the address's: a crawler that runs scripts can stand at a query in another order than
+    the site's own (server/pipeline.ts), and a match told apart by the order would read the whole page again. */
+export const drawnSearch = (search: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(askedSearch(search)).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** The status the page answers with when it is no 200, said as it renders on the server (server.ts answers with it):
     a list past its end, a private or missing collection, a search an allowance cut short. Its words stay on screen. */

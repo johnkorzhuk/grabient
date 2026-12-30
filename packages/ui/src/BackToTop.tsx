@@ -63,6 +63,7 @@ export function BackToTop(props: {
   return (
     <div
       class={styles.corner}
+      data-top=""
       data-shown={shown() ? "" : undefined}
       data-floor={shown() && !props.still ? "" : undefined}
       data-raised={props.raised ? "" : undefined}

@@ -1,6 +1,6 @@
 import { decodePalette } from "@grabient/engine";
 import { expect, test } from "vitest";
-import { replaced } from "./save.ts";
+import { replaced } from "./replaced.ts";
 
 /* An admin's Save rewrites what the browser holds of the site's lists. */
 

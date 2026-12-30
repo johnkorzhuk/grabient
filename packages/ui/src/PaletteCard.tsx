@@ -4,41 +4,17 @@ import { isServer } from "@solidjs/web";
 import { createSignal, type Element, onSettled, Show, untrack, useContext } from "solid-js";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
-import { afterDrawn } from "./drawn.ts";
+import { openCorners } from "./corners.ts";
 import hidden from "./hidden.module.css";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
-import { whenIdle } from "./idle.ts";
 import { Like } from "./Like.tsx";
 import styles from "./PaletteCard.module.css";
 import { stillCard } from "./PaletteCard.still.ts";
 import { fingers } from "./pointer.ts";
 import { StillContext } from "./still.ts";
 import { tooltip } from "./Tooltip.tsx";
-
-/* The one card a finger has opened: a tap on another card's picture moves it there, a press anywhere else closes it.
-   A touch screen leaves its hover on whatever it tapped last, so a finger opens the corners by this mark alone. */
-let opened: HTMLElement | null = null;
-let listening = false;
-function open(art: HTMLElement) {
-  if (!listening) {
-    listening = true;
-    document.addEventListener(
-      "pointerdown",
-      e => {
-        if (opened && !opened.contains(e.target as Node)) {
-          delete opened.dataset.open;
-          opened = null;
-        }
-      },
-      true
-    );
-  }
-  const again = opened === art;
-  if (opened) delete opened.dataset.open;
-  opened = again ? null : art;
-  if (opened) opened.dataset.open = "";
-}
+import { inTurn } from "./turns.ts";
 
 export interface PaletteCardProps {
   seed: string;
@@ -104,6 +80,9 @@ export interface PaletteCardProps {
   fit?: Element;
   /** taken out of its collection a moment ago: it stands where it stood, faded, with only `lead` over it */
   removed?: boolean;
+  /** the palette as its list holds it, said on the picture: its seed and its own style, steps and angle, which the page
+      reads where it stands as the server drew it */
+  own?: string;
   /** a state held at rest, for the design document: lit, with its tools shown */
   state?: "hover";
   /** a picture over the gradient, in its place (the editor's sheet while its picture plays fluted glass or a blob),
@@ -136,7 +115,7 @@ export function PaletteCard(props: PaletteCardProps) {
   }
   const [armed, setArmed] = createSignal(untrack(() => props.state === "hover"));
   const arm = () => setArmed(true);
-  onSettled(() => (armed() ? undefined : whenIdle(arm)));
+  onSettled(() => (armed() ? undefined : inTurn(arm)));
   const art = () => gradientCss(props.stops, props.style, props.angle, undefined, props.at);
   /* a mouse or a pen is in the picture, or the keyboard's focus is within it: a picture that plays moves only then.
      The focus that leaves as a route takes the card away is told inside Solid's commit */
@@ -149,9 +128,9 @@ export function PaletteCard(props: PaletteCardProps) {
   let finger = false;
   const tap = (e: MouseEvent) => {
     if (!finger || (e.target as HTMLElement).closest("a, button")) return;
-    open(e.currentTarget as HTMLElement);
+    openCorners(e.currentTarget as HTMLElement);
     // what the open card asks for (who brought it, what is known of it) can wait until its corners are drawn
-    afterDrawn(() => props.onIntent?.());
+    inTurn(() => props.onIntent?.(), true);
   };
   /* when and by whom, the age first: the title's tooltip says it on its quieter line, under what the palette's colors
      call it and what is said of it. With no title, the age says who itself while the card is open, and a description
@@ -229,6 +208,7 @@ export function PaletteCard(props: PaletteCardProps) {
               props.picture && props.blur ? `blur(${(props.blur * 100).toFixed(3)}cqw)` : undefined
           }}
           data-peek={props.picture && props.peek ? "" : undefined}
+          data-own={props.own}
           role="img"
           aria-label={
             props.pictureLabel ??
@@ -321,7 +301,12 @@ export function PaletteCard(props: PaletteCardProps) {
         <span class={styles.when}>
           {/* words to read where there is more to say, as a title's are; who brought the palette stands in its place
               unseen until the card opens, so nothing moves as it shows */}
-          <span class={styles.age} ref={tooltip(aside)} tabindex={aside() ? 0 : undefined}>
+          <span
+            class={styles.age}
+            data-age={props.own ? "" : undefined}
+            ref={tooltip(aside)}
+            tabindex={aside() ? 0 : undefined}
+          >
             {props.age}
             <Show when={untitled() && props.credit}>
               <span class={styles.by}>{` · ${props.credit}`}</span>
@@ -332,7 +317,13 @@ export function PaletteCard(props: PaletteCardProps) {
             fallback={
               <Show when={props.title}>
                 {/* words to read, which take the keyboard's focus: their tooltip says the age they stand over */}
-                <span class={styles.named} dir="auto" ref={tooltip(said)} tabindex={0}>
+                <span
+                  class={styles.named}
+                  data-title={props.own ? (props.description ?? "") : undefined}
+                  dir="auto"
+                  ref={tooltip(said)}
+                  tabindex={0}
+                >
                   {props.title}
                 </span>
               </Show>

@@ -131,6 +131,37 @@ test("the way back opens the editor at the palette the keys left", async ({ page
   await expect(page).toHaveURL(new RegExp(`/${turned}$`));
 });
 
+test("the colors, the hero's code and their files are taken away by code the page does not start with, which a press before it is here waits for", async ({
+  context,
+  page
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const maker = /\/editor\/formats\.ts(\?|$)/;
+  let bring = () => {};
+  const held = new Promise<void>(done => {
+    bring = done;
+  });
+  await page.route(maker, async route => {
+    await held;
+    await route.continue();
+  });
+  const asked = page.waitForRequest(maker);
+  await open(page, `/${SEED}/examples`);
+  // before any press, once the page stands
+  await asked;
+  const tokens = page.locator("#swatches");
+  const words = () => page.evaluate(() => navigator.clipboard.readText());
+  await tokens.getByRole("button", { name: "Copy CSS", exact: true }).click();
+  bring();
+  await expect.poll(words).toMatch(/gradient\(/);
+  await page.locator('[data-look="hero"]').getByRole("button", { name: "Copy code" }).click();
+  await expect.poll(words).toMatch(/<script/);
+  await tokens.getByRole("button", { name: "Copying. Switch to download" }).click();
+  const saved = page.waitForEvent("download");
+  await tokens.getByRole("button", { name: "Download CSS", exact: true }).click();
+  expect((await saved).suggestedFilename()).toBe(`grabient-${SEED}.css`);
+});
+
 test("a press on a tile turns it to the palette's next look", async ({ page }) => {
   await open(page, `/${SEED}/examples`);
   await expect(page.locator("#cards [role=group][data-kind]")).toHaveCount(11);

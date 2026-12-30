@@ -17,15 +17,21 @@ let glass: typeof import("@grabient/engine/glass.ts") | null = null;
 let recolor: typeof import("./glass-recolor.ts").recolor | null = null;
 let loading: Promise<void> | null = null;
 
-/** The still's code, asked for once. */
+/** The still's code, asked for once, and again where it did not come. */
 export const loadStill = (): Promise<void> =>
   (loading ??= Promise.all([
     import("@grabient/engine/glass.ts"),
     import("./glass-recolor.ts")
-  ]).then(([m, r]) => {
-    glass = m;
-    recolor = r.recolor;
-  }));
+  ]).then(
+    ([m, r]) => {
+      glass = m;
+      recolor = r.recolor;
+    },
+    (reason: unknown) => {
+      loading = null;
+      throw reason;
+    }
+  ));
 
 /** Whether a navigation's editor will draw the still itself: the page has booted, so the server's still is another
     palette's, and the page at `search` opens on the glass. Its address says so, or, naming no style, this browser's

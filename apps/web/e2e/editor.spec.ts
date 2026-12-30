@@ -1,4 +1,12 @@
-import { devices, expect, type Locator, type Page, type Route, test } from "@playwright/test";
+import {
+  type BrowserContextOptions,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  type Route,
+  test
+} from "@playwright/test";
 import { live } from "./live.ts";
 
 /* The editor at a palette's address: the static page the server sends, the editor the browser draws over it, the
@@ -13,17 +21,36 @@ const SEED = "kS7CQ31Do6asvY-";
 /* The palette's page as these tests meet it: a gradient. A page whose address names no style plays the reader's own
    choice of effect, the fluted glass until they pick another, over the address it came at; these tests are the
    gradient's, so the reader here chose the gradient. */
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("grabient-effect", JSON.stringify({ kind: null }))
-  );
-});
+const chose = (at: Pick<Page, "addInitScript">, kind: string | null) =>
+  at.addInitScript(kind => localStorage.setItem("grabient-effect", JSON.stringify({ kind })), kind);
+test.beforeEach(({ page }) => chose(page, null));
 const addressOf = (href: string) => {
   const url = new URL(href);
   return url.pathname + url.search;
 };
 const here = (page: Page) => addressOf(page.url());
 const entries = (page: Page) => page.evaluate(() => history.length);
+
+/** The most any channel of any pixel differs by between two screenshots of one size. */
+const furthest = (page: Page, one: string, other: string) =>
+  page.evaluate(
+    async pngs => {
+      const pixels = async (png: string) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d");
+        context?.drawImage(image, 0, 0);
+        return context?.getImageData(0, 0, image.width, image.height).data ?? [];
+      };
+      const [a, b] = await Promise.all(pngs.map(pixels));
+      let most = a.length === b.length ? 0 : 255;
+      for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+      return most;
+    },
+    [one, other]
+  );
 
 /** Opens a palette's page and waits for the editor to stand where the static page was. */
 async function open(page: Page, address = `/${SEED}`) {
@@ -108,30 +135,286 @@ test("an image search finds the palette's PNG under the painted picture, which n
   const over = await shot();
   await under.evaluate(img => img.closest("picture")?.remove());
   const bare = await shot();
-  const step = await page.evaluate(
-    async pngs => {
-      const pixels = async (png: string) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${png}`;
-        await image.decode();
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext("2d");
-        context?.drawImage(image, 0, 0);
-        return context?.getImageData(0, 0, image.width, image.height).data ?? [];
-      };
-      const [a, b] = await Promise.all(pngs.map(pixels));
-      let most = a.length === b.length ? 0 : 255;
-      for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
-      return most;
-    },
-    [over, bare]
-  );
+  const step = await furthest(page, over, bare);
   expect(step).toBeLessThanOrEqual(1);
   await open(page);
   await expect(under).toHaveCount(1);
   // an edit draws another palette, which has no file under it
   await page.keyboard.press(".");
   await expect(under).toHaveCount(0);
+});
+
+for (const [screen, options] of [
+  ["a phone's 2.625", devices["Pixel 7"]],
+  ["a desktop's 1.25", { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.25 }]
+] as [string, BrowserContextOptions][])
+  test(`nothing under an effect shows along the picture's top on a screen of ${screen} pixels to one`, async ({
+    browser
+  }) => {
+    const { defaultBrowserType: _, ...rest } = { defaultBrowserType: "", ...options };
+    const context = await browser.newContext({ ...rest, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await open(page, `/${SEED}?style=blob`);
+    const box = await page.locator("[data-picture-stage]").boundingBox();
+    if (!box) throw new Error("no picture");
+    const top = { x: box.x + box.width / 2, y: box.y - 1, width: 40, height: 4 };
+    const shot = async () => (await page.screenshot({ clip: top })).toString("base64");
+    const whole = await shot();
+    // the gradient, and the palette's file under it
+    await page.addStyleTag({
+      content:
+        "[data-picture-stage] > * { background: none !important } main picture { display: none }"
+    });
+    expect(await furthest(page, whole, await shot())).toBeLessThanOrEqual(2);
+    await context.close();
+  });
+
+test("a reader who touched the page before its sheet was near finds the palettes like it", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext(phone);
+  await chose(context, null);
+  const page = await context.newPage();
+  await open(page);
+  await page.getByRole("img", { name: "The gradient" }).tap();
+  // moved by a script, which is no reader's touch: the tap before it is the one that counts
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.getByRole("region", { name: "Similar palettes" })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator("main article").first()).toBeVisible();
+  await context.close();
+});
+
+test("a phone whose connection goes before its reader has moved keeps its editor, and the sheet under it", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  const code = page.waitForRequest(
+    /\/(assets\/Sheet-[^/]+\.js|src\/features\/editor\/Sheet\.tsx)(\?|$)/
+  );
+  await open(page);
+  // the page asks for the sheet's code as it rests, though its reader is nowhere near it
+  const sheet = (await code).url();
+  await page.evaluate(url => import(url).then(() => {}), sheet);
+  await context.setOffline(true);
+  await page.evaluate(() => scrollTo(0, 900));
+  await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible();
+  await expect(page.locator(".palette-static")).toHaveCount(0);
+  await context.close();
+});
+
+test("the sheet's code is asked for again where its first request dies with nobody saying the connection went", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  let died = 0;
+  await page.route(/\/(assets\/Sheet-[^/]+\.js|src\/features\/editor\/Sheet\.tsx)(\?|$)/, route =>
+    died++ ? route.continue() : route.abort()
+  );
+  await open(page);
+  await page.keyboard.press("i");
+  await expect.poll(() => here(page)).not.toBe(`/${SEED}`);
+  const edited = here(page);
+  await page.evaluate(() => scrollTo(0, 900));
+  await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible({ timeout: 20_000 });
+  expect(died).toBeGreaterThan(1);
+  expect(here(page)).toBe(edited);
+  await expect(page.locator(".palette-static")).toHaveCount(0);
+  await context.close();
+});
+
+for (const comes of [true, false])
+  test(`a part whose script the browser holds as failed ${comes ? "comes with" : "takes nothing from"} the page loaded again at its address, once`, async ({
+    browser
+  }) => {
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    const context = await browser.newContext(phone);
+    const page = await context.newPage();
+    let documents = 0;
+    page.on("request", r => {
+      if (r.isNavigationRequest()) documents++;
+    });
+    // as a browser that asks nobody again for a script that failed: the site answers, and the script never runs
+    await page.route(
+      /\/(assets\/Sheet-[^/]+\.js|src\/features\/editor\/Sheet\.tsx)(\?|$)/,
+      route =>
+        route.request().resourceType() === "script" && (documents === 1 || !comes)
+          ? route.abort()
+          : route.continue()
+    );
+    await open(page);
+    await page.keyboard.press("i");
+    await expect.poll(() => here(page)).not.toBe(`/${SEED}`);
+    const edited = here(page);
+    await page.evaluate(() => scrollTo(0, 900));
+    await expect.poll(() => documents, { timeout: 20_000 }).toBe(2);
+    const editor = page.getByRole("complementary", { name: "Editor" });
+    await expect(editor).toBeVisible();
+    if (comes) await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible();
+    // what is missing there too leaves its place empty, and the page as it is
+    else await expect.poll(() => page.evaluate(() => history.state.again)).toBe(true);
+    expect(here(page)).toBe(edited);
+    await expect(page.locator(".palette-static")).toHaveCount(0);
+    // the entry holds the edit
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => here(page)).toBe(`/${SEED}`);
+    expect(documents).toBe(2);
+    await context.close();
+  });
+
+test("no late part is asked for while the connection is known to be gone, and each comes as it returns", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  let gone = false;
+  const asked: boolean[] = [];
+  page.on("request", r => {
+    if (/\/(assets\/Sheet-[^/]+\.js|src\/features\/editor\/Sheet\.tsx)(\?|$)/.test(r.url()))
+      asked.push(gone);
+  });
+  await open(page);
+  gone = true;
+  await context.setOffline(true);
+  // the page knows it: a link to a page that needs the server leads nowhere
+  await expect(page.locator('main [aria-label^="Palettes like "]').first()).toHaveAttribute(
+    "aria-disabled",
+    "true"
+  );
+  await page.evaluate(() => scrollTo(0, 900));
+  await expect(page.getByRole("spinbutton", { name: "Travel" })).toBeInViewport();
+  gone = false;
+  await context.setOffline(false);
+  await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible();
+  expect(asked).toEqual([false]);
+  await context.close();
+});
+
+for (const { what, script, ask, come } of [
+  {
+    what: "the layer of an effect chosen",
+    script: /\/FxLayer(-[^/]+\.js|\.tsx)(\?|$)/,
+    async ask(page: Page) {
+      await page.getByRole("button", { name: /^Appearance/ }).click();
+      await page.getByRole("button", { name: "Silk", exact: true }).click();
+    },
+    come: (page: Page) => page.locator("main [data-fx-stage] ~ *, main [data-fx-stage]").first()
+  },
+  {
+    what: "the menu's pictures",
+    script: /\/(Glass|Blob|Fx)Art(-[^/]+\.js|\.tsx)(\?|$)/,
+    ask: (page: Page) => page.getByRole("button", { name: /^Appearance/ }).click(),
+    come: (page: Page) => page.locator("#appearance-menu [data-glass-still]").first()
+  },
+  {
+    what: "the first frame of an effect reached for",
+    script: /\/engine\/src\/blob\.ts(\?|$)/,
+    async ask(page: Page) {
+      const appearance = page.getByRole("button", { name: /^Appearance/ });
+      const died = page.waitForEvent("requestfailed", r => /\/blob\.ts/.test(r.url()));
+      await appearance.hover();
+      await died;
+      await appearance.click();
+      await page.getByRole("button", { name: "Blob", exact: true }).click();
+    },
+    come: (page: Page) =>
+      page.locator('main [data-blob-still][elementtiming="effect-still"][style*="background"]')
+  },
+  {
+    what: "the account's collections",
+    script: /\/Collect(-[^/]+\.js|\.tsx)(\?|$)/,
+    ask: (page: Page) => page.getByRole("button", { name: "Add to selection" }).first().click(),
+    come: (page: Page) => page.getByLabel("Add to collection").first()
+  }
+])
+  test(`${what} whose script fails once leaves the editor standing, and comes a moment later`, async ({
+    page
+  }) => {
+    const died = new Set<string>();
+    await page.route(script, route => {
+      const url = route.request().url();
+      if (died.has(url)) return route.continue();
+      died.add(url);
+      return route.abort();
+    });
+    await open(page);
+    const edited = page.getByRole("complementary", { name: "Editor" });
+    await ask(page);
+    await expect(come(page)).toBeVisible();
+    expect(died.size).toBeGreaterThan(0);
+    await expect(edited).toBeVisible();
+  });
+
+for (const width of [1440, 800])
+  test(`a palette's page is printed whole from a window ${width} pixels wide: what waits its turn is drawn at once, and no sheet is empty`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const code = page.waitForRequest(
+      /\/(assets\/Sheet-[^/]+\.js|src\/features\/editor\/Sheet\.tsx)(\?|$)/
+    );
+    await open(page);
+    // here, whether its sheet is drawn yet or not
+    await page.evaluate(url => import(url).then(() => {}), (await code).url());
+    /* what the page holds as the printer lays it out */
+    await page.evaluate(() =>
+      addEventListener("afterprint", () =>
+        Object.assign(window, {
+          printed: {
+            plots: document.querySelectorAll("aside[data-narrow] [data-axis] svg[aria-label]")
+              .length,
+            contrast: document.querySelectorAll('[role="grid"][aria-label="Text contrast"]').length,
+            footer: document.querySelectorAll("main footer").length
+          }
+        })
+      )
+    );
+    const sheets = async () =>
+      (await page.pdf({ format: "A4", printBackground: true }))
+        .toString("latin1")
+        .match(/\/Type\s*\/Page\b/g)?.length;
+    const count = await sheets();
+    expect(await page.evaluate(() => (window as unknown as { printed: object }).printed)).toEqual({
+      plots: 3,
+      contrast: 1,
+      footer: 1
+    });
+    // as many sheets as the same page takes from a window as wide as the paper, where nothing changes for it
+    await page.setViewportSize({ width: 794, height: 900 });
+    await page.locator("main footer").scrollIntoViewIfNeeded();
+    await expect(page.locator("aside [data-axis] svg[aria-label]")).toHaveCount(3);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.locator("[data-picture-stage]")).toBeVisible();
+    expect(count).toBe(await sheets());
+    await page.setViewportSize({ width, height: 900 });
+    // and the window has its page back
+    await expect(page.getByRole("complementary", { name: "Editor" })).toHaveCount(1);
+  });
+
+test("a heart pressed signed out just after an edit leads to sign in with the edit, and Back returns to it", async ({
+  page
+}) => {
+  await open(page);
+  const heart = page
+    .getByRole("group", { name: "Palette actions" })
+    .first()
+    .getByRole("button", { name: /^Like/ });
+  await expect(heart).toBeEnabled();
+  await page.keyboard.press("i");
+  await heart.click();
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  const back = new URL(page.url()).searchParams.get("redirect");
+  expect(back).toMatch(/^\/k/);
+  expect(back).not.toBe(`/${SEED}`);
+  await page.goBack();
+  await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
+  expect(here(page)).toBe(back);
 });
 
 test("the server's page says how its palette is drawn for a crawler, and the editor's page says it to no reader", async ({
@@ -249,19 +532,396 @@ test.describe("while the editor's code loads", () => {
       if (away) await page.addInitScript(() => localStorage.setItem("grabient-panel", "0"));
       const release = await holdScripts(page);
       await page.goto(address, { waitUntil: "commit" });
-      const boot = "[inert][data-beside-scrollbar]";
-      await page.locator(boot).waitFor();
+      const first = page.getByRole("img", { name: "The gradient" });
+      await expect(first).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      const before = await drawn(page, boot);
+      const before = await drawn(page, "main#main");
+      const sent = await first.elementHandle();
       await release("continue");
       // the scripts held come at once, which a dev server that has transformed nothing yet takes its time over
-      await expect(page.getByRole("img", { name: "The gradient" })).toBeVisible({
+      await expect(page.locator("html")).not.toHaveAttribute("data-seed-boot", /.*/, {
         timeout: 30_000
       });
       const after = await drawn(page, "main#main");
+      // the picture the server sent is the one that stands: the editor takes it up and draws no other
+      expect(await sent?.evaluate(art => art.isConnected)).toBe(true);
       expect(before.labels.length).toBeGreaterThan(0);
       expect(before).toEqual(after);
+      // nor does anything move once the strip has measured itself and says its hexes' size
+      await expect(page.locator("main [data-sized]")).toBeAttached();
+      expect(await drawn(page, "main#main")).toEqual(before);
     });
+
+  test("a color pressed before the editor's code comes is copied at once, and a tap on the picture shows its presses", async ({
+    browser
+  }) => {
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    const context = await browser.newContext({
+      ...phone,
+      permissions: ["clipboard-read", "clipboard-write"]
+    });
+    const page = await context.newPage();
+    const release = await holdScripts(page);
+    await page.goto(`/${SEED}`, { waitUntil: "commit" });
+    const color = page.getByRole("button", { name: /^Copy #/ }).nth(1);
+    const hex = ((await color.textContent()) ?? "").trim();
+    await color.tap();
+    await expect(color).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hex);
+    await expect(color).toHaveText(hex);
+    const stage = page.locator("[data-picture-stage]");
+    await page.getByRole("img", { name: "The gradient" }).tap();
+    await expect(stage).toHaveAttribute("data-shown", "");
+    const counted = page.waitForRequest(
+      request => request.url().includes("/api/used") && !!request.postData()?.includes("hex")
+    );
+    await release("continue");
+    await expect(page.locator("html")).not.toHaveAttribute("data-seed-boot", /.*/, {
+      timeout: 30_000
+    });
+    // the editor keeps the presses up, and counts the copy its page made
+    await expect(stage).toHaveAttribute("data-shown", "");
+    await page.goto("about:blank");
+    await counted;
+    await context.close();
+  });
+
+  test("a color copied before the editor's code comes takes its hex back, and never over one the editor gave it", async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"]
+    });
+    const page = await context.newPage();
+    await holdScripts(page);
+    await page.goto(`/${SEED}`, { waitUntil: "commit" });
+    const color = page.getByRole("button", { name: /^Copy #/ }).nth(1);
+    await color.click();
+    await expect(color).toHaveText("Copied");
+    // an edit made as the page comes to life writes the color's new hex while the word stands
+    await color.evaluate(el => {
+      const word = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+      if (word) word.nodeValue = "#123456";
+    });
+    await page.waitForTimeout(1300);
+    await expect(color).toHaveText("#123456");
+    await context.close();
+  });
+
+  test("the header's panel press made before the editor's code comes is answered as it comes", async ({
+    page
+  }) => {
+    const held: Route[] = [];
+    let holding = true;
+    await page.route(
+      /\/(assets\/Editor-[^/]+\.js|src\/features\/editor\/Editor\.tsx)(\?|$)/,
+      route => {
+        if (holding) held.push(route);
+        else void route.continue();
+      }
+    );
+    await page.goto(`/${SEED}`, { waitUntil: "commit" });
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
+    await page.getByRole("button", { name: "Hide panel" }).click();
+    holding = false;
+    await Promise.all(held.map(route => route.continue()));
+    await expect(page.getByRole("button", { name: "Show panel" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("complementary", { name: "Editor" })).toHaveCount(0);
+  });
+
+  /* what a page plays, as its first screen is sent: the layer over the gradient, and the still its holder names */
+  const PLAYS = [
+    { name: "the glass", query: "?style=glass&angle=45", still: "[data-glass-still]" },
+    { name: "the blob", query: "?style=blob&shape=3", still: "[data-blob-still]" },
+    { name: "the silk", query: "?style=silk&angle=45&shape=7", still: "[data-fx-still]" },
+    {
+      name: "the aurora, which lets the page through",
+      query: "?style=aurora",
+      still: "[data-fx-still]"
+    },
+    {
+      name: "the papercut at a fixed size, soft and grained",
+      query: "?style=papercut&soft=20&grain=30&size=1200x630",
+      still: "[data-fx-still]"
+    },
+    {
+      name: "a reader's own glass over an address that names no style, whose name takes a line more",
+      query: "",
+      still: "[data-glass-still]"
+    }
+  ];
+  for (const { name, query, still } of PLAYS)
+    test(`the picture of ${name} is the server's before and after the editor's code comes, its still painted by the one name`, async ({
+      page
+    }) => {
+      await page.addInitScript(() => localStorage.removeItem("grabient-effect"));
+      const problems: string[] = [];
+      page.on("pageerror", error => problems.push(error.message));
+      const release = await holdScripts(page);
+      await page.goto(`/${SEED}${query}`, { waitUntil: "commit" });
+      const holder = page.locator(`[data-picture-stage] ${still}`);
+      await expect(holder).toBeVisible();
+      /* painted by the style in the head that names it, and marked for the players, which wait for its paint */
+      await expect(holder).toHaveAttribute("elementtiming", "effect-still");
+      const looks = () =>
+        holder.evaluate(el => {
+          const layer = el.parentElement as HTMLElement;
+          const picture = layer.parentElement as HTMLElement;
+          const r = picture.getBoundingClientRect();
+          return {
+            named: Object.entries((el as HTMLElement).dataset).sort(),
+            /* the aurora's vector still gives way to the server's picture of it once that has come (FxLayer.tsx) */
+            paint: getComputedStyle(el)
+              .backgroundImage.slice(0, 120)
+              .replace(
+                /^url\("(data:image\/svg|http[^"]*\/api\/fx-still).*/,
+                "the still of a vector effect"
+              ),
+            blur: getComputedStyle(layer).filter,
+            under: getComputedStyle(picture).backgroundImage.slice(0, 60),
+            grain: picture.querySelectorAll(":scope > span").length,
+            box: [r.x, r.y, r.width, r.height].map(Math.round),
+            /* the name under it, whose lines the picture leaves room for */
+            called: [...document.querySelectorAll<HTMLElement>("main section [id]")]
+              .filter(name => name.checkVisibility())
+              .map(name => name.innerText)[0]
+          };
+        });
+      const before = await looks();
+      expect(before.paint).not.toBe("none");
+      const sent = await holder.elementHandle();
+      const stage = await page.locator("[data-picture-stage]").elementHandle();
+      await release("continue");
+      await expect(page.locator("html")).not.toHaveAttribute("data-seed-boot", /.*/, {
+        timeout: 30_000
+      });
+      await expect(page.getByRole("button", { name: "Random" })).toBeVisible();
+      expect(await sent?.evaluate(el => el.isConnected)).toBe(true);
+      expect(await stage?.evaluate(el => el.isConnected)).toBe(true);
+      await expect(holder).toHaveCount(1);
+      expect(await looks()).toEqual(before);
+      expect(problems).toEqual([]);
+    });
+
+  test("a soft, grained gradient is the server's before and after the editor's code comes, its blur drawn the same in every frame", async ({
+    page
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", error => problems.push(error.message));
+    await page.addInitScript(() => {
+      const paints = new Set<string>();
+      Object.assign(window, { paints });
+      const look = () => {
+        const picture = document.querySelector('[data-picture-stage] [role="img"]');
+        if (picture) paints.add(getComputedStyle(picture).backgroundImage);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    const release = await holdScripts(page);
+    await page.goto(`/${SEED}?style=radialGradient&soft=40&grain=30`, { waitUntil: "commit" });
+    const picture = page.getByRole("img", { name: "The gradient" });
+    await expect(picture).toBeVisible();
+    const looks = () =>
+      picture.evaluate(el => ({
+        paint: getComputedStyle(el).backgroundImage,
+        grain: [...el.querySelectorAll(":scope > span")].map(
+          layer => getComputedStyle(layer).backgroundImage.length
+        )
+      }));
+    const before = await looks();
+    expect(before.paint).toContain("radial-gradient(");
+    expect(before.grain).toHaveLength(1);
+    const sent = await picture.elementHandle();
+    await release("continue");
+    await expect(page.locator("html")).not.toHaveAttribute("data-seed-boot", /.*/, {
+      timeout: 30_000
+    });
+    await expect(page.getByRole("button", { name: "Random" })).toBeVisible();
+    expect(await sent?.evaluate(el => el.isConnected)).toBe(true);
+    expect(await looks()).toEqual(before);
+    expect(
+      await page.evaluate(() => [...(window as unknown as { paints: Set<string> }).paints])
+    ).toEqual([before.paint]);
+    expect(problems).toEqual([]);
+  });
+
+  for (const [kind, button, layer] of [
+    ["silk", "Appearance: Silk, 1×", '[data-fx-still^="silk|"]'],
+    [null, "Appearance: As saved", null]
+  ] as const)
+    test(`a reader whose own choice is ${kind ?? "the gradient"} never sees the glass the server drew for an address that names no style, nor its words`, async ({
+      page
+    }) => {
+      await chose(page, kind);
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        Object.assign(window, { seen });
+        const look = () => {
+          for (const el of document.querySelectorAll(
+            '[data-picture-stage] [data-glass-still], header button[aria-label^="Appearance: Fluted"]'
+          ))
+            if (el.checkVisibility()) seen.push(el.localName);
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+      const release = await holdScripts(page);
+      await page.goto(`/${SEED}`, { waitUntil: "commit" });
+      await expect(page.locator("[data-picture-stage]")).toBeVisible();
+      // the page holds the glass, for the readers who play it, and this browser's mark hides it before the first paint
+      await expect(page.locator("[data-picture-stage] [data-glass-still]")).toBeHidden();
+      const words = () =>
+        page
+          .locator('header button[aria-controls="appearance-menu"]')
+          .evaluateAll(all =>
+            all.filter(el => el.checkVisibility()).map(el => el.getAttribute("aria-label"))
+          );
+      expect(await words()).toEqual(["Appearance: As saved"]);
+      await release("continue");
+      await expect(page.getByRole("button", { name: button })).toBeVisible({ timeout: 30_000 });
+      if (layer) await expect(page.locator(`[data-picture-stage] ${layer}`)).toBeVisible();
+      await expect(page.locator("[data-picture-stage] [data-glass-still]")).toHaveCount(0);
+      expect(await words()).toEqual([button]);
+      expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+      expect(here(page)).toBe(`/${SEED}`);
+    });
+
+  /* the header's button says the reader's own look over an address that names none, and is pressed as any other */
+  for (const [who, kind, says] of [
+    ["new to the site", undefined, "Appearance: Fluted glass, 1×"],
+    ["whose own choice is the gradient", null, "Appearance: As saved"],
+    ["whose own choice is the silk", "silk", "Appearance: As saved"]
+  ] as const)
+    for (const by of ["pointer", "keyboard"] as const)
+      test(`a press on Appearance made by ${by} before any script has come opens its menu as the header comes alive, for a reader ${who}`, async ({
+        page
+      }) => {
+        if (kind === undefined)
+          await page.addInitScript(() => localStorage.removeItem("grabient-effect"));
+        else await chose(page, kind);
+        const release = await holdScripts(page);
+        await page.goto(`/${SEED}`, { waitUntil: "commit" });
+        const button = page.getByRole("button", { name: says, exact: true });
+        await expect(button).toHaveCount(1);
+        if (by === "pointer") await button.click();
+        else {
+          await button.focus();
+          await page.keyboard.press("Enter");
+        }
+        await expect(page.locator("#appearance-menu")).toHaveCount(0);
+        await release("continue");
+        const menu = page.locator("#appearance-menu");
+        await expect(menu).toBeVisible({ timeout: 30_000 });
+        /* one button is left, which the menu hangs from and gives the keyboard back to */
+        const buttons = page.locator('header button[aria-controls="appearance-menu"]');
+        await expect(buttons).toHaveCount(1);
+        await expect(buttons).toHaveAttribute("aria-expanded", "true");
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await expect(buttons).toBeFocused();
+      });
+
+  test("the Appearance menu opened before the editor's code comes takes the effect pressed in it, which plays as the editor does", async ({
+    page
+  }) => {
+    const held: Route[] = [];
+    let holding = true;
+    await page.route(
+      /\/(assets\/Editor-[^/]+\.js|src\/features\/editor\/Editor\.tsx)(\?|$)/,
+      route => {
+        if (holding) held.push(route);
+        else void route.continue();
+      }
+    );
+    await page.goto(`/${SEED}`, { waitUntil: "commit" });
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    /* the header is live before the editor is: a press on it is answered at once. It has a button for each of two looks
+       until it knows its reader's: the press lets go of the one that gives way under it, and takes the other */
+    await expect
+      .poll(
+        async () => {
+          const menu = page.locator("#appearance-menu");
+          if (!(await menu.count()))
+            await page
+              .getByRole("button", { name: /^Appearance/ })
+              .click({ timeout: 1000 })
+              .catch(() => {});
+          return menu.count();
+        },
+        { timeout: 30_000 }
+      )
+      .toBe(1);
+    await page.getByRole("button", { name: "Silk", exact: true }).click();
+    expect(here(page)).toBe(`/${SEED}`);
+    holding = false;
+    await Promise.all(held.map(route => route.continue()));
+    await expect(page.getByRole("button", { name: "Appearance: Silk, 1×" })).toBeVisible({
+      timeout: 30_000
+    });
+    await expect(page.locator('[data-picture-stage] [data-fx-still^="silk|"]')).toBeVisible();
+    await expect.poll(() => here(page)).toBe(`/${SEED}?style=silk`);
+  });
+
+  /* The router writes these addresses its own way (a comma or a space escaped otherwise), so it loads the page again as
+     it starts: its data and its location change while the page the server drew still waits for the editor */
+  for (const [why, query] of [
+    ["two locks", "?style=silk&lock=lightness,hue"],
+    ["an aurora behind a range of its own", "?style=aurora&path=line,0:30,20:30,20:55,100:38"],
+    ["a landing's tag with a space in it", "?style=silk&utm_campaign=Spring%20Sale"]
+  ] as const)
+    test(`a press made before the editor's code comes is answered on the page the server drew, its address written another way by the router: ${why}`, async ({
+      page
+    }) => {
+      const held: Route[] = [];
+      let holding = true;
+      await page.route(
+        /\/(assets\/Editor-[^/]+\.js|src\/features\/editor\/Editor\.tsx)(\?|$)/,
+        route => {
+          if (holding) held.push(route);
+          else void route.continue();
+        }
+      );
+      await page.goto(`/${SEED}${query}`, { waitUntil: "commit" });
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      const main = await page.locator("main").elementHandle();
+      await live(page);
+      await page.getByRole("button", { name: "Copying. Switch to download" }).first().click();
+      holding = false;
+      await Promise.all(held.map(route => route.continue()));
+      await expect(
+        page.getByRole("button", { name: "Downloading. Switch to links" }).first()
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator("html")).not.toHaveAttribute("data-seed-boot", /.*/);
+      expect(await main?.evaluate(el => el.isConnected)).toBe(true);
+      expect(here(page)).toBe(`/${SEED}${query}`);
+    });
+
+  test("an address that opens the selection over its palette shows the selection's screen first, never the page under it", async ({
+    page
+  }) => {
+    await page.addInitScript(() => {
+      const item = { seed: "kS7CQ31Do6asvY-", style: "linearGradient", steps: 7, angle: 90 };
+      localStorage.setItem(
+        "grabient-keyframe-exports",
+        JSON.stringify({ version: 1, items: [item] })
+      );
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const stage = document.querySelector("[data-picture-stage]");
+        if (stage?.checkVisibility()) seen.push("the page's picture");
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto(`/${SEED}?selection`);
+    await expect(page.getByRole("heading", { name: "Selection" })).toBeAttached({
+      timeout: 30_000
+    });
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  });
 
   test("a script that fails to load brings the static page back, whole", async ({ page }) => {
     const release = await holdScripts(page);
@@ -652,6 +1312,28 @@ test("an entry's record of a view no address could carry is no record", async ({
   expect(here(page)).toBe(`/${SEED}?steps=9`);
 });
 
+test("the address waits for a drag to end, however long it rests, and the route for a moment past that", async ({
+  page
+}) => {
+  await open(page);
+  const field = page.getByRole("spinbutton", { name: /^(Lightness start|Start)$/ });
+  const box = await field.boundingBox();
+  if (!box) throw new Error("no lightness field");
+  const title = await page.title();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 8 });
+  const picture = page.getByRole("img", { name: "The gradient" });
+  const dragged = await picture.evaluate(el => getComputedStyle(el).backgroundImage);
+  // past the address's rhythm and the route's rest: a drag held still is a drag
+  await page.waitForTimeout(1300);
+  expect(here(page)).toBe(`/${SEED}`);
+  await page.mouse.up();
+  await expect.poll(() => here(page)).not.toBe(`/${SEED}`);
+  expect(await picture.evaluate(el => getComputedStyle(el).backgroundImage)).toBe(dragged);
+  await expect.poll(() => page.title()).not.toBe(title);
+});
+
 test("a drag on a number is one step, however long it rests", async ({ page }) => {
   await open(page);
   const box = await page
@@ -837,6 +1519,167 @@ test("an edit keeps the page where the reader scrolled it", async ({ page }) => 
   await expect.poll(() => here(page)).not.toBe(inverted);
   await page.waitForTimeout(600);
   expect(await scrolled()).toBe(300);
+});
+
+/* A page come back to stands where its reader left it: among the palettes like it, a good way under its first screen.
+   The router scrolls there once, as the page lands, so the page is as tall by then as it was left, and no frame shows
+   it at another depth. */
+const WINDOWS: Record<string, BrowserContextOptions> = {
+  desk: { viewport: { width: 1440, height: 900 } },
+  // where a palette's name often takes a second line, which the picture over it gives up its height to
+  "small desk": { viewport: { width: 1000, height: 800 } },
+  phone: devices["Pixel 7"]
+};
+const RETURNS: {
+  by: string;
+  on: string;
+  address?: string;
+  leave: (page: Page) => Promise<void>;
+}[] = [
+  {
+    // from one named by its colors to one with a title written for it, which says them under it
+    by: "from a palette like it, changed there",
+    on: "small desk",
+    address: "/kQ4RjAYQ6_g?steps=6&angle=180",
+    async leave(page) {
+      await openLike(page);
+      await page.keyboard.press("i");
+      await expect(page.locator("main section[aria-labelledby] p")).toHaveCount(0);
+    }
+  },
+  {
+    by: "from a palette like it, an effect playing on both",
+    on: "desk",
+    address: `/${SEED}?style=silk`,
+    leave: openLike
+  },
+  { by: "from a palette like it", on: "phone", leave: openLike },
+  {
+    by: "from its examples",
+    on: "phone",
+    async leave(page) {
+      await page.locator('main a[href$="/examples"]').press("Enter");
+      await expect.poll(() => here(page)).toBe(`/${SEED}/examples`);
+      await expect(page.locator("[data-picture-stage]")).toHaveCount(0);
+    }
+  }
+];
+/** Down among the palettes like the one on screen, the sixth in the middle of the window. */
+async function amongLike(page: Page, on: string) {
+  // the palettes like it are a reader's: asked once a person has reached for the page
+  if (on === "phone") await page.locator("[data-picture-stage]").tap();
+  else await page.mouse.move(300, 300);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  const cards = page.getByRole("region", { name: "Similar palettes" }).locator("article");
+  // eleven, after the ad in the first of the twelve cells
+  await expect(cards.locator('a[aria-label^="Edit "]')).toHaveCount(11);
+  await cards.nth(6).evaluate(card => card.scrollIntoView({ block: "center" }));
+}
+/** Opens the palette of the card in the middle of the window, whose own page starts at its top. */
+async function openLike(page: Page) {
+  const was = here(page);
+  const cards = page.getByRole("region", { name: "Similar palettes" }).locator("article");
+  await cards.nth(6).locator('a[aria-label^="Edit "]').press("Enter");
+  await expect.poll(() => here(page)).not.toBe(was);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+}
+
+for (const { by, on, address = `/${SEED}`, leave } of RETURNS)
+  test(`Back to a palette's page stands where its reader left it, from the first frame that shows it: ${by}, on a ${on}`, async ({
+    browser
+  }) => {
+    const { defaultBrowserType: _, ...options } = { defaultBrowserType: "", ...WINDOWS[on] };
+    const context = await browser.newContext({ ...options, reducedMotion: "reduce" });
+    await chose(context, null);
+    const page = await context.newPage();
+    await open(page, address);
+    await amongLike(page, on);
+    /* where the page and the sixth of those palettes stand as the reader leaves, and in every frame drawn since the
+       page shows them again */
+    await page.evaluate(() => {
+      const card = () => document.querySelectorAll("main section section article")[6];
+      const at = () => [scrollY, card()?.getBoundingClientRect().top].map(n => Math.round(n ?? 0));
+      const name = document.querySelector("main h1")?.textContent;
+      const seen = { left: [] as number[], back: [] as number[][] };
+      Object.assign(window, { seen });
+      addEventListener("click", () => (seen.left = at()), { capture: true, once: true });
+      addEventListener("popstate", () => {
+        const look = () => {
+          if (document.querySelector("main h1")?.textContent === name) seen.back.push(at());
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+    });
+    await leave(page);
+    await page.goBack();
+    const seen = () =>
+      page.evaluate(
+        () => (window as unknown as { seen: { left: number[]; back: number[][] } }).seen
+      );
+    // a second of frames: long enough for all a page used to say of its palette after it had landed
+    await expect.poll(async () => (await seen()).back.length).toBeGreaterThan(60);
+    const { left, back } = await seen();
+    expect(left[0]).toBeGreaterThan(1000);
+    expect(back.filter(at => at.join() !== left.join())).toEqual([]);
+    await context.close();
+  });
+
+for (const on of ["desk", "phone"])
+  test(`a palette's page loaded again goes on to where its reader left it as its sheet comes, on a ${on}`, async ({
+    browser
+  }) => {
+    const { defaultBrowserType: _, ...options } = { defaultBrowserType: "", ...WINDOWS[on] };
+    const context = await browser.newContext({ ...options, reducedMotion: "reduce" });
+    await chose(context, null);
+    const page = await context.newPage();
+    await open(page);
+    await amongLike(page, on);
+    // as the browser leaves the page, whose window a test's reload takes the finger from first
+    await page.evaluate(() =>
+      addEventListener("pagehide", () => sessionStorage.setItem("left", String(scrollY)))
+    );
+    await page.reload();
+    const at = () =>
+      page.evaluate(() => Math.round(scrollY) - Math.round(Number(sessionStorage.getItem("left"))));
+    await expect.poll(at).toBe(0);
+    // the palettes like it come with no move of the reader's, and the page stays where it is as they do
+    await expect(page.locator('main article a[aria-label^="Edit "]')).toHaveCount(11);
+    expect(await at()).toBe(0);
+    // each into a place with a card's height, whatever stands in it
+    const heights = await page.evaluate(() => {
+      const place = document.querySelectorAll("main section section article")[6].parentElement!;
+      const was = place.offsetHeight;
+      place.replaceChildren();
+      return [was, place.offsetHeight];
+    });
+    expect(heights[1]).toBe(heights[0]);
+    await context.close();
+  });
+
+test("a phone's reader at the end of a palette's page comes back to its end", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext({ ...phone, reducedMotion: "reduce" });
+  await chose(context, null);
+  const page = await context.newPage();
+  await open(page);
+  await amongLike(page, "phone");
+  const about = page.locator("main footer").getByRole("link", { name: "About" });
+  await about.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const rest = () =>
+    page.evaluate(() => Math.round(document.documentElement.scrollHeight - innerHeight - scrollY));
+  await expect.poll(rest).toBe(0);
+  await about.press("Enter");
+  await expect.poll(() => here(page)).toBe("/about");
+  await page.goBack();
+  // the last of the side's rows comes a while after the page has landed, over the place it was left at
+  const side = page.getByRole("complementary", { name: "Editor" });
+  await expect(side.getByRole("spinbutton", { name: "Travel" })).toHaveCount(1);
+  await expect.poll(rest).toBe(0);
+  await context.close();
 });
 
 test("the sheet asks for the palettes like this one only once it is in view", async ({ page }) => {
@@ -1267,6 +2110,32 @@ test("the order of the palettes like this one is kept for the tab, in the lists'
   await again.scrollIntoViewIfNeeded();
   await expect(again.getByRole("radio", { name: /^Rising/ })).toBeChecked();
 });
+
+for (const rests of [true, false])
+  test(`an edit made after the connection has gone keeps the editor, on a page that has ${rests ? "come to rest" : "just come"} and that no worker holds`, {
+    tag: "@served"
+  }, async ({ browser, baseURL }) => {
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    const context = await browser.newContext({ ...phone, baseURL, serviceWorkers: "block" });
+    const page = await context.newPage();
+    await page.goto(`/${SEED}`);
+    await page.waitForFunction(() => !("$_TSR" in window));
+    await page.waitForLoadState("networkidle");
+    if (rests) await page.waitForTimeout(3500);
+    await context.setOffline(true);
+    const was = page.url();
+    await page.getByRole("button", { name: "Random" }).click();
+    await expect.poll(() => page.url()).not.toBe(was);
+    const made = page.url();
+    await page.evaluate(() => scrollTo(0, 900));
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
+    expect(page.url()).toBe(made);
+    // what had not come by then comes as the connection does
+    await context.setOffline(false);
+    await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible();
+    await context.close();
+  });
 
 test("the sheet opened with no connection asks for Rising's frames again once it returns", {
   tag: "@served"
@@ -1792,6 +2661,8 @@ test.describe("on a phone", () => {
       await shown(page).evaluate(el => el.scrollIntoView({ block: "center" }));
       const [a, b] = await fingers(page);
       const before = here(page);
+      // the rows come one after another
+      await expect(page.getByRole("spinbutton")).toHaveCount(5);
       const fields = await page
         .getByRole("spinbutton")
         .evaluateAll(all => all.map(field => (field as HTMLInputElement).value));
@@ -1854,6 +2725,39 @@ test("the glass's first screen is a picture the server draws once, over its colo
         .evaluate(holder => getComputedStyle(holder).backgroundImage)
     )
     .toContain("/api/still?k=");
+});
+
+test("the copies over the picture stand as wide after an effect is chosen as on its own page, and as narrow once it is let go", async ({
+  page
+}) => {
+  const width = () =>
+    page
+      .getByRole("group", { name: "Copy", exact: true })
+      .first()
+      .evaluate(el => Math.round(el.getBoundingClientRect().width));
+  await open(page, `/${SEED}?style=silk`);
+  await live(page);
+  const [silk, chips] = [
+    await width(),
+    page.getByRole("button", { name: /^Copy (for Figma|HTML)$/ })
+  ];
+  await expect(chips).toHaveCount(2);
+  await open(page);
+  await live(page);
+  await expect(page.getByRole("button", { name: "Appearance: As saved" })).toBeVisible();
+  const plain = await width();
+  expect(plain).toBeLessThan(silk);
+  const pick = async (name: string) => {
+    await page.getByRole("button", { name: /^Appearance/ }).click();
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.keyboard.press("Escape");
+  };
+  await pick("Silk");
+  await expect(chips).toHaveCount(2);
+  await expect.poll(width).toBe(silk);
+  await pick("Linear");
+  await expect(chips).toHaveCount(0);
+  await expect.poll(width).toBe(plain);
 });
 
 test("the Fluted glass tile under the pointer plays the glass on the picture whatever style is chosen, and leaving the tiles gives that style back", async ({

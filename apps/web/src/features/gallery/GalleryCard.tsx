@@ -6,9 +6,10 @@ import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
 import { inPlace } from "../../app/navigation.ts";
-import { relTo, relToPalette } from "../../lib/page-meta.ts";
+import { sayOwn } from "../../lib/palette.ts";
 import { cardPicture } from "../../lib/picture.ts";
 import { shownError } from "../../lib/query.ts";
+import { relTo, relToPalette } from "../../lib/rel.ts";
 import { likeCount, liked, toggleLike } from "../account/likes.ts";
 import { rememberOpening } from "../collections/navigation.ts";
 import { openedFrom } from "../editor/address.ts";
@@ -139,6 +140,7 @@ export function GalleryCard(props: {
     <PaletteCard
       ref={sight.ref}
       seed={seed()}
+      own={sayOwn(ownOf(props.item), props.item.look)}
       name={name()}
       stops={cardPicture(picture()).stops}
       style={cardPicture(picture()).style}

@@ -1,6 +1,6 @@
 import { localHref, t } from "@grabient/i18n";
 import { Tags } from "@grabient/ui/Tags.tsx";
-import { useQuery } from "@tanstack/solid-query";
+import { type QueryClient, useQuery } from "@tanstack/solid-query";
 import { useNavigate } from "@tanstack/solid-router";
 import {
   createMemo,
@@ -51,6 +51,12 @@ const titledView = (words: string) => ({
       .slice(0, HOME_TYPED)
       .map(hit => ({ label: hit.title, href: hit.href, colors: hit.colors }))
 });
+/** Reads the row's tags for the words an address searches, for a page that takes the place of one that shows them. */
+export const readTags = (client: QueryClient, words: string, home: boolean): Promise<unknown> =>
+  Promise.all([
+    client.prefetchQuery(tagsView(words, home)),
+    home && words ? client.prefetchQuery(collectionTagsQuery(words)) : null
+  ]);
 /* The collections that answer the home's words, read only while it holds some: no other page asks for them. */
 function Titled(props: { words: string; children: (collections: () => Suggested) => Element }) {
   const titled = useQuery(() => titledView(props.words));

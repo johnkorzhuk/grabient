@@ -1112,6 +1112,7 @@ describe("data past the ceiling", () => {
       "/api/collections",
       "/api/palettes",
       "/api/hot",
+      "/api/groups?page=1&from=6",
       "/api/collections/suggest?q=a",
       "/api/search-suggestions",
       "/api/popular-searches",
@@ -1249,6 +1250,7 @@ test("loads only for work it counts", async () => {
   for (const path of [
     "/about",
     "/api/hot",
+    "/api/groups?page=1&from=6",
     "/api/popular-searches",
     "/palettes/blue.svg",
     "/api/og/collections?q=blue",
@@ -1267,6 +1269,7 @@ test("loads only for work it counts", async () => {
   expect(met).toEqual([
     "/about",
     "/api/hot",
+    "/api/groups",
     "/api/popular-searches",
     "/palettes/blue.svg",
     "/api/og/collections",

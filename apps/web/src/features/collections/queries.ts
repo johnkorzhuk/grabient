@@ -40,6 +40,14 @@ const PUBLIC_TTL = 300_000;
 const FRESH_TTL = 60_000;
 const PRIVATE_TTL = 60_000;
 
+/* A page takes its own copy of what the cache holds, and says what names a row of it (`reconcile`), as the gallery's do
+   (gallery/queries.ts): a store writes the next answer over the one it has, and one handed the cache's own object went
+   on showing the next answer's rows when its page turned back to it. */
+const own = <T>(data: T): T => structuredClone(data);
+const ownFound = (found: Found | Failed) => own(found);
+const ownPage = (page: CollectionPage | Failed) => own(page);
+const ownHits = (hits: CollectionHit[] | null) => own(hits);
+
 /** A read's answer, or its failure beside the answer the cache held for the same read. */
 const keeping = <T>(answer: T | Failed, held: unknown): T | Failed =>
   failed(answer) && typeof held === "object" && held !== null
@@ -64,6 +72,15 @@ export interface Found {
       each */
   languages?: readonly string[];
   fetchedAt: number;
+  /** when its like counts were read, where a cache kept the answer since */
+  countsAt?: number;
+}
+
+/* An answer a cache kept is as old as it says: a like made since stands over its counts. */
+function readAt(response: Response): number {
+  const sent = Date.parse(response.headers.get("Date") ?? "");
+  const kept = Number(response.headers.get("Age") ?? 0) * 1000;
+  return Number.isFinite(sent - kept) ? Math.min(Date.now(), sent - kept) : Date.now();
 }
 
 const readCollection = createIsomorphicFn()
@@ -91,7 +108,8 @@ const readCollection = createIsomorphicFn()
         if (!response?.ok) throw new Error();
         return {
           doc: v.parse(CollectionDocumentSchema, await response.json()),
-          fetchedAt: Date.now()
+          fetchedAt: Date.now(),
+          countsAt: readAt(response)
         };
       },
       signal,
@@ -105,7 +123,9 @@ export const collectionQuery = (slug: string) =>
     queryKey: ["collection", slug] as const,
     queryFn: ({ signal, client, queryKey }) =>
       readCollection(slug, signal).then(found => keeping(found, client.getQueryData(queryKey))),
-    staleTime: freshFor(PUBLIC_TTL)
+    staleTime: freshFor(PUBLIC_TTL),
+    reconcile: "kseed",
+    select: ownFound
   });
 
 export interface ListKey extends CollectionListParams {
@@ -146,7 +166,9 @@ export const collectionsQuery = (key: ListKey) =>
     queryKey: ["collections", key.sort, key.frame ?? "1w", key.query, key.limit, key.page] as const,
     queryFn: ({ signal, client, queryKey }) =>
       readList(key, signal).then(page => keeping(page, client.getQueryData(queryKey))),
-    staleTime: freshFor(key.sort === "rising" ? FRESH_TTL : PUBLIC_TTL)
+    staleTime: freshFor(key.sort === "rising" ? FRESH_TTL : PUBLIC_TTL),
+    reconcile: "slug",
+    select: ownPage
   });
 
 const readTags = createIsomorphicFn()
@@ -170,7 +192,9 @@ export const tagsQuery = (query: string) =>
     queryKey: ["collection-tags", query] as const,
     queryFn: ({ signal }) => readTags(query, signal),
     staleTime: tags => (tags.state.data === null ? 0 : PUBLIC_TTL),
-    refetchOnReconnect: true
+    refetchOnReconnect: true,
+    reconcile: "slug",
+    select: ownHits
   });
 
 /* The account's own pages are kept a minute, for a list returned to; any change to its collections (a pick, an edit,

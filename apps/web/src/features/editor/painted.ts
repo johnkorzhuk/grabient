@@ -1,13 +1,13 @@
 /* When the page's effect still is on the screen. A WebGL context asked for while the GPU paints the still's filter
    waits on that painting, and the page's thread with it: about a quarter of a second on a slow GPU in a page's first
-   second, where it takes a few milliseconds once the still is painted (the editor's holder paints it again as the
-   editor takes the page over from its first screen). The picture's holders are marked for the browser's element
-   timing (STILL_TIMING), and the players and the shared still canvas make their contexts once one of them is painted;
-   at once where the browser reports no element timing, where the page has no still of the server's and once the
-   page's first seconds have gone, and in any case once they have. */
+   second, where it takes a few milliseconds once the still is painted. The picture's holders are marked for the
+   browser's element timing (STILL_TIMING), the server's among them, which the page keeps; and the players and the
+   shared still canvas make their contexts once one of them is painted; at once where the browser reports no element
+   timing, where the page has no still of the server's and once the page's first seconds have gone, and in any case
+   once they have. */
 import { probeWaitsFor } from "@grabient/ui/renderer.ts";
-import { BLOB_STILL_STYLE } from "./blob-draw.ts";
-import { GLASS_STILL_STYLE } from "./glass-draw.ts";
+import { serverBlobStill } from "./blob-draw.ts";
+import { serverStill } from "./glass-draw.ts";
 
 /** The element timing name of a picture's still holder. */
 export const STILL_TIMING = "effect-still";
@@ -16,6 +16,15 @@ const WAIT_MS = 2000;
 
 let painted: Promise<void> | null = null;
 
+/* Whether the page's own picture shows a still of the server's. A list has no such picture, though its cards show
+   stills the server drew: a page that waited for one there made its cards, and an account's whole page, two seconds
+   late. */
+function serversPicture(): boolean {
+  const { glassStill, blobStill } =
+    document.querySelector<HTMLElement>(`[elementtiming="${STILL_TIMING}"]`)?.dataset ?? {};
+  return glassStill ? serverStill(glassStill) : !!blobStill && serverBlobStill(blobStill);
+}
+
 /** Done once the picture's still has been painted, or at once where there is none to wait for. */
 export function stillPainted(): Promise<void> {
   if (painted) return painted;
@@ -23,17 +32,15 @@ export function stillPainted(): Promise<void> {
   const reports =
     typeof PerformanceObserver !== "undefined" &&
     PerformanceObserver.supportedEntryTypes?.includes("element");
-  const server =
-    !!document.getElementById(GLASS_STILL_STYLE) || !!document.getElementById(BLOB_STILL_STYLE);
-  if (!reports || !server || left <= 0) {
+  if (!reports || !serversPicture() || left <= 0) {
     painted = Promise.resolve();
     return painted;
   }
   painted = new Promise<void>(resolve => {
     let timer = 0;
     const observer = new PerformanceObserver(list => {
-      /* the first screen's holder, gone once the editor has drawn its own, painted the still before: its context
-         would wait on the editor's */
+      /* a holder gone since (the glass's, where this browser's choice is another effect) painted another still: the
+         context would wait on the one that took its place */
       for (const entry of list.getEntries() as unknown as ElementTiming[])
         if (entry.identifier === STILL_TIMING && entry.element?.isConnected) return done();
     });

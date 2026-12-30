@@ -6,10 +6,10 @@ import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
 import { inPlace } from "../../app/navigation.ts";
-import { relTo, relToPalette } from "../../lib/page-meta.ts";
-import type { Drawn } from "../../lib/palette.ts";
+import { type Drawn, sayOwn } from "../../lib/palette.ts";
 import { cardPicture } from "../../lib/picture.ts";
 import { shownError } from "../../lib/query.ts";
+import { relTo, relToPalette } from "../../lib/rel.ts";
 import { likeCount, liked, noteCounts, readLikeCounts, toggleLike } from "../account/likes.ts";
 import { openedFrom } from "../editor/address.ts";
 import { savedLook } from "../editor/look.ts";
@@ -56,7 +56,7 @@ export function ItemCard(props: {
   likes: number;
   readAt: number;
   /** the collection the card is in, which an admin's like is told and its palette's page names it by */
-  collection: string;
+  collection?: string;
   /** the page, and where on it the card stands, read at a press */
   place: () => UsePlace;
   at: () => UseAt;
@@ -140,13 +140,14 @@ export function ItemCard(props: {
     toggleLike(seed(), !liked(seed()), {
       view: { style, steps, angle },
       look: savedLook(seed(), shown(), plays()),
-      collectionId: props.collection
+      ...(props.collection ? { collectionId: props.collection } : {})
     }).catch((reason: unknown) => props.note(shownError(reason, msg("Couldn't save.")), true));
   };
   return (
     <PaletteCard
       ref={sight.ref}
       seed={seed()}
+      own={sayOwn(props.own, props.look)}
       name={name()}
       stops={cardPicture(picture()).stops}
       style={cardPicture(picture()).style}
@@ -180,7 +181,7 @@ export function ItemCard(props: {
         askCredit(seed());
       }}
       onOpen={e => {
-        rememberOpening(seed(), props.collection);
+        if (props.collection) rememberOpening(seed(), props.collection);
         useOpened(props.place(), shown(), props.at());
         /* the palette's page is told its own view and which parts the page set over it */
         const handed = openedFrom(props.own, props.view);

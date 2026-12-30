@@ -2,8 +2,9 @@
    plays, kept apart, so a style chosen and then left gives each its settings back as they were. The address says
    which plays and how (engine/effect.ts), and says only that: while an effect plays it carries no steps, and while the
    gradient shows no speed. An address that names no style at all takes the reader's own choice, kept in this browser:
-   the fluted glass until the reader picks another. The server draws the glass's still into such a page (Boot.tsx),
-   and effectScript hides it before the first paint where this browser chose otherwise. A choice laid over such an
+   the fluted glass until the reader picks another. The server, which knows no choice, draws such a page with the glass
+   playing, and effectScript hides it before the first paint where this browser chose otherwise; the page takes that up
+   as it stands and reads the choice once it is live (`known`). A choice laid over such an
    address is no part of it: the page keeps the address it came at, and with it the title, the description and the
    canonical the server wrote, until the reader picks a style or changes how one plays (`addressed`). In the editor
    the blob always has a shape number, so a drag that recolors the palette keeps the blob it is looking at. */
@@ -28,7 +29,7 @@ import {
 import { createSignal, untrack } from "solid-js";
 import { EFFECT_KEY } from "./effect-page.ts";
 
-type Settings = Record<EffectKind, EffectSettings>;
+export type Settings = Record<EffectKind, EffectSettings>;
 /** The reader's choice as this browser keeps it. */
 interface Kept {
   kind: EffectKind | null;
@@ -77,12 +78,36 @@ const sameEffect = (a: Effect | null, b: Effect | null) =>
 /** A shape number the palette suggests, so a blob first chosen is the same for the same palette. */
 export const shapeOf = blobShapeOf;
 
-export interface Effects {
+/** The effects' part of the editor's state (editor.ts): the page's own, or a part's own copy of it (trail.ts). */
+export interface EffectState {
+  /** the effect playing in the gradient's place, null for none */
+  plays: () => EffectKind | null;
+  /** each effect's own settings, kept while another style shows */
+  ways: () => Settings;
+  /** This browser's own choice has been read: what plays is what its reader sees. False on a page the server drew
+      until it is live, whose picture says the address alone, and for an address that names no style the glass. */
+  known: () => boolean;
+}
+export interface EffectReaders {
   /** the effect playing with its settings, or null while the gradient shows */
   effect: () => Effect | null;
   kind: () => EffectKind | null;
-  /** an effect's own settings, kept while another style shows */
   settings: (kind: EffectKind) => EffectSettings;
+  known: () => boolean;
+}
+/** What the editor's parts read of the effects. */
+export const effectReaders = (at: EffectState): EffectReaders => ({
+  kind: at.plays,
+  settings: kind => at.ways()[kind],
+  known: at.known,
+  effect() {
+    const kind = at.plays();
+    return kind ? { kind, ...at.ways()[kind] } : null;
+  }
+});
+
+export interface Effects extends EffectReaders {
+  state: EffectState;
   /** the reader picks an effect, or the gradient with null */
   choose: (kind: EffectKind | null) => void;
   /** the reader changes how an effect plays */
@@ -109,15 +134,19 @@ export interface Effects {
 
 /** The effects as an address opened the page, for the palette `seed` names; `own` is a figure's palette, which plays
     none and keeps nothing. `chosen` hears what the reader chooses, an effect or the gradient, which the tab keeps
-    for the lists. */
+    for the lists. `sent` is a page the server drew, which starts as the server had it and reads what this browser
+    keeps as its address arrives, once it is live (`arrive`). */
 export function createEffects(
   start: Effect | null,
   styled: boolean,
   seed: () => string,
   own = false,
-  chosen?: (effect: Effect | null) => void
+  chosen?: (effect: Effect | null) => void,
+  sent = false
 ): Effects {
-  const kept = own ? { ...DEFAULT_KEPT, kind: null } : readKept();
+  let read = !sent;
+  const [known, setKnown] = createSignal(read);
+  const kept = own ? { ...DEFAULT_KEPT, kind: null } : read ? readKept() : DEFAULT_KEPT;
   /* the blob always has a shape here */
   const shaped = (all: Settings): Settings =>
     all.blob.look.shape === null
@@ -135,13 +164,12 @@ export function createEffects(
     settings: start ? { ...kept.settings, [start.kind]: settingsOf(start) } : kept.settings
   });
   const [kind, setKind] = createSignal<EffectKind | null>(now.kind);
-  const [settings, setSettings] = createSignal<Settings>(now.settings);
+  const [ways, setWays] = createSignal<Settings>(now.settings);
   const effectOf = (state: Kept): Effect | null =>
     state.kind ? { kind: state.kind, ...state.settings[state.kind] } : null;
-  const effect = (): Effect | null => {
-    const k = kind();
-    return k ? { kind: k, ...settings()[k] } : null;
-  };
+  const state: EffectState = { plays: kind, ways, known };
+  const readers = effectReaders(state);
+  const { effect } = readers;
   let opened = effectOf(now);
   const [openedAt, setOpenedAt] = createSignal(opened);
   /* whether the effect playing is the reader's own choice laid over an address that named no style, which nothing
@@ -154,9 +182,10 @@ export function createEffects(
      first screen's glass and the header's button until the editor holds it (Editor.module.css, Corner.module.css),
      never a glass the editor draws, so a tile's preview of the glass shows over any effect chosen. It is set as a
      document loads (effectScript) and here: an editor a navigation opens marks its own effect at once, since the mark
-     is still the page's it came from */
+     is still the page's it came from, and one on a page the server drew once it has read this browser's choice, which
+     the script's mark says until then */
   const mark = () => {
-    if (own || typeof document === "undefined") return;
+    if (own || !read || typeof document === "undefined") return;
     const root = document.documentElement;
     if (now.kind === "glass") delete root.dataset.glass;
     else root.dataset.glass = "off";
@@ -167,7 +196,7 @@ export function createEffects(
   const commit = (next: Kept, keep = true, told = keep) => {
     now = settled(next);
     setKind(now.kind);
-    setSettings(now.settings);
+    setWays(now.settings);
     if (own) return;
     mark();
     if (!keep) return;
@@ -181,9 +210,8 @@ export function createEffects(
     settings: { ...now.settings, [k]: s }
   });
   return {
-    effect,
-    kind,
-    settings: k => settings()[k],
+    ...readers,
+    state,
     choose(next) {
       theirs();
       commit({ ...now, kind: next });
@@ -208,11 +236,23 @@ export function createEffects(
         next = Math.floor(Math.random() * (SHAPE_MAX + 1));
       commit(withSettings(k, { ...s, look: { ...s.look, shape: next } }));
     },
-    /* an address landed: what it names shows, and the reader's own choice stays as it was kept */
+    /* an address landed: what it names shows, and the reader's own choice stays as it was kept. The first on a page
+       the server drew is the page's own, with what this browser keeps of the effects it names none of */
     arrive(next, addressStyled) {
+      if (!read) {
+        read = true;
+        setKnown(true);
+        const { settings } = readKept();
+        now = {
+          ...now,
+          settings: next ? { ...settings, [next.kind]: now.settings[next.kind] } : settings
+        };
+      }
       commit(
         next
-          ? { ...withSettings(next.kind, settingsOf(next)), kind: next.kind }
+          ? sameEffect({ kind: next.kind, ...now.settings[next.kind] }, next)
+            ? { ...now, kind: next.kind }
+            : { ...withSettings(next.kind, settingsOf(next)), kind: next.kind }
           : addressStyled || own
             ? { ...now, kind: null }
             : readKept(),

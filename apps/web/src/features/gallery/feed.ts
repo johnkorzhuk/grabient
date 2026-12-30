@@ -1,6 +1,6 @@
 import type { AnyRouter } from "@tanstack/solid-router";
 import { createMemo, createSignal, onSettled, untrack } from "solid-js";
-import { type Failed, failed } from "./queries.ts";
+import { type Failed, failed } from "../../lib/query.ts";
 
 /* A feed: the address's own page, then each page after it that joins beneath it as the reader nears the end, while
    the address stays the same. The pages come from the query cache, so a feed returned to stands as deep as it was left,
@@ -16,6 +16,13 @@ export interface FeedPage {
 const reached = new Map<string, number>();
 const REACHED_KEPT = 64;
 
+/* how many pages the next feed starts with beneath its own, from the cache */
+let joinedAlready = 0;
+/** The page the server drew wakes: the feed its components make stands as deep as it was read, from the pages its loader
+    has put in the cache (`deep`). */
+export const wakeDeep = (deep: number): void => {
+  joinedAlready = deep;
+};
 /** The cards a page starts with live: a desktop's first row, and more than a phone's first screen. Each costs its
     reading and drawing while the page starts; the rest of what the server drew stands still until the reader moves. */
 export const FIRST_SCREEN = 4;
@@ -33,11 +40,16 @@ export function createFeed<P extends FeedPage>(o: {
   /** a page the cache holds now */
   kept: (n: number) => P | undefined;
   read: (n: number) => Promise<P | Failed>;
+  /** how near the mark is when the next page is asked for */
+  margin?: string;
 }) {
+  let woken = joinedAlready;
+  joinedAlready = 0;
   const restore = (): P[] => {
-    const key = o.key();
+    const deep = Math.max(reached.get(o.key()) ?? 0, woken);
+    woken = 0;
     const out: P[] = [];
-    for (let n = 1; n <= (reached.get(key) ?? 0); n++) {
+    for (let n = 1; n <= deep; n++) {
       const page = o.kept(o.start() + n);
       if (!page) break;
       out.push(page);
@@ -121,7 +133,7 @@ export function createFeed<P extends FeedPage>(o: {
           if (joined) look();
         });
       },
-      { rootMargin: AHEAD }
+      { rootMargin: o.margin ?? AHEAD }
     );
     if (mark) watcher.observe(mark);
     const back = () => {
@@ -192,10 +204,15 @@ export async function joinNext(next: () => Promise<boolean>, items: string): Pro
   });
 }
 
-/** Asks for what a press on this address would show, so the press lands as a swap. */
+/** Asks for what a press on this address would show, so the press lands as a swap. What it reads is kept by the stores
+    the page reads (the query cache, reading/reading.ts), which the press asks again: the router's own copy goes. */
 export function preloadHref(router: AnyRouter, href: string): void {
   const url = new URL(href, "https://grabient.invalid");
   void router
     .preloadRoute({ to: url.pathname, search: router.options.parseSearch(url.search) } as never)
+    .then(matches => {
+      const page = matches?.at(-1)?.id;
+      if (page) router.clearCache({ filter: match => match.id === page });
+    })
     .catch(() => {});
 }

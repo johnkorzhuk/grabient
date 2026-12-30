@@ -32,7 +32,8 @@ import { createSignal } from "solid-js";
 import { colorFormat } from "../../lib/color-format.ts";
 import { effectCard } from "../../lib/page-meta.ts";
 import { GRAIN_SHOWN, grainDataUrl, grainPictureUrl } from "./copy-finish.ts";
-import { effectHtml, type Taken } from "./formats.ts";
+import { effectHtml } from "./formats.ts";
+import type { Taken } from "./taken.ts";
 
 /* The code pane's tabs for an effect, which load with the effect's code as an effect first shows in the pane
    (code.ts), never with a palette's start. */

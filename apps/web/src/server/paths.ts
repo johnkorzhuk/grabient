@@ -49,6 +49,7 @@ export const searchJsonPath = (path: string) =>
 export const listingPath = (path: string) =>
   /^\/(?:(?:palettes|collections)(?:\/rising(?:\/[^/]+)?)?)?$/.test(path) ||
   path === "/api/hot" ||
+  path === "/api/groups" ||
   path === "/api/palettes" ||
   path === "/api/collections" ||
   path === AGENT_SEARCH_PATH ||

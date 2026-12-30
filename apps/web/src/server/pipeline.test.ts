@@ -775,6 +775,32 @@ describe("the edge cache", () => {
     expect([refused.status, refused.headers.get("X-Grabient-Cache")]).toEqual([400, "MISS"]);
   });
 
+  test("keeps the home's groups as markup by their words, their place, their language and the view they are drawn in", async () => {
+    const groups = () => new Response("<div></div>", { headers: PAGE });
+    await get("/api/groups?from=6&page=1&junk=1", {}, groups);
+    await get(
+      "/api/groups?page=99999&from=-3&q=Blue&lang=ja&style=radialSwatches&steps=6",
+      {},
+      groups
+    );
+    await get("/api/groups?page=2&from=0&lang=en&style=nothing&sort=newest", {}, groups);
+    // an effect with how it plays, a soft and a grain, each as the list's address says it
+    await get("/api/groups?page=1&grain=30&soft=40&from=0", {}, groups);
+    await get("/api/groups?page=1&from=0&speed=2&style=glass&steps=9&shape=3&angle=30", {}, groups);
+    // a list's, by its order, its frame and its size
+    await get("/api/groups?sort=rising&frame=3m&page=2&from=3&limit=12", {}, groups);
+    await get("/api/groups?sort=popular&page=99999&from=3&frame=3m", {}, groups);
+    expect([...cache.kept.keys()]).toEqual([
+      "https://grabient.test/api/groups?__build=b1&from=6&page=1",
+      "https://grabient.test/api/groups?__build=b1&from=0&lang=ja&page=10000&q=blue&steps=6&style=radialSwatches",
+      "https://grabient.test/api/groups?__build=b1&from=0&page=2",
+      "https://grabient.test/api/groups?__build=b1&from=0&grain=30&page=1&soft=40",
+      "https://grabient.test/api/groups?__build=b1&angle=30&from=0&page=1&speed=2&style=glass",
+      "https://grabient.test/api/groups?__build=b1&frame=3m&from=3&limit=12&page=2&sort=rising",
+      "https://grabient.test/api/groups?__build=b1&from=3&limit=24&page=1&sort=popular"
+    ]);
+  });
+
   test("never holds a private page, which answers no-store", async () => {
     const response = await get("/settings");
     expect(response.headers.get("Cache-Control")).toBe("no-store");

@@ -1,4 +1,14 @@
-import { type Component, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import {
+  type Component,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  isHydrating,
+  NoHydration,
+  Show,
+  untrack
+} from "solid-js";
 import { announce } from "./announce.ts";
 import { createDone } from "./done.ts";
 import styles from "./FormatStrip.module.css";
@@ -202,8 +212,10 @@ export function FormatStrip(props: FormatStripProps) {
   );
   const places = () => (swatchesOpen() && swatched() ? swatchPlaces() : formatPlaces());
   /* each layer drawn unseen keeps the strip at the wider one's width; chips that share the row need none */
-  const layers = () =>
-    props.full ? [] : swatched() ? [formatPlaces(), swatchPlaces()] : [formatPlaces()];
+  const layers = createMemo(
+    () => (props.full ? [] : swatched() ? [formatPlaces(), swatchPlaces()] : [formatPlaces()]),
+    { equals: (was, now) => was.length === now.length && was.every((layer, i) => layer === now[i]) }
+  );
   const turns = () => modes().length > 1;
   const turn = () => t(TURN[mode()][next()] ?? "");
   const book = () => t(swatching() ? msg("Back") : msg("Swatches"));
@@ -246,9 +258,52 @@ export function FormatStrip(props: FormatStripProps) {
       </span>
     );
   };
+  /* The layers drawn unseen. Nothing in them is pressed, so a page that takes up what the server drew leaves them as
+     they are, nobody's; formats that change (an effect chosen, or the reader's own over the one the server drew) make
+     other layers, which are drawn here in their stead. */
+  const unseen = () => (
+    <For each={layers()} keyed={false}>
+      {layer => (
+        <span class={styles.row} data-unseen="" aria-hidden="true">
+          <Show when={turns()}>
+            <span class={styles.chip} data-mode="">
+              <Icon name="copy" size={glyph()} />
+            </span>
+          </Show>
+          <For each={layer()} keyed={false}>
+            {place => (
+              <span class={styles.chip}>
+                {icon(place()[0])}
+                {name(place()[0], place())}
+              </span>
+            )}
+          </For>
+          <Show when={swatched()}>
+            <span class={styles.chip} data-square="">
+              <Icon name="swatches" size={glyph()} />
+            </span>
+          </Show>
+        </span>
+      )}
+    </For>
+  );
+  let strip!: HTMLSpanElement;
+  let sent = isHydrating();
+  const [drawnAnew, setDrawnAnew] = createSignal(false);
+  createEffect(
+    layers,
+    () => {
+      if (!sent) return;
+      sent = false;
+      for (const layer of strip.querySelectorAll(":scope > [data-unseen]")) layer.remove();
+      setDrawnAnew(true);
+    },
+    { defer: true }
+  );
   return (
     /* biome-ignore lint/a11y/useSemanticElements: a row of presses named by what they do now, which a fieldset would box */
     <span
+      ref={strip}
       class={styles.strip}
       data-size={props.size ?? "sm"}
       data-variant={props.variant ?? "art"}
@@ -257,30 +312,9 @@ export function FormatStrip(props: FormatStripProps) {
       role="group"
       aria-label={t(GROUP[mode()])}
     >
-      <For each={layers()} keyed={false}>
-        {layer => (
-          <span class={styles.row} data-unseen="" aria-hidden="true">
-            <Show when={turns()}>
-              <span class={styles.chip} data-mode="">
-                <Icon name="copy" size={glyph()} />
-              </span>
-            </Show>
-            <For each={layer()} keyed={false}>
-              {place => (
-                <span class={styles.chip}>
-                  {icon(place()[0])}
-                  {name(place()[0], place())}
-                </span>
-              )}
-            </For>
-            <Show when={swatched()}>
-              <span class={styles.chip} data-square="">
-                <Icon name="swatches" size={glyph()} />
-              </span>
-            </Show>
-          </span>
-        )}
-      </For>
+      <Show when={drawnAnew()} fallback={<NoHydration>{unseen()}</NoHydration>}>
+        {unseen()}
+      </Show>
       <span class={styles.row}>
         <Show when={turns()}>
           <button

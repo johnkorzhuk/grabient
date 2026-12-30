@@ -1,8 +1,4 @@
 @layer components {
-  /* the presses before an editor holds them stand in the header's row as the editor's own do */
-  .still {
-    display: contents;
-  }
   /* the panel press stands where the side stands beside the page */
   .desk {
     display: inline-flex;
@@ -10,17 +6,21 @@
       display: none;
     }
   }
-  /* the swatch's glass: the server's still (server/glass-still.ts) */
+  /* an effect's still in the swatch: the server's (server/glass-still.ts, blob-still.ts, fx-still.ts) */
   .swatchStill {
     position: absolute;
     inset: 0;
     border-radius: inherit;
   }
-  /* the appearance's button as the editor will draw it: the fluted glass, unless this browser turned it off (glass.ts
-     marks <html> before the first paint) */
+  /* the button where the address names no style, until the header is live: the fluted glass's, unless this browser
+     chose otherwise (effect-page.ts marks <html> before the first paint) */
   .glassOn,
-  .glassOff {
+  .glassOff,
+  .lasting {
     display: contents;
+  }
+  .through {
+    display: none;
   }
   :global(html[data-glass="off"]) .glassOn,
   :global(html:not([data-glass="off"])) .glassOff {

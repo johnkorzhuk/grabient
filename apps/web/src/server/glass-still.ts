@@ -1,9 +1,9 @@
-/* The fluted glass's stills on a page, drawn by the server. A palette's first screen (Boot.tsx) leaves an empty holder
-   naming the still it shows (data-glass-still: the ribs' angle, the shape and the palette's colors); this writes the
-   glass's first frame into the head as a style for that name, the one design as a background covering the holder. A
-   rule rather than markup in the holder, since the browser draws the first screen again as the page starts, and the
-   editor's own holders (GlassLayer.tsx, GlassArt.tsx) take the same rule: the still stands through both, the browser
-   keeping the image it decoded, and the player picks up from it without a seam.
+/* The fluted glass's stills on a page, drawn by the server. A palette's first screen (editor/GlassLayer.tsx) leaves an
+   empty holder naming the still it shows (data-glass-still: the ribs' angle, the shape and the palette's colors); this
+   writes the glass's first frame into the head as a style for that name, the one design as a background covering the
+   holder. A rule rather than markup in the holder, since every element of that name takes it, whichever stands there:
+   the server's, the editor's or a card's component in its place (GlassArt.tsx). So the still stands through each, the
+   browser keeping the image it decoded, and the player picks up from it without a seam.
    The first frame is a picture (images/still.ts): the design at STILL_SIZE square, drawn by the glass's CPU renderer
    and coded as WebP, asked for from the head with a preload, so it is there for the first paint where it can be.
    Under it lies the still's field, its colors where they lie without the ribs, which shows until the picture lands:
@@ -11,7 +11,7 @@
    reader's GPU. The still as an SVG filter cost a browser that paints without its GPU, as Lighthouse's does, more
    than a second a paint, and several at 4K.
    Every other holder (a list's cards, the header's swatch) gets the field in its place (glass.ts's
-   glassFieldBackground), which the browser's still then fades over (GlassArt.tsx). As many as a first screen shows
+   glassFieldBackground), which the browser's still then fades over (GlassArt.tsx, reading/stills.ts). As many as a first screen shows
    (stills.ts). It loads with the first page that has a holder. */
 import { glassFieldBackground } from "@grabient/engine/glass.ts";
 import { readStillKey } from "@grabient/engine/glass-colors.ts";

@@ -81,7 +81,7 @@ const RESET = "X-Reset";
 const UNTIL = "X-Until";
 /** The frame: Saved's document, drawn in the browser, with nothing of an account in it (as sw/service-worker.ts). */
 const FRAME = "/palettes/saved";
-/** What the frame's answer names in Server-Timing, which its document reads (features/collections/route.ts). */
+/** What the frame's answer names in Server-Timing, which its document reads (app/build-watch.ts). */
 const FRAMED = { "Server-Timing": "frame" };
 const ASK_MS = 2000;
 const DOWN_MS = 30_000;

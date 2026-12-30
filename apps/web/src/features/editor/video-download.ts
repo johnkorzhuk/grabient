@@ -1,10 +1,10 @@
-/* The editor's Download MP4: the clip at the address its Copy link copies (formats.ts clipAddress), drawn and coded in a
+/* The editor's Download MP4: the clip at the address its Copy link copies (taken.ts clipAddress), drawn and coded in a
    Web Worker of this browser as the server draws it (video-worker.ts, video-clip.ts), so the file is the server's clip
    byte for byte and costs the server nothing, then handed to the browser to save. This module, the worker's code and
    the module that draws come with the first press, never with a page. The page's thread only hears how far along the
    drawing is, and a stop ends the worker at once. */
 import { downloadFile } from "@grabient/ui/copy.ts";
-import { NO_VIDEO_HERE } from "./formats.ts";
+import { NO_VIDEO_HERE } from "./taken.ts";
 import type { ClipSaid } from "./video-clip.ts";
 
 /* a module of one SIMD instruction (a splat, counted), which a browser validates only where its WebAssembly has the

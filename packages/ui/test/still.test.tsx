@@ -28,6 +28,13 @@ const card: PaletteCardProps = {
 };
 const changes: Record<string, Partial<PaletteCardProps>> = {
   plain: {},
+  "said on its picture as its list holds it": { own: "kS7Q8Yy5S_SChv0 linearGradient 3 45" },
+  "with a title and what its list holds": {
+    own: "kS7Q8Yy5S_SChv0 linearGradient 3 45",
+    title: `Vice "City"`,
+    description: `A "night" <b>`
+  },
+  "with a title alone and what its list holds": { own: "k linearGradient 3 45", title: "Vice" },
   "as bands, one like, a link no index follows": {
     style: "radialSwatches",
     likes: 1,

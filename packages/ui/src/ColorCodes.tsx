@@ -53,6 +53,7 @@ export function ColorCodes(props: {
                 "--copied": JSON.stringify(t("Copied")),
                 ...(isServer ? spellings(all()) : {})
               }}
+              data-code=""
               data-said={said(text())}
               aria-label={t("Copy {hex}", { hex: text() })}
               onClick={() => void copy(text())}

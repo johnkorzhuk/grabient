@@ -17,6 +17,10 @@ export function preloadCardEffects(kind: Effect["kind"]): void {
   void import("../editor/EffectArt.tsx").then(m => m.preloadEffectArt(kind)).catch(() => {});
 }
 
+/** An effect's picture's code alone, for markup written in one go (server/gallery/groups.tsx), which waits for nothing as
+    it is written. */
+export const loadCardPicture = (): Promise<unknown> => EffectArt.preload();
+
 /** Done once the cards can draw an effect's stills: their picture's code and their stills'. */
 export async function readyCardEffects(kind: Effect["kind"]): Promise<void> {
   preloadCardEffects(kind);

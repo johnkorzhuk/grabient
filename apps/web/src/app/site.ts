@@ -1,7 +1,7 @@
 import { t } from "@grabient/i18n";
 import type { FrameLink } from "@grabient/ui/PageFrame.tsx";
 import { getRouteApi } from "@tanstack/solid-router";
-import { GITHUB_REPO, relTo } from "../lib/page-meta.ts";
+import { GITHUB_REPO, relTo } from "../lib/rel.ts";
 import { marked } from "./connection.ts";
 
 /* The links the frame offers on every page, in the reader's language and the address's: a frame's link is a plain

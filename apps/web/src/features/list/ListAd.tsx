@@ -1,9 +1,8 @@
 import { t } from "@grabient/i18n";
 import hidden from "@grabient/ui/hidden.module.css";
 import { Label } from "@grabient/ui/Label.tsx";
-import { Dynamic } from "@solidjs/web";
-import { createSignal, onSettled, Show } from "solid-js";
-import type { Eye } from "./AdScene.tsx";
+import { getOwner, onSettled } from "solid-js";
+import { playAd } from "./ad.ts";
 import styles from "./ListAd.module.css";
 import still from "./pixeleye/scene-still.svg?url";
 
@@ -35,61 +34,16 @@ export type AdPlace =
 export const adHref = (place: AdPlace): string =>
   `https://pixeleye.app/?utm_source=grabient&utm_content=${place}`;
 
-/* once the page has loaded and its thread has nothing to do; Safari has no requestIdleCallback, and a short timer
-   stands in */
-const atRest = (act: () => void) => {
-  const idle = () => {
-    if (typeof requestIdleCallback === "function") requestIdleCallback(act, { timeout: 4000 });
-    else setTimeout(act, 600);
-  };
-  if (document.readyState === "complete") idle();
-  else addEventListener("load", idle, { once: true });
-};
-
 /** A list's lead (PaletteFeed's, its placeholder's, a group's): the ad in its first cell, saying where it stands. */
 export const adLead = (place: () => AdPlace) => () => <ListAd place={place()} />;
 
 export function ListAd(props: { place: AdPlace }) {
   let art!: HTMLSpanElement;
-  /* the scene that moves, and the eye that follows the pointer: asked for once the card is near the screen and the page
-     is at rest, so neither the page's start nor its first presses wait on them */
-  const [scene, setScene] = createSignal<typeof import("./AdScene.tsx").default | null>(null);
-  let eye: Eye | null = null;
-  onSettled(() => {
-    let gone = false;
-    const near = new IntersectionObserver(
-      seen => {
-        if (!seen.some(at => at.isIntersecting)) return;
-        near.disconnect();
-        atRest(() => {
-          if (gone) return;
-          void import("./AdScene.tsx").then(
-            part => {
-              if (!gone) setScene(() => part.default);
-            },
-            () => {
-              /* the still picture stays */
-            }
-          );
-        });
-      },
-      { rootMargin: "300px" }
-    );
-    near.observe(art);
-    return () => {
-      gone = true;
-      near.disconnect();
-    };
-  });
+  const owner = getOwner();
+  onSettled(() => playAd(art, owner));
   return (
     <a class={styles.ad} href={adHref(props.place)} target="_blank" rel="sponsored noopener">
-      <span
-        ref={art}
-        class={styles.art}
-        onPointerDown={e => eye?.follow(e)}
-        onPointerMove={e => eye?.follow(e)}
-        onPointerLeave={e => eye?.leave(e)}
-      >
+      <span ref={art} class={styles.art} data-ad="">
         <span class={styles.ground} aria-hidden="true">
           <img
             class={styles.still}
@@ -98,16 +52,6 @@ export function ListAd(props: { place: AdPlace }) {
             decoding="async"
             loading={props.place === "editor" ? "lazy" : undefined}
           />
-          <Show when={scene()}>
-            {Scene => (
-              <Dynamic
-                component={Scene()}
-                eye={(made: Eye) => {
-                  eye = made;
-                }}
-              />
-            )}
-          </Show>
         </span>
         {/* the drawing's words, in the drawing's language */}
         <span class={hidden.text} lang="en">

@@ -336,10 +336,18 @@ export function createSelectionScreen(page: {
     /** Selection alone, once something is in it, where a page stands it among presses of its own */
     press,
     /** the end of the page's row of lists: Selection, once something is in it */
-    button: () => <span class={styles.end}>{press()}</span>,
+    button: () => (
+      <span class={styles.end} data-selected="end">
+        {press()}
+      </span>
+    ),
     /** a phone's: the same, floating at the foot of the screen */
     float: () => (
-      <span class={styles.float} data-floor={selection().length && !open() ? "" : undefined}>
+      <span
+        class={styles.float}
+        data-selected="float"
+        data-floor={selection().length && !open() ? "" : undefined}
+      >
         {press()}
       </span>
     ),

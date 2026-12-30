@@ -42,8 +42,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { setColorFormat } from "../../lib/color-format.ts";
 import { markdownFile } from "../../server/seo/markdown.ts";
 import { codeSources } from "./code.ts";
-import type { Taken } from "./formats.ts";
 import { createRest } from "./rest.ts";
+import type { Taken } from "./taken.ts";
 
 /* The palette as text, in the sheet's code pane. */
 

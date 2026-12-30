@@ -69,6 +69,9 @@ export function Shell() {
   const page = createMemo(() =>
     pageFrom(live() || drawnAt === location().pathname ? matches() : router.matchRoutes(drawnAt))
   );
+  /* a memo of its own: the page is another as the frame goes live, and a component taken up just before, which read
+     this of it, would be drawn again though this had not changed */
+  const lost = createMemo(() => page().lost);
   const frame = () => page().options.frame ?? "app";
   const brand = () => frame() !== "app";
 
@@ -94,21 +97,24 @@ export function Shell() {
         return () => setOwn(now => (now === bindings ? null : now));
       });
     },
-    here: () => pageInEveryLanguage(location().pathname + location().searchStr, !page().lost),
+    here: () => pageInEveryLanguage(location().pathname + location().searchStr, !lost()),
     languages: () => page().languages
   };
 
   /* the tab's icon wears what the page paints (tab-icon.ts). The server wrote the first one, so the code that draws
      it is asked for when a page first changes it; where no connection brings it, the icon stays as it is */
   createEffect(
-    () => ({
-      frame: frame(),
-      path: location().pathname,
-      words: new URLSearchParams(location().searchStr).get("q") ?? "",
-      seeds: drawn().map(palette => palette.seed)
-    }),
-    tab => {
+    // one text, so a page that hands in what its loader said already changes nothing
+    () =>
+      JSON.stringify({
+        frame: frame(),
+        path: location().pathname,
+        words: new URLSearchParams(location().searchStr).get("q") ?? "",
+        seeds: drawn().map(palette => palette.seed)
+      }),
+    said => {
       if (import.meta.env.SSR) return;
+      const tab = JSON.parse(said);
       void import("./tab-icon.ts").then(
         icon => icon.showIcon(tab),
         () => {}

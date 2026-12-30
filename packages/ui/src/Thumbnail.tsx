@@ -20,6 +20,9 @@ export function Thumbnail(props: {
   href?: string;
   /** a picture in the gradient's place, made once while there is one: the effect a list plays, as its still */
   art?: () => Element;
+  /** the palette as the list was searched by it, said on the picture, which the page reads where it stands as the
+      server drew it */
+  own?: string;
 }) {
   const paint = () => ({
     background: props.art ? undefined : gradientCss(props.stops, props.style, props.angle)
@@ -39,7 +42,15 @@ export function Thumbnail(props: {
       }
     >
       {href => (
-        <a ref={tip} class={styles.thumb} data-link="" href={href()} style={paint()}>
+        <a
+          ref={tip}
+          class={styles.thumb}
+          data-link=""
+          data-searched={props.own}
+          data-tip={props.own ? props.name : undefined}
+          href={href()}
+          style={paint()}
+        >
           {picture()}
           <span class={hidden.text}>{label()}</span>
         </a>

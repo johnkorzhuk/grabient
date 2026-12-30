@@ -24,6 +24,7 @@ import {
 import { t } from "@grabient/i18n";
 import type { PickMode } from "@grabient/ui/Keyframes.tsx";
 import { keyPress } from "@grabient/ui/keys.ts";
+import { createLive } from "@grabient/ui/live.ts";
 import { isServer } from "@solidjs/web";
 import { createMemo, createSignal, onCleanup, onSettled, untrack } from "solid-js";
 import { toast } from "../../app/toast.ts";
@@ -45,7 +46,7 @@ import {
 } from "../list/appearance.ts";
 import { type Locks, type Opened, SEED_SHAPE, type SeedPage } from "./address.ts";
 import { createEdits, type EditsSnapshot } from "./edits.ts";
-import { createEffects } from "./effects.ts";
+import { createEffects, type EffectState, effectReaders } from "./effects.ts";
 import * as ops from "./ops.ts";
 
 /* The editor's state over one palette: the palette, how it is drawn, what Random keeps, which keyframes are held,
@@ -60,6 +61,11 @@ export interface Paint {
   hex: string;
   paint?: string;
 }
+/** A stop of the picture and the strip: its Display-P3 color on every screen, since their styles choose, so what the
+    server drew without knowing the screen is what stands. */
+export interface StopPaint extends Paint {
+  p3: string;
+}
 /** What a press under the pointer would write, painted before it is: a palette, a style, or both, or an effect the
     picture plays in place of the one chosen (null: the gradient, as a style's tile gives it). */
 interface Peek {
@@ -68,11 +74,11 @@ interface Peek {
   effect?: EffectKind | null;
 }
 
-const stopsOf = (P: Palette, steps: number, wide: boolean): Paint[] =>
-  sampleStops(P, ops.clampSteps(steps, P.anchors.length)).map(s => ({
-    hex: s.hex,
-    ...(wide ? { paint: toCssP3(lchToP3(...s.lch)) } : {})
-  }));
+const stopsOf = (P: Palette, steps: number, wide: boolean): StopPaint[] =>
+  sampleStops(P, ops.clampSteps(steps, P.anchors.length)).map(s => {
+    const p3 = toCssP3(lchToP3(...s.lch));
+    return { hex: s.hex, p3, ...(wide ? { paint: p3 } : {}) };
+  });
 /** One color per keyframe, at its place: a near gray's at its own tint's hue, whatever hue it carries. */
 const keyframesOf = (P: Palette, wide: boolean): Paint[] =>
   P.anchors.map(a => {
@@ -96,11 +102,95 @@ const partsOf = (value: string) => {
 function createWide() {
   const query = isServer ? null : matchMedia("(color-gamut: p3)");
   const able = () => !!query?.matches && CSS.supports("color", "color(display-p3 1 0 0)");
+  const live = createLive();
   const [wide, setWide] = createSignal(able());
   const follow = () => setWide(able());
   query?.addEventListener("change", follow);
   onCleanup(() => query?.removeEventListener("change", follow));
-  return wide;
+  return () => live() && wide();
+}
+
+/** The palette's state as the editor's parts read it. The editor's own, or a part's own copy of it (trail.ts). */
+export interface EditorState extends EffectState {
+  palette: () => Palette;
+  /** the palette as its address spells it */
+  seed: () => string;
+  steps: () => number;
+  style: () => Style;
+  /** the angle last set, whatever shows: `opened` says whether the reader set it, and `angleIn` where a picture lies */
+  angleSet: () => number;
+  /** the finish over any style, 0 for none */
+  soft: () => number;
+  grain: () => number;
+  /** the view the page opened with, and which of its parts the reader has set since */
+  opened: () => Opened;
+  locks: () => Locks;
+  held: () => number[];
+  /** where along the palette a plot or the color solid is being read, for the strip to lift that stop */
+  reading: () => number | null;
+  stops: () => StopPaint[];
+  keyframes: () => Paint[];
+  shownPalette: () => Palette;
+  shownStyle: () => Style;
+  /** the effect the picture plays: the one chosen, or the one a tile under the pointer shows */
+  shownEffect: () => EffectKind | null;
+  shownStops: () => StopPaint[];
+  shownKeyframes: () => Paint[];
+}
+
+/** What the parts read of a state: the numbers the fields say, and what the presses can do and would. */
+export function readersOf(at: EditorState) {
+  const K = () => at.palette().anchors.length;
+  const span = () => ops.travelSpan(at.held(), K());
+  const partial = () => ops.isPartial(at.held(), K());
+  const effects = effectReaders(at);
+  /* The angle the picture takes while `kind` shows, none for a gradient. One the reader set is theirs, whatever
+     shows. With none set (the menu's Auto) it is the page's own, as it opened, which turns the palette's gradient
+     and every effect an angle turns, but an effect that stands upright (engine/effect.ts effectAutoAngle: the
+     aurora), which is at 90 until the reader turns it (John, 11 Nov 2026, of the aurora lying on its side at a
+     palette's own angle: "make auto 90 deg for this one"); a gradient shown after it has the page's own again. */
+  const angleIn = (kind: EffectKind | null): number => {
+    const page = at.opened();
+    if (page.set.angle) return at.angleSet();
+    return kind ? effectAutoAngle(kind, page.angle) : page.angle;
+  };
+  return {
+    ...at,
+    K,
+    /** The angle of what the page plays, which its address, its files, its saves and its name take. */
+    angle: () => angleIn(at.plays()),
+    /** The angle the picture takes while `kind` shows, none for a gradient: a layer, a tile or a swatch of a kind
+        draws at its own, so a tile under the pointer shows the aurora upright over a page turned another way. */
+    angleIn,
+    /** The soft the picture takes while `kind` shows: the reader's, none for an effect that takes none (the blob,
+        whose frost softens it), the reader's kept to give back. */
+    softIn: (kind: EffectKind | null): number => (kind && !EFFECT_KINDS[kind].soft ? 0 : at.soft()),
+    effects,
+    effect: effects.effect,
+    /** what a copy or a download takes: the palette as it is, never one a press under the pointer shows */
+    stopsTaken: () => sampleStops(at.palette(), ops.clampSteps(at.steps(), K())),
+    lead: () => at.held()[0] ?? -1,
+    whole: () => ops.isWhole(at.held(), K()),
+    partial,
+    multi: () => at.held().length > 1,
+    heldMean: (axis: "l" | "c") => ops.heldMean(at.palette(), at.held(), axis),
+    lightnessEnds: () => ops.lightnessEnds(at.palette()),
+    chromaPeak: () => ops.chromaPeak(at.palette()),
+    hueStart: () => ops.hueStart(at.palette()),
+    travel: () => ops.travel(at.palette()),
+    travelRange: () => ops.travelRange(at.palette()),
+    travelSpan: span,
+    spanTravel: () => ops.spanTravelOf(at.palette(), span()),
+    spanTravelRange: () => ops.spanTravelRange(at.palette(), span()),
+    straightenSpan: () => ops.straightenSpan(at.held(), K()),
+    canStraighten: () => ops.canStraighten(at.palette(), at.held()),
+    straightened: () => ops.straightened(at.palette(), at.held()),
+    canReverse: () => ops.canReverse(at.held()),
+    reversed: () => ops.reversed(at.palette(), at.held()),
+    inverted: () => ops.inverted(at.palette(), at.held()),
+    locked: (k: Lock) => ops.keptLocks(at.locks(), partial()).includes(k),
+    canRandom: () => ops.canRandom(at.locks(), partial())
+  };
 }
 
 export function createPaletteEditor(
@@ -108,7 +198,9 @@ export function createPaletteEditor(
   saved?: { edits?: unknown; opened?: unknown },
   /** a figure's own palette, never a page's: nothing done to it is said on the page's line or remembered for the
       tab, and its undo walks its own edits alone */
-  own = false
+  own = false,
+  /** the server drew this page: what this browser keeps of it is read as its address arrives, once it is live */
+  sent = false
 ) {
   const [palette, setPalette] = createSignal(start.palette);
   const [steps, setSteps] = createSignal(start.view.steps);
@@ -131,18 +223,9 @@ export function createPaletteEditor(
     own,
     /* an effect the reader picks goes for the lists as a style does, each card in its own palette's shape behind the
        designed range */
-    effect => remember({ effect: listEffect(effect) })
+    effect => remember({ effect: listEffect(effect) }),
+    sent
   );
-  /* The angle the picture takes while `kind` shows, none for a gradient. One the reader set is theirs, whatever
-     shows. With none set (the menu's Auto) it is the page's own, as it opened, which turns the palette's gradient
-     and every effect an angle turns, but an effect that stands upright (engine/effect.ts effectAutoAngle: the
-     aurora), which is at 90 until the reader turns it (John, 11 Nov 2026, of the aurora lying on its side at a
-     palette's own angle: "make auto 90 deg for this one"); a gradient shown after it has the page's own again. */
-  const angleIn = (kind: EffectKind | null): number => {
-    const page = opened();
-    if (page.set.angle) return angle();
-    return kind ? effectAutoAngle(kind, page.angle) : page.angle;
-  };
   /* the palette the page opened on, which an admin's Save replaces and a copy counts as used: its entry keeps it, so a
      reload of an edited palette still knows where it began */
   const [openedSeed, setOpenedSeed] = createSignal(seedIn(saved?.edits) ?? start.seed);
@@ -156,18 +239,15 @@ export function createPaletteEditor(
   /* where it landed before the last pick, for a hold given back (restore) */
   let fromBefore = 0;
   const held = createMemo(() => ops.heldIn(holdRaw(), K()));
-  const lead = () => held()[0] ?? -1;
-  const whole = () => ops.isWhole(held(), K());
-  const partial = () => ops.isPartial(held(), K());
 
   const [peek, setPeek] = createSignal<Peek | null>(null);
   /* where along the palette a plot or the color solid is being read, for the strip to lift that stop */
   const [reading, setReading] = createSignal<number | null>(null);
 
   const stops = createMemo(() => stopsOf(palette(), steps(), wide()));
-  /* what a copy or a download takes: the palette as it is, never one a press under the pointer shows */
-  const stopsTaken = () => sampleStops(palette(), ops.clampSteps(steps(), K()));
   const keyframes = createMemo(() => keyframesOf(palette(), wide()));
+  /* memos, which tell only of a change: a preview of a style, and its end, leave the palette shown as it is, so what
+     draws the palette draws nothing */
   const shownPalette = createMemo(() => peek()?.palette ?? palette());
   const shownStyle = createMemo(() => peek()?.style ?? style());
   const shownEffect = createMemo((): EffectKind | null => {
@@ -346,49 +426,39 @@ export function createPaletteEditor(
     setSelecting(page.selection);
   };
 
-  return {
+  const state = readersOf({
     palette,
     seed,
-    K,
     steps,
     style,
-    /** The angle of what the page plays, which its address, its files, its saves and its name take. */
-    angle: (): number => angleIn(effects.kind()),
-    /** The angle the picture takes while `kind` shows, none for a gradient: a layer, a tile or a swatch of a kind
-        draws at its own, so a tile under the pointer shows the aurora upright over a page turned another way. */
-    angleIn,
+    angleSet: angle,
     soft,
-    /** The soft the picture takes while `kind` shows: the reader's, none for an effect that takes none (the blob,
-        whose frost softens it), the reader's kept to give back. */
-    softIn: (kind: EffectKind | null): number => (kind && !EFFECT_KINDS[kind].soft ? 0 : soft()),
     grain,
-    size,
-    locks,
-    selecting,
     opened,
+    ...effects.state,
+    locks,
+    held,
+    reading,
+    stops,
+    keyframes,
+    shownPalette,
+    shownStyle,
+    shownEffect,
+    shownStops,
+    shownKeyframes
+  });
+
+  return {
+    ...state,
+    size,
+    selecting,
     openedSeed,
     setOpenedSeed,
     wide,
     effects,
-    effect: effects.effect,
-    held,
-    lead,
-    whole,
-    partial,
-    multi: () => held().length > 1,
-    reading,
     setReading,
     /** a pointer is down: a press, or a drag under way */
     pressing,
-    stops,
-    stopsTaken,
-    keyframes,
-    shownPalette,
-    shownStyle,
-    /** the effect the picture plays: the one chosen, or the one a tile under the pointer shows */
-    shownEffect,
-    shownStops,
-    shownKeyframes,
     setPeek: (P: Palette | null) => setPeek(P ? { palette: P } : null),
     /* a style's tile shows the gradient, as its press would, over an effect playing */
     peekStyle: (s: Style | null) => setPeek(s ? { style: s, effect: null } : null),
@@ -409,35 +479,26 @@ export function createPaletteEditor(
     nudge(i: number, axis: Axis, v: number, start = now()) {
       write(ops.nudgedTo(start, nowHeld(), i, axis, v));
     },
-    heldMean: (axis: "l" | "c") => ops.heldMean(palette(), held(), axis),
     setHeldMean(axis: "l" | "c", v: number) {
       write(ops.setHeldMean(now(), nowHeld(), axis, v));
     },
     /** a keyframe held alone as a hex: typed, a step of its own; picked, part of the picker's gesture */
     setHex(hex: string, alone = true): boolean {
-      const i = lead();
+      const i = state.lead();
       const next = i >= 0 ? hexKeyframe(now(), i, hex) : null;
       if (!next) return false;
       write(next, alone);
       return true;
     },
-    lightnessEnds: () => ops.lightnessEnds(palette()),
     setLightnessEnds: (a: number, b: number) => write(ops.withLightnessEnds(now(), a, b)),
     shiftLightness: (by: number) => {
       const next = ops.lightnessShifted(now(), by);
       if (next !== now()) write(next);
     },
-    chromaPeak: () => ops.chromaPeak(palette()),
     setChromaPeak: (v: number) => write(shapes.chroma(now(), v), false, true),
-    hueStart: () => ops.hueStart(palette()),
     setHueStart: (wheel: number) => write(ops.hueRotated(now(), wheel)),
     setHeldHue: (wheel: number) => write(ops.heldHueTo(now(), nowHeld(), wheel)),
-    travel: () => ops.travel(palette()),
-    travelRange: () => ops.travelRange(palette()),
     setTravel: (v: number) => write(shapes.travel(now(), v), false, true),
-    travelSpan: () => ops.travelSpan(held(), K()),
-    spanTravel: () => ops.spanTravelOf(palette(), ops.travelSpan(held(), K())),
-    spanTravelRange: () => ops.spanTravelRange(palette(), ops.travelSpan(held(), K())),
     setSpanTravel: (v: number) =>
       write(ops.withSpanTravel(now(), ops.travelSpan(nowHeld(), untrack(K)), v)),
 
@@ -456,26 +517,18 @@ export function createPaletteEditor(
       write(next.palette, true);
       setHold(next.held);
     },
-    straightenSpan: () => ops.straightenSpan(held(), K()),
-    canStraighten: () => ops.canStraighten(palette(), held()),
-    straightened: () => ops.straightened(palette(), held()),
     straighten() {
       if (!ops.canStraighten(now(), nowHeld())) return;
       write(ops.straightened(now(), nowHeld()), true);
       if (!own) toast(t("Lightness straightened."));
     },
-    canReverse: () => ops.canReverse(held()),
-    reversed: () => ops.reversed(palette(), held()),
     reverse: turning(() => {
       if (!ops.canReverse(nowHeld())) return;
       write(ops.reversed(now(), nowHeld()), true);
     }),
-    inverted: () => ops.inverted(palette(), held()),
     invert: turning(() => write(ops.inverted(now(), nowHeld()), true)),
-    locked: (k: Lock) => ops.keptLocks(locks(), partial()).includes(k),
     toggleLock: (k: Lock) =>
       setLocks(l => ops.toggledLocks(l, ops.isPartial(nowHeld(), untrack(K)), k)),
-    canRandom: () => ops.canRandom(locks(), partial()),
     /** Random keeps the keyframe count. A partial hold keeps its keyframes held for the next roll; a new palette lets
         them go, since the keyframes held are not the ones now on screen. */
     random: turning(() => {

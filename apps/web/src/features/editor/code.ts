@@ -29,8 +29,8 @@ import { namesNow, preciseNames } from "../../lib/color-names.ts";
 import { drawn as drawnNow } from "../../lib/picture.ts";
 import { GRAIN_SHOWN, grainDataUrl, grainPictureUrl } from "./copy-finish.ts";
 import type { PaletteFacts } from "./facts.ts";
-import type { Taken } from "./formats.ts";
 import type { Rest } from "./rest.ts";
+import type { Taken } from "./taken.ts";
 
 /* The palette as text, in the sheet's code pane: its seed, CSS, colors, shader, JSON, SVG and Markdown. While the
    picture plays an effect, the pane holds the effect's code in the gradient's place: the tags that play it behind a

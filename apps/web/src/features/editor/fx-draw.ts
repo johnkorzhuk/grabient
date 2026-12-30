@@ -17,16 +17,22 @@ let fx: typeof import("@grabient/engine/fx-still.ts") | null = null;
 let trace: typeof import("./fx-trace.ts") | null = null;
 let loading: Promise<void> | null = null;
 
-/** The stills' code, asked for once, with what hands a still's trace to a worker (fx-trace.ts), which a server's build
-    never loads and so never carries. */
+/** The stills' code, asked for once, and again where it did not come, with what hands a still's trace to a worker
+    (fx-trace.ts), which a server's build never loads and so never carries. */
 export const loadFx = (): Promise<void> =>
   (loading ??= Promise.all([
     import("@grabient/engine/fx-still.ts"),
     import.meta.env.SSR ? null : import("./fx-trace.ts")
-  ]).then(([m, t]) => {
-    fx = m;
-    trace = t;
-  }));
+  ]).then(
+    ([m, t]) => {
+      fx = m;
+      trace = t;
+    },
+    (reason: unknown) => {
+      loading = null;
+      throw reason;
+    }
+  ));
 
 /** Whether the server drew the still `key` names into the page's head, which paints every holder naming it: its
     data-key names each still it holds. */

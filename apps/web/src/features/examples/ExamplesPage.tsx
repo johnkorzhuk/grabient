@@ -18,6 +18,7 @@ import { Button } from "@grabient/ui/Button.tsx";
 import type { CodeTab } from "@grabient/ui/CodeTabs.tsx";
 import { CodeTabs } from "@grabient/ui/CodeTabs.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
+import { createLive } from "@grabient/ui/live.ts";
 import { useLocation, useRouter } from "@tanstack/solid-router";
 import {
   type Component,
@@ -37,9 +38,9 @@ import { colorFormat } from "../../lib/color-format.ts";
 import { paletteName, siteOrigin } from "../../lib/page-meta.ts";
 import { BlobLayer } from "../editor/BlobLayer.tsx";
 import { FxLayer } from "../editor/FxLayer.tsx";
-import { effectHtml } from "../editor/formats.ts";
 import { GlassLayer } from "../editor/GlassLayer.tsx";
 import { keyOf } from "../editor/keys.ts";
+import { createFormats } from "../editor/pressed.ts";
 import { CardsExample } from "./Cards.tsx";
 import { ChartExample, chartFits, chartGood } from "./Chart.tsx";
 import {
@@ -271,6 +272,7 @@ function Hero(props: {
   /* the way back: the editor at this palette, in the view the tab keeps for it */
   const editor = () => localHref(`/${s().seed}`);
   const tone = createMemo(() => wordsTone(s()));
+  const formats = createFormats(createLive());
   /* an effect behind a page: its first frame inline and the palette's script, or both from their addresses */
   const code = (): CodeTab[] => {
     const effect = s().effect;
@@ -287,7 +289,10 @@ function Hero(props: {
             s().view,
             layersShown(s())
           ),
-          take: () => effectHtml(takenOf(s()), effect),
+          take: () => {
+            const take = takenOf(s());
+            return formats(made => made.effectHtml(take, effect));
+          },
           where: { text: t("In the page's head") }
         },
         {

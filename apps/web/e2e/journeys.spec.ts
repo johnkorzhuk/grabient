@@ -69,6 +69,8 @@ function watch(page: Page): string[] {
 async function open(page: Page, address: string) {
   await page.goto(address);
   await live(page);
+  // a palette's first screen stands before its editor does, over the page it stood in for
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-seed-boot"));
   await page.evaluate(() => Object.assign(window, { journey: true }));
 }
 const sameDocument = (page: Page) => page.evaluate(() => "journey" in window);
@@ -586,6 +588,26 @@ async function edited(page: Page, was: string) {
   return seedOf(page);
 }
 
+for (const address of ["/bright-gradients", "/bright-gradients/rising", "/palettes"])
+  test(`${address} stays the page the server sent: the app takes it up and draws none of it again`, async ({
+    page
+  }) => {
+    await page.addInitScript(() =>
+      document.addEventListener("readystatechange", () => {
+        if (document.readyState === "interactive")
+          Object.assign(window, { sent: [...document.querySelectorAll("main *:not(svg *)")] });
+      })
+    );
+    await open(page, address);
+    await settled(page);
+    const gone = await page.evaluate(() =>
+      (window as unknown as { sent: Element[] }).sent
+        .filter(el => !el.isConnected)
+        .map(el => `${el.localName}.${el.className}`)
+    );
+    expect(gone).toEqual([]);
+  });
+
 for (const width of WIDTHS)
   test.describe(`on ${width.name}`, () => {
     test.use({ viewport: width.viewport, hasTouch: width.touch, isMobile: width.touch });
@@ -898,11 +920,9 @@ for (const width of WIDTHS)
       expect(broken).toEqual([]);
     });
 
-    /* The first move starts the list's window at the top of the page: it draws the groups near the reader by their
-       estimated heights, measures them, and lays the column out again by what it measured. On a phone a card is
-       taller than the estimate, so that second layout drops a group the first one drew. */
+    /* The page stands as the server drew it, and the groups past the first join under them at their own heights. */
     for (const list of ["/collections", "/collections/rising"])
-      test(`${list} lays out the groups a reader's first swipe brings by their measured heights, with nothing to report`, {
+      test(`${list} lays out the groups a reader's first swipe brings, with nothing to report`, {
         tag: "@served"
       }, async ({ page }) => {
         const broken = watch(page);
@@ -915,10 +935,8 @@ for (const width of WIDTHS)
         const drawn = await page
           .locator("main [data-group]")
           .evaluateAll(groups => groups.map(group => group.getAttribute("data-group")));
-        const { loops, measured } = await observations(page);
-        // each group drawn where she stands was measured
-        expect(drawn.length).toBeGreaterThan(0);
-        expect(measured).toEqual(expect.arrayContaining(drawn));
+        const { loops } = await observations(page);
+        expect(drawn.length).toBeGreaterThanOrEqual(3);
         expect(loops).toEqual([]);
         expect(broken).toEqual([]);
       });
@@ -1277,6 +1295,8 @@ test.describe("signed in as verify-ada", () => {
      and a browser new to an account that is refused its check takes its reader for signed out */
   test.use({ extraHTTPHeaders: { "CF-Connecting-IP": "192.0.2.7" } });
   let api: APIRequestContext;
+  /* what she likes before the journeys. Rising ranks by late likes, so it may well lead with them */
+  let before: Item[] = [];
   test.beforeAll(async ({ playwright, baseURL }) => {
     const session = adaSession();
     api = await playwright.request.newContext({
@@ -1285,7 +1305,8 @@ test.describe("signed in as verify-ada", () => {
     });
     await reset(api);
     const listed = await api.get("/api/palettes?sort=popular&page=5&limit=24");
-    await sync(api, likes(((await listed.json()) as { items: Item[] }).items.slice(0, 6), true));
+    before = ((await listed.json()) as { items: Item[] }).items.slice(0, 6);
+    await sync(api, likes(before, true));
   });
   test.afterAll(async () => {
     // the site takes so many likes a minute, and the journeys may have used them: sync waits for the next
@@ -1310,7 +1331,9 @@ test.describe("signed in as verify-ada", () => {
         const heading = (await page.locator("main h1").first().textContent()) ?? "";
 
         // a heart on a palette she has not liked, then on Saved
-        const href = await linkAt(page, EDIT, 1);
+        let href = "";
+        for (let at = 1; !href || before.some(({ kseed }) => href.startsWith(`/${kseed}`)); at++)
+          href = await linkAt(page, EDIT, at);
         const heart = (from: Page) => cardOf(from, href).getByRole("button", { name: /^Like/ });
         await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
         await press(heart(page), width);

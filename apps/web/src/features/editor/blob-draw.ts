@@ -11,11 +11,17 @@ export const BLOB_STILL_STYLE = "blob-still";
 let blob: typeof import("@grabient/engine/blob.ts") | null = null;
 let loading: Promise<void> | null = null;
 
-/** The blob's code, asked for once. */
+/** The blob's code, asked for once, and again where it did not come. */
 export const loadBlob = (): Promise<void> =>
-  (loading ??= import("@grabient/engine/blob.ts").then(m => {
-    blob = m;
-  }));
+  (loading ??= import("@grabient/engine/blob.ts").then(
+    m => {
+      blob = m;
+    },
+    (reason: unknown) => {
+      loading = null;
+      throw reason;
+    }
+  ));
 
 /** Whether the server drew the still `key` names into the page's head, which paints every holder naming it: its
     data-key names each still it holds. */

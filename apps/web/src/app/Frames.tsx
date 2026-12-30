@@ -4,6 +4,7 @@ import { type FrameLink, PageFrame } from "@grabient/ui/PageFrame.tsx";
 import { type Element, onSettled, Show, useContext } from "solid-js";
 import { account, isAdmin } from "../features/account/session.ts";
 import { inView } from "../features/list/appearance.ts";
+import { holdAnchoring } from "./anchor.ts";
 import { offline } from "./connection.ts";
 import styles from "./Frames.module.css";
 import { LanguageMenu } from "./LanguageMenu.tsx";
@@ -40,11 +41,8 @@ export function SiteFooter(props: { page?: FooterPage; note?: Element; floats?: 
   );
 }
 
-let feeds = 0;
-
 /** An app route's page: its content, then the footer, which rests at the bottom of the screen when the page is
-    short. `feed`: a windowed list places its rows itself, and the browser's scroll anchoring would pull the reader up
-    as a page joins its end, so anchoring is off while one stands. `bare`: the export screen stands in for the page,
+    short. `feed`: the page is a list, which the browser's scroll anchoring would move (anchor.ts). `bare`: the export screen stands in for the page,
     with no footer under it. `floats`: the page floats presses at a phone's foot. */
 export function AppPage(props: {
   feed?: boolean;
@@ -53,12 +51,7 @@ export function AppPage(props: {
   children: Element;
 }) {
   onSettled(() => {
-    if (!props.feed) return;
-    /* counted, since a feed can settle before the one it replaces is gone */
-    if (++feeds === 1) document.documentElement.style.setProperty("overflow-anchor", "none");
-    return () => {
-      if (--feeds === 0) document.documentElement.style.removeProperty("overflow-anchor");
-    };
+    if (props.feed) return holdAnchoring();
   });
   return (
     <div class={styles.page}>

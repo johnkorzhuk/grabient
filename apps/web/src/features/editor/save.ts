@@ -1,5 +1,3 @@
-import { decodePalette } from "@grabient/engine";
-import { STEPS_MIN } from "@grabient/engine/view.ts";
 import { msg, t } from "@grabient/i18n";
 import { createDone } from "@grabient/ui/done.ts";
 import { useQueryClient } from "@tanstack/solid-query";
@@ -9,6 +7,7 @@ import { toast } from "../../app/toast.ts";
 import { shownError } from "../../lib/query.ts";
 import { liked, movePaletteLike } from "../account/likes.ts";
 import { api, isAdmin } from "../account/session.ts";
+import { pressed } from "./pressed.ts";
 
 /* An admin's Save: the palette on screen takes the place of the one the page opened, in the gallery (its date, likes and
    heat) and in every one of Grabient's collections that holds it. The page asks where the opened palette stands as it
@@ -54,57 +53,6 @@ async function ask(seed: string) {
   } finally {
     asking.delete(seed);
   }
-}
-
-type Held = Record<string, unknown>;
-const isHeld = (value: unknown): value is Held => !!value && typeof value === "object";
-
-/** What the browser holds of the site's lists, with the palette `to` where `from` stood: its steps never under its
-    keyframes, and gone where the list already holds `to`. A list is an array of palettes by their `kseed` or `seed`,
-    wherever it is in an answer. An account's collections are its own, which the server leaves as they are. What
-    holds no `from` comes back as it was given. */
-export function replaced<T>(data: T, from: string, to: string): T {
-  const floor = Math.max(STEPS_MIN, decodePalette(to)?.anchors.length ?? 0);
-  const walk = (value: unknown): unknown => {
-    if (Array.isArray(value)) {
-      const key = (["kseed", "seed"] as const).find(k =>
-        value.some(p => isHeld(p) && p[k] === from)
-      );
-      if (!key) {
-        const next = value.map(walk);
-        return next.some((item, i) => item !== value[i]) ? next : value;
-      }
-      return value.some(p => isHeld(p) && p[key] === to)
-        ? value.filter(p => !isHeld(p) || p[key] !== from)
-        : value.map(p =>
-            isHeld(p) && p[key] === from
-              ? {
-                  ...p,
-                  [key]: to,
-                  ...(typeof p.steps === "number" ? { steps: Math.max(p.steps, floor) } : {})
-                }
-              : p
-          );
-    }
-    if (!isHeld(value) || (isHeld(value.owner) && value.owner.kind === "user")) return value;
-    let next: Held | undefined;
-    for (const [name, held] of Object.entries(value)) {
-      const now = walk(held);
-      if (now === held) continue;
-      next ??= { ...value };
-      next[name] = now;
-      /* a collection that already held the new palette holds one fewer */
-      if (
-        (name === "items" || name === "preview") &&
-        typeof value.itemCount === "number" &&
-        Array.isArray(held) &&
-        Array.isArray(now)
-      )
-        next.itemCount = Math.max(0, value.itemCount - (held.length - now.length));
-    }
-    return next ?? value;
-  };
-  return walk(data) as T;
 }
 
 export function createPaletteSave(o: {
@@ -168,6 +116,7 @@ export function createPaletteSave(o: {
     busy = true;
     setSaving(true);
     try {
+      const { replaced } = await pressed(() => import("./replaced.ts"));
       const answer = v.safeParse(Saved, await api(at(from), { seed: to }, "PUT"));
       const seed = answer.success ? answer.output.palette.seed : to;
       if (before) keep(seed, { ...before, seed, liked: false });

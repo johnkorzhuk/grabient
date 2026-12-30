@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-/* The players' hold on the GPU (painted.ts): work that can wait for their first frames waits for every hold to end, two
+/* What waits for the GPU as a page starts (painted.ts): a context for the page's own still, where the server drew one, and
+   the players' hold: work that can wait for their first frames waits for every hold to end, two
    frames after its release, and no longer than the cap; the renderer probe's worker is let go the same way. Each test
    loads the modules afresh: the count is the page's. */
 let frames: (() => void)[] = [];
@@ -31,6 +32,81 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** A page: the stills its head holds, by the ids of their styles, and its own picture's holder, where it has one. */
+function page(head: Record<string, string>, picture?: Record<string, string>) {
+  const reports: ((list: { getEntries: () => object[] }) => void)[] = [];
+  vi.stubGlobal("document", {
+    getElementById: (id: string) => (id in head ? { dataset: { key: head[id] } } : null),
+    querySelector: () => (picture ? { dataset: picture } : null)
+  });
+  vi.stubGlobal(
+    "PerformanceObserver",
+    class {
+      static supportedEntryTypes = ["element"];
+      constructor(report: (list: { getEntries: () => object[] }) => void) {
+        reports.push(report);
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  vi.stubGlobal("window", globalThis);
+  vi.spyOn(performance, "now").mockReturnValue(300);
+  /** the browser reports the holder of that name painted */
+  return (identifier: string) => {
+    for (const report of reports)
+      report({ getEntries: () => [{ identifier, element: { isConnected: true } }] });
+  };
+}
+
+test("a list's cards, whose stills the server drew, hold no context back", async () => {
+  const heads: Record<string, string>[] = [
+    { "blob-still": "a b" },
+    { "glass-still": "a" },
+    { "blob-still": "" },
+    {}
+  ];
+  for (const head of heads) {
+    page(head);
+    const { stillPainted } = await load();
+    expect(await settled(stillPainted()), JSON.stringify(head)).toBe(true);
+  }
+});
+
+test("a palette's own still from the server is painted before a context is made, for two seconds at most", async () => {
+  for (const [head, picture] of [
+    [{ "glass-still": "a" }, { glassStill: "a" }],
+    [{ "blob-still": "a b" }, { blobStill: "b" }]
+  ] as const) {
+    const paints = page(head, picture);
+    let { stillPainted } = await load();
+    let still = stillPainted();
+    paints("effect-tile");
+    expect(await settled(still)).toBe(false);
+    paints("effect-still");
+    expect(await settled(still)).toBe(true);
+    ({ stillPainted } = await load());
+    still = stillPainted();
+    vi.advanceTimersByTime(1699);
+    expect(await settled(still)).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(await settled(still)).toBe(true);
+  }
+});
+
+test("a picture the browser draws itself, or a vector's, holds no context back", async () => {
+  for (const [head, picture] of [
+    [{ "blob-still": "a" }, { glassStill: "c" }],
+    [{ "glass-still": "a" }, { glassStill: "c" }],
+    [{ "blob-still": "a", "fx-still": "c" }, { fxStill: "c" }]
+  ] as const) {
+    page(head, picture);
+    const { stillPainted } = await load();
+    expect(await settled(stillPainted()), JSON.stringify(picture)).toBe(true);
+  }
 });
 
 test("work asked for with no player on its way goes at once", async () => {

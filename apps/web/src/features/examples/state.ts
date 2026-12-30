@@ -18,7 +18,6 @@ import { examplesPath } from "../../lib/page-meta.ts";
 import { NO_LOCKS, readSeedPage } from "../editor/address.ts";
 import { onceAFrame } from "../editor/keys.ts";
 import * as ops from "../editor/ops.ts";
-import { searchReader } from "../editor/page.ts";
 import { plainOf } from "./looks.ts";
 import { drawnColors, type Shown } from "./paint.ts";
 
@@ -56,7 +55,8 @@ function turnsIn(
 function shownAt(location: ParsedLocation): Shown | null {
   const [id, rest] = location.pathname.slice(1).split("/");
   if (rest !== "examples" || !id) return null;
-  const page = readSeedPage(id, searchReader({}));
+  // the address says the palette alone, so its reader has nothing to give
+  const page = readSeedPage(id, new URLSearchParams());
   return page ? plainOf(page.seed, page.palette) : null;
 }
 

@@ -27,7 +27,7 @@ import {
   sizeParam
 } from "@grabient/engine/view.ts";
 import { isServer } from "@solidjs/web";
-import { type Accessor, createContext, createSignal } from "solid-js";
+import { type Accessor, createContext, createSignal, onCleanup } from "solid-js";
 import type { Drawn } from "../../lib/palette.ts";
 import { finishReady, loadSoft } from "../../lib/soft-load.ts";
 import { seedAddress } from "../editor/address.ts";
@@ -89,8 +89,8 @@ const whole = (value: unknown, min: number, max: number): number | null => {
   return typeof n === "number" && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-/* the parameters a list's view is read from, in the order its address writes them */
-const VIEW_PARAMS = [
+/** The parameters a list's view is read from, in the order its address writes them. */
+export const VIEW_PARAMS: readonly string[] = [
   "style",
   "steps",
   "angle",
@@ -390,7 +390,25 @@ export function createAppearance(first: Accessor<Drawn | null>) {
     setStyle(null);
     setEffect(effect);
   };
-  return { first, peek, setPeek, peekedEffect, peekEffect, draft, setDraft };
+  let ahead: (() => void) | null = null;
+  return {
+    first,
+    peek,
+    setPeek,
+    peekedEffect,
+    peekEffect,
+    draft,
+    setDraft,
+    /** the reader reaches for the control: what the page needs to draw a choice of it is asked for */
+    reach: () => ahead?.(),
+    /** has `ask` asked then, while the page that says so stands */
+    whenReached: (ask: () => void) => {
+      ahead = ask;
+      onCleanup(() => {
+        if (ahead === ask) ahead = null;
+      });
+    }
+  };
 }
 export const AppearanceContext = createContext<ReturnType<typeof createAppearance>>();
 
@@ -498,13 +516,15 @@ export function landView(at: number, how?: "pushed" | "returned"): void {
   entry = at;
 }
 
+/** The view a list at an address is about to stand in: its own, or the one it takes where Back or Forward returned to
+    it. */
+export const viewToCome = (own: ListView): ListView =>
+  returned ? viewSince(own, returned.left, returned.now) : own;
 /** The view a list that Back or Forward returned to takes over its address's own, once: null where the address has
     it already, or the page was reached another way. */
 export function returnedView(own: ListView): ListView | null {
-  const since = returned;
+  const view = viewToCome(own);
   returned = null;
-  if (!since) return null;
-  const view = viewSince(own, since.left, since.now);
   return inView("", view) === inView("", own) ? null : view;
 }
 

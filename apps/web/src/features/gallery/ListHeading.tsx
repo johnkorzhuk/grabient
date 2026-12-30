@@ -14,6 +14,8 @@ const EffectSwatch = lazy(() => import("../list/ListEffects.tsx"), { export: "Ef
 
 export interface SearchedPalette {
   seed: string;
+  /** as the list was searched by it, before the list's view (lib/palette.ts sayOwn) */
+  own: string;
   stops: readonly string[];
   style: Style;
   angle: number;
@@ -40,6 +42,7 @@ export function ListHeading(props: {
         angle={props.palette.angle}
         name={props.palette.name}
         href={props.palette.href}
+        own={props.palette.own}
         art={
           props.palette.effect
             ? () => (

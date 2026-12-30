@@ -9,7 +9,7 @@ import { isAdmin } from "../features/account/session.ts";
 import { NewsletterPage } from "../features/newsletter/NewsletterPage.tsx";
 import { issuesQuery } from "../features/newsletter/queries.ts";
 import { NO_STORE, PAGE } from "../lib/cache.ts";
-import { pageHead } from "../lib/page-meta.ts";
+import { pageHeadOf } from "../lib/head.ts";
 import type { NewsletterReader } from "../server/newsletter/access.ts";
 
 /* How this visitor reads the newsletter (server/newsletter/access.ts): everyone once an admin has turned it on, and
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/newsletter")({
     return { hidden: reader === "admin" };
   },
   headers: ({ loaderData }) => (loaderData && !loaderData.hidden ? PAGE : NO_STORE),
-  head: () => pageHead({ kind: "newsletter" }),
+  head: pageHeadOf({ kind: "newsletter" }),
   component: Newsletter
 });
 

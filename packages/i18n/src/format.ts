@@ -179,8 +179,9 @@ export function numberFormat(
   return format;
 }
 
-/* Intl's formatters take a new isolate about ten milliseconds each to make, for counts that are nearly all small: a whole
-   number under a thousand is its own digits in every language of the site, as none of them groups or signs it. */
+/* Intl's formatters take a new isolate, or a phone as its page starts, about ten milliseconds each to make, for counts
+   that are nearly all small: a whole number under a thousand is its own digits in every language of the site, as none of
+   them groups or signs it. */
 const small = (n: number) => Number.isInteger(n) && n >= 0 && n < 1000 && !Object.is(n, -0);
 /** A number as a sentence says it. */
 const numberText = (locale: Locale, n: number): string =>

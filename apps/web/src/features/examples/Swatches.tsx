@@ -9,12 +9,13 @@ import { createDone } from "@grabient/ui/done.ts";
 import { type Format, FormatStrip, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
 import hidden from "@grabient/ui/hidden.module.css";
 import { Icon } from "@grabient/ui/Icon.tsx";
+import { createLive } from "@grabient/ui/live.ts";
 import { tooltip } from "@grabient/ui/Tooltip.tsx";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { toast } from "../../app/toast.ts";
 import { colorFormat } from "../../lib/color-format.ts";
 import { fileAddress, writeText } from "../../lib/files.ts";
-import { copyFormat, copyLink, saveFormat } from "../editor/formats.ts";
+import { createFormats } from "../editor/pressed.ts";
 import { Chip, ContrastChip, contrastWords, Example, type ExampleProps } from "./Example.tsx";
 import { drawnColors, type Shown, twoPlaces, worstContrast } from "./paint.ts";
 import styles from "./Swatches.module.css";
@@ -176,6 +177,7 @@ export function SwatchesExample(props: ExampleProps) {
      editor's files leave out the JSON too. A press that fails says so on the page's line, and a copy that fails shows
      no check. */
   const taken = () => takenOf({ ...s(), view: files().view, effect: null });
+  const formats = createFormats(createLive());
   const served = async (f: "json" | "md") => {
     const answer = await fetch(fileAddress({ seed: s().seed, ...files().view }, f));
     if (!answer.ok) throw new Error(answer.statusText);
@@ -198,20 +200,27 @@ export function SwatchesExample(props: ExampleProps) {
     toast(message);
     return false;
   };
-  const onCopy = (f: Format) =>
-    (f === "json" || f === "md" ? copyServed(f) : copyFormat(f, taken())).then(
+  const onCopy = (f: Format) => {
+    const take = taken();
+    return (
+      f === "json" || f === "md" ? copyServed(f) : formats(made => made.copyFormat(f, take))
+    ).then(() => true, refused(t("Couldn't copy the palette.")));
+  };
+  const onDownload = (f: Format) => {
+    const seed = s().seed;
+    const take = taken();
+    (f === "json"
+      ? served(f).then(async answer => downloadFile(`grabient-${seed}.json`, await answer.blob()))
+      : formats(made => made.saveFormat(f, take))
+    ).catch(refused(t("Couldn't download the file.")));
+  };
+  const onLink = (f: Format) => {
+    const take = taken();
+    return formats(made => made.copyLink(f, take)).then(
       () => true,
       refused(t("Couldn't copy the palette."))
     );
-  const onDownload = (f: Format) => {
-    const seed = s().seed;
-    (f === "json"
-      ? served(f).then(async answer => downloadFile(`grabient-${seed}.json`, await answer.blob()))
-      : saveFormat(f, taken())
-    ).catch(refused(t("Couldn't download the file.")));
   };
-  const onLink = (f: Format) =>
-    copyLink(f, taken()).then(() => true, refused(t("Couldn't copy the palette.")));
 
   const css = () => {
     const kind = colorFormat();

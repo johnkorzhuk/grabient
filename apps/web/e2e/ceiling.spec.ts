@@ -15,8 +15,8 @@ const WIDTHS = [
   { width: 1600, height: 1000 },
   { width: 390, height: 844 }
 ] as const;
-/** The cards of a list's first row at a desk's width. */
-const ROW = 4;
+/** The palettes of a list's first row at a desk's width, beside the ad in its first cell. */
+const ROW = 3;
 
 /** Every navigation from now on carries the header; every other request goes as it does. */
 async function pastCeiling(page: Page) {
@@ -72,8 +72,8 @@ const rhythm = (page: Page) =>
 
 /** The page as a reader finds it once it stands: its title and heading, and on a list or a collection its first row
     of cards in order and where the parts above them stand. The browser draws a list's cards in batches where the
-    server sends them all, so the first row is what both have drawn. A palette's page is the editor's, which the
-    browser draws either way. */
+    server sends them all, those a phone hides among them, so the first row on screen is what both have drawn. A
+    palette's page is the editor's, which the browser draws either way. */
 async function standing(page: Page, ready: (page: Page) => Promise<void>) {
   await page.waitForFunction(() => {
     const state = (
@@ -105,15 +105,14 @@ async function standing(page: Page, ready: (page: Page) => Promise<void>) {
   if (ready === editor) return shown;
   return {
     ...shown,
-    cards: await page
-      .locator("main article")
-      .evaluateAll(
-        (articles, row) =>
-          articles
-            .slice(0, row)
-            .map(article => article.querySelector("a[href]")?.getAttribute("href")),
-        ROW
-      ),
+    cards: await page.locator("main article").evaluateAll(
+      (articles, row) =>
+        articles
+          .filter(article => article.checkVisibility())
+          .slice(0, row)
+          .map(article => article.querySelector("a[href]")?.getAttribute("href")),
+      ROW
+    ),
     rhythm: await rhythm(page)
   };
 }
@@ -133,9 +132,8 @@ const editor = async (page: Page) => {
   await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
 };
 
-/** Each page to load past the ceiling, how it stands ready, and the address it writes for itself once it stands, where
-    it writes one. */
-const PAGES: readonly (readonly [string, (page: Page) => Promise<void>, string?])[] = [
+/** Each page to load past the ceiling, and how it stands ready. */
+const PAGES: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
   ["/", listed],
   ["/palettes?q=blue&page=2&style=linearSwatches&steps=6", listed],
   ["/palettes/rising", listed],
@@ -143,7 +141,7 @@ const PAGES: readonly (readonly [string, (page: Page) => Promise<void>, string?]
   ["/collections?q=pastel", listed],
   ["a public collection", collection],
   // a palette's own address plays its fluted glass, whose still the browser draws in the frame, which holds none
-  ["/kS7CQ31Do6asvY-", editor, "/kS7CQ31Do6asvY-?style=glass"],
+  ["/kS7CQ31Do6asvY-", editor],
   ["/kS7CQ31Do6asvY-?style=linearSwatches&steps=6", editor],
   ["/about", headed],
   ["/de/palettes", listed],
@@ -167,7 +165,7 @@ const here = (page: Page) => new URL(page.url()).pathname + new URL(page.url()).
 
 /* Each address is loaded past the ceiling first, at a desk's width and a phone's: the frame is kept by no cache, so
    each is a miss, as a page past the ceiling is. Then a normal load at each width, to compare with. */
-for (const [named, ready, writes] of PAGES)
+for (const [named, ready] of PAGES)
   test(`past the ceiling ${named} answers the frame, which becomes the page a normal load draws, at a desk's width and a phone's`, {
     tag: "@served"
   }, async ({ page, request }) => {
@@ -205,8 +203,7 @@ for (const [named, ready, writes] of PAGES)
       });
       expect(Number(answered?.headers()["retry-after"])).toBeGreaterThan(0);
       framed.push(await standing(page, ready));
-      if (writes) await expect.poll(() => here(page)).toBe(writes);
-      else expect(here(page)).toBe(address);
+      expect(here(page)).toBe(address);
       expect(
         await page.evaluate(() => (window as { shown?: boolean[] }).shown ?? [])
       ).not.toContain(true);
@@ -217,7 +214,6 @@ for (const [named, ready, writes] of PAGES)
       await page.setViewportSize(viewport);
       await page.goto(address);
       normal.push(await standing(page, ready));
-      if (writes) await expect.poll(() => here(page)).toBe(writes);
     }
     expect(framed).toEqual(normal);
     expect(broken).toEqual([]);

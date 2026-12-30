@@ -1,5 +1,5 @@
 /* The vector effects' stills on a page (engine/effect.ts's EFFECT_KINDS, engine/fx-still.ts), drawn by the server as
-   the blob's are (blob-still.ts). A palette's first screen (Boot.tsx) and a list's cards (FxArt.tsx) leave empty
+   the blob's are (blob-still.ts). A palette's first screen (editor/FxLayer.tsx) and a list's cards (FxArt.tsx) leave empty
    holders naming the still each shows (data-fx-still: the kind, the palette, the angle and the shape, all its first
    frame depends on); this writes each name's first frame into the head as a style, the one design covering whatever
    box holds it. The editor's holder (FxLayer.tsx) and a card's take the same rule, so the still stands through both

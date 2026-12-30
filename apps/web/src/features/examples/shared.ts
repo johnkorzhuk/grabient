@@ -23,7 +23,7 @@ import {
 import { msg, t } from "@grabient/i18n";
 import { pictureCss, pictureOf } from "../../lib/picture.ts";
 import { effectLabel, effectSummary } from "../editor/effect-page.ts";
-import type { Taken } from "../editor/formats.ts";
+import type { Taken } from "../editor/taken.ts";
 import { smoothSteps } from "./looks.ts";
 import { contrastLevel, drawnColors, type Shown } from "./paint.ts";
 

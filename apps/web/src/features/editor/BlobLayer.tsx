@@ -14,22 +14,23 @@ import {
 } from "solid-js";
 import { blobStillBackground, blobViewOf, loadBlob, serverBlobStill } from "./blob-draw.ts";
 import styles from "./Editor.module.css";
+import { brought } from "./late.ts";
 
 /* The blob over the picture's gradient, on the page's own ground unless it has one: its still, the first frame as a
    background that fits the box, and the WebGL player over it once the page is live and the blob moves or changes, its
    canvas fading in over the still once its first frame, the still's own, is drawn, and out again to the still at speed
-   0. The still is the server's where it shows this palette and this look: the holder names them as the first screen's
-   does (Boot.tsx), and the style in the head paints both (server/blob-still.ts), so the editor arriving changes no
-   pixel. Otherwise it is drawn here, the same background, once the blob's code has come. A reader who asks for less
+   0. The still is the server's where it shows this palette and this look: the holder names them, and the style in the
+   head paints it by that name (server/blob-still.ts). A page the server drew has this layer in it, which the browser
+   takes up where it stands. Otherwise it is drawn here, the same background, once the blob's code has come. A reader who asks for less
    motion (Settings, else the device: ui/motion.ts) keeps the still, the player held at its first frame. While the
    palette or the look changes the player shows it, over a still blob too, and the still is drawn for the last one once
    they rest, under the canvas, which then fades back to it. */
 
 /* the player is the browser's alone (the page stands live first): the server's build carries none of it */
 const BlobStage = lazy(() =>
-  (import.meta.env.SSR ? (new Promise(() => {}) as never) : import("./BlobStage.tsx")).then(m => ({
-    default: m.BlobStage
-  }))
+  import.meta.env.SSR
+    ? (new Promise(() => {}) as never)
+    : brought(() => import("./BlobStage.tsx").then(m => ({ default: m.BlobStage })))
 );
 
 /** How long the palette or the look stands before the still is drawn for it under the player, which then lets it
@@ -60,7 +61,7 @@ export function BlobLayer(props: { palette: Palette; settings: EffectSettings })
   });
   let holder!: HTMLDivElement;
   onSettled(() => {
-    void loadBlob().then(() => setReady(true));
+    void brought(loadBlob).then(() => setReady(true));
     setLive(true);
   });
   const keyOf = (P: Palette, s: EffectSettings) => blobStillKey(encodePalette(P), s.look);
@@ -131,7 +132,6 @@ export function BlobLayer(props: { palette: Palette; settings: EffectSettings })
   return (
     <div
       class={styles.blob}
-      aria-hidden="true"
       data-covered={covered() ? "" : undefined}
       data-cut={first() || (held() && !moving()) ? "" : undefined}
     >

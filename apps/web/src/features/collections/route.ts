@@ -4,27 +4,17 @@ import type { QueryClient } from "@tanstack/solid-query";
 import { redirect } from "@tanstack/solid-router";
 import { createIsomorphicFn } from "@tanstack/solid-start";
 import { getRequest } from "@tanstack/solid-start/server";
+import { sentFrame } from "../../app/build-watch.ts";
 import type { FramedData } from "../../app/shell.ts";
 import { DEFAULT_FRAME } from "../../lib/orders.ts";
 import { type CollectionFacts, type Page, pageHead, paletteAddress } from "../../lib/page-meta.ts";
 import { type Failed, failed } from "../../lib/query.ts";
 import { searchOf } from "../../lib/route.ts";
-import { listWords } from "../../lib/words.ts";
 import { framesQuery } from "../gallery/queries.ts";
 import { drawnIn, effectsReady, keptReady, type ListView, lookFinish } from "../list/appearance.ts";
 import { collectionHref, type PaletteOrder, sortCollectionItems } from "./address.ts";
 import { inputOf } from "./client.ts";
-import {
-  COLLECTION_LIMIT,
-  frameOf,
-  intIn,
-  type ListPlace,
-  listKey,
-  listSearch,
-  pageSearch,
-  viewOf,
-  wordsSearch
-} from "./params.ts";
+import { type ListPlace, listKey, listSearch, pageSearch, viewOf, wordsSearch } from "./params.ts";
 import { collectionQuery, collectionsQuery, type Found, tagsQuery } from "./queries.ts";
 import type { CollectionDocument, CollectionPage } from "./types.ts";
 
@@ -42,6 +32,8 @@ export interface Loaded extends FramedData {
   robots?: string;
   /** a search whose words were read in part for now (a crawler's, or past an allowance): no cache keeps the page */
   unkept?: boolean;
+  /** why what the page shows could not be read, in the reader's words, where it could not */
+  unread?: string;
   /** the collections a public list's page lists, which its head names: a head is drawn in the browser before its
       cache holds the page, and it must say what the server's said */
   collections?: readonly { slug: string; title: string }[];
@@ -49,23 +41,6 @@ export interface Loaded extends FramedData {
 
 /** The bar and the water read at most this many palettes. */
 const PAINTED = 8;
-
-/** A list's address as its page draws it. The Worker made the query canonical before the router read it. */
-export function listPlace(
-  order: ListPlace["order"],
-  frame: string | undefined,
-  searchStr: string
-): ListPlace {
-  const params = new URLSearchParams(searchStr);
-  return {
-    order,
-    frame: frameOf(frame),
-    query: listWords(params.get("q")),
-    page: intIn(params.get("page"), 1, 10_000) ?? 1,
-    limit: intIn(params.get("limit"), 12, COLLECTION_LIMIT) ?? COLLECTION_LIMIT,
-    view: viewOf(params)
-  };
-}
 
 /** What a list hands the frame: the first two palettes of each of its first collections, in the list's view, each
     at its palette's own angle where the list sets none (gallery/drawing.ts paintOf). */
@@ -102,7 +77,7 @@ export async function loadList(
     frames,
     effectsReady(place.view)
   ]);
-  if (failed(page)) return {};
+  if (failed(page)) return { unread: page.failed };
   const listed = {
     paint: listPaint(page.items, place.view),
     collections: page.items.map(c => ({ slug: c.slug, title: c.title }))
@@ -165,13 +140,20 @@ export async function loadCollection(
     publicHref: string;
     /** the router reads the page ahead of a press, which leaves no note of a load */
     preload?: boolean;
+    /** the page the server drew stands and wakes: it has every palette, so it waits for the whole of the collection */
+    wakes?: boolean;
+    /** and the server drew it as a private one's, which it alone can tell from no collection at all */
+    private?: boolean;
   }
 ): Promise<CollectionLoaded> {
   const query = collectionQuery(at.slug);
   /* a read made ahead of the press, as the pointer rests on the collection, leaves its reason alone where it failed:
      nothing to show, so the list's summary stands there as it does where nothing was read */
   const held = client.getQueryData(query.queryKey);
-  if (!isServer && !(held && "fetchedAt" in held)) {
+  if (at.private) {
+    const said: Found = { doc: null, private: true, fetchedAt: Date.now() };
+    client.setQueryData(query.queryKey, said);
+  } else if (!isServer && !at.wakes && !(held && "fetchedAt" in held)) {
     const shown = summaryOf(client, at.slug);
     if (shown) client.setQueryData(query.queryKey, shown);
   }
@@ -179,7 +161,7 @@ export async function loadCollection(
   /* the code its cards play an effect with comes with the collection, not after it */
   const ready = effectsReady(viewOf(params));
   const found = await client.ensureQueryData(query);
-  if (failed(found)) return {};
+  if (failed(found)) return { unread: found.failed };
   const here = found.doc || found.private || found.own || at.slug.startsWith("@");
   /* a collection lives here: an old link's order is none of its page's */
   if (here && params.has("sort"))
@@ -204,7 +186,8 @@ export async function loadCollection(
   }
   if (here) return { status: 404, robots: "noindex,follow", signedOut: noSession() };
   if (!isServer) {
-    if (at.preload || framed() === false || reloadsWhole(at.publicHref))
+    // a document the server did not send as the frame loads the address whole each time, as the server answers it
+    if (at.preload || sentFrame() === false || reloadsWhole(at.publicHref))
       throw redirect({ href: at.publicHref, reloadDocument: true });
     return { status: 404, robots: "noindex,follow" };
   }
@@ -213,14 +196,6 @@ export async function loadCollection(
     statusCode: 302
   });
 }
-
-/* Whether the server sent this document as the app's frame, past the site's ceiling (server/ceiling.ts), whose answer
-   names it in Server-Timing; undefined in a browser that does not say. A document the server did not send so loads the
-   address whole each time, as the server answers it. */
-const framed = (): boolean | undefined =>
-  (
-    performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined
-  )?.serverTiming?.some(timing => timing.name === "frame");
 
 const RELOADS_APART_MS = 10_000;
 const RELOADED = "grabient-collection-reloaded";

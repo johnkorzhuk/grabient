@@ -1,12 +1,19 @@
-import { type ColorKind, colorCode } from "@grabient/engine/css.ts";
+import { COLOR_KINDS, type ColorKind, colorCode } from "@grabient/engine/css.ts";
 import { t } from "@grabient/i18n";
 import { announce } from "@grabient/ui/announce.ts";
 import { copyText } from "@grabient/ui/copy.ts";
-import { afterDrawn } from "@grabient/ui/drawn.ts";
+import { inTurn } from "@grabient/ui/turns.ts";
 
 /* What a list of strips answers (strips-draw.ts writes them): a press copies a bar's code, the arrows walk the bars, and
    a change of spelling writes every code anew. All of it is read off the bars themselves, whoever drew them, so a page
    as the server sent it answers with nothing worked out. */
+
+/** What the palettes' list is headed: the codes a search asks for as the server writes them, and else the spelling the
+    reader chose, by its own name in every language. */
+export function codesIn(kind: ColorKind): string {
+  if (kind === "hex") return t("Hex codes");
+  return t("{format} codes", { format: COLOR_KINDS.find(([k]) => k === kind)![1] });
+}
 
 /** What a press on a code is called: a list of hundreds says it once in the reader's language, the code's place left
     open. */
@@ -45,16 +52,11 @@ export function spellStrips(list: HTMLElement, kind: ColorKind): () => void {
     return taking || (bottom > 0 && top < innerHeight) || !rest.push(strip);
   });
   seen.forEach(spell);
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const more = () => {
     rest.splice(0, SOME).forEach(spell);
-    if (rest.length) timer = setTimeout(more);
+    if (rest.length) inTurn(more, true);
   };
-  const wait = afterDrawn(more);
-  return () => {
-    wait();
-    clearTimeout(timer);
-  };
+  return inTurn(more, true);
 }
 
 /** How long a copied code says so. */

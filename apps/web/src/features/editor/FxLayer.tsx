@@ -22,14 +22,14 @@ import {
 } from "solid-js";
 import styles from "./Editor.module.css";
 import { fxLookOf, fxStillBackground, loadFx, serverFxStill } from "./fx-draw.ts";
+import { brought } from "./late.ts";
 
 /* A vector effect over the picture's gradient (EFFECT_KINDS): its still, the first frame as a background
    covering the box, and the WebGL player over it once the page is live and the effect moves or changes, its canvas
    fading in over the still once its first frame, the still's own, is drawn, and out again to the still at speed 0. The still is
-   the server's where it shows this palette and this look: the holder names them as the first screen's does
-   (Boot.tsx), a second time as a stage's, and the style in the head paints both (server/fx-still.ts), so the editor
-   arriving changes no pixel.
-   Otherwise it is drawn here, the same background, once the stills' code has come. A reader who asks for less motion
+   the server's where it shows this palette and this look: the holder names them, a second time as a stage's, and the
+   style in the head paints it by that name (server/fx-still.ts). A page the server drew has this layer in it, which the
+   browser takes up where it stands. Otherwise it is drawn here, the same background, once the stills' code has come. A reader who asks for less motion
    (Settings, else the device: ui/motion.ts) keeps the still. While the palette or the look changes the player shows
    it, over a still picture too, and the still is drawn for the last one once they rest, under the canvas, which then
    fades back to it. The papercut's still stands in for its first frame (its shadows stepped), so its player comes at
@@ -42,9 +42,9 @@ import { fxLookOf, fxStillBackground, loadFx, serverFxStill } from "./fx-draw.ts
 
 /* the player is the browser's alone (the page stands live first): the server's build carries none of it */
 const FxStage = lazy(() =>
-  (import.meta.env.SSR ? (new Promise(() => {}) as never) : import("./FxStage.tsx")).then(m => ({
-    default: m.FxStage
-  }))
+  import.meta.env.SSR
+    ? (new Promise(() => {}) as never)
+    : brought(() => import("./FxStage.tsx").then(m => ({ default: m.FxStage })))
 );
 
 /** How long the palette or the look stands before the still is drawn for it under the player. */
@@ -83,7 +83,7 @@ export function FxLayer(props: {
   );
   let holder!: HTMLDivElement;
   onSettled(() => {
-    void loadFx().then(() => setReady(true));
+    void brought(loadFx).then(() => setReady(true));
     setLive(true);
   });
   const keyOf = (kind: VectorKind, P: Palette, l: FxLook) => fxStillKey(kind, encodePalette(P), l);
@@ -164,7 +164,6 @@ export function FxLayer(props: {
   return (
     <div
       class={styles.fx}
-      aria-hidden="true"
       data-covered={covered() ? "" : undefined}
       data-bare={bare() ? "" : undefined}
       data-cut={bare() && (first() || (held() && !moving())) ? "" : undefined}

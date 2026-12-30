@@ -2,7 +2,7 @@ import { decodePalette } from "@grabient/engine";
 import type { Effect } from "@grabient/engine/effect.ts";
 import { DEFAULT_STEPS, DEFAULT_STYLE, type Style } from "@grabient/engine/view.ts";
 import type { Page } from "../../lib/page-meta.ts";
-import { hexesOf } from "../../lib/palette.ts";
+import { hexesOf, sayOwn } from "../../lib/palette.ts";
 import { cardEffect, drawnIn, shownEffect, type ViewDraft } from "../list/appearance.ts";
 import type { GalleryPlace, ListParams } from "./address.ts";
 import { nameOf, ownOf, paletteHref, picturedAs } from "./drawing.ts";
@@ -64,6 +64,7 @@ export function searchedTitle(
   const effect = shownEffect(params, draft, peek, peeked);
   return {
     seed: item.kseed,
+    own: sayOwn(ownOf(item)),
     stops: hexesOf(drawn),
     style: drawn.style,
     angle: drawn.angle,

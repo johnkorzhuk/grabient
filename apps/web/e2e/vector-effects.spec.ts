@@ -541,7 +541,7 @@ test("a list's Appearance menu for the aurora has no Shape, no Path and no Backg
     .poll(
       () =>
         cards.evaluateAll(all =>
-          all.every(e => (e as HTMLElement).style.background.includes("data:image/svg+xml"))
+          all.every(e => getComputedStyle(e).background.includes("data:image/svg+xml"))
         ),
       { timeout: 15_000 }
     )
@@ -897,7 +897,7 @@ test("a list turned to the papercut draws every card's still in turn, a frame's 
       () =>
         cards.evaluateAll(
           all =>
-            all.filter(e => (e as HTMLElement).style.background.includes("data:image/svg+xml"))
+            all.filter(e => getComputedStyle(e).background.includes("data:image/svg+xml"))
               .length === all.length
         ),
       { timeout: 15_000 }
@@ -921,7 +921,7 @@ const stringsCardsDrawn = async (page: Page) => {
       () =>
         cards.evaluateAll(
           all =>
-            all.filter(e => (e as HTMLElement).style.background.includes("data:image/svg+xml"))
+            all.filter(e => getComputedStyle(e).background.includes("data:image/svg+xml"))
               .length === all.length
         ),
       { timeout: 15_000 }
@@ -957,9 +957,7 @@ const auroraCardsPainted = async (page: Page, paint: (background: string) => boo
   await expect
     .poll(
       async () =>
-        (await cards.evaluateAll(all => all.map(e => (e as HTMLElement).style.background))).every(
-          paint
-        ),
+        (await cards.evaluateAll(all => all.map(e => getComputedStyle(e).background))).every(paint),
       { timeout: 15_000 }
     )
     .toBe(true);
@@ -988,12 +986,10 @@ test("a list playing the aurora paints each card's vector still first, then lays
   await open(page, "/palettes?style=aurora");
   const head = page.locator('main article [data-fx-still^="aurora|"]').first();
   await expect
-    .poll(() => head.evaluate(el => (el as HTMLElement).style.background), { timeout: 15_000 })
-    .toContain('url("/api/fx-still?k=aurora%7C');
+    .poll(() => head.evaluate(el => getComputedStyle(el).background), { timeout: 15_000 })
+    .toContain("/api/fx-still?k=aurora%7C");
   /* and every card a list turned to the aurora draws */
-  await auroraCardsPainted(page, background =>
-    background.includes('url("/api/fx-still?k=aurora%7C')
-  );
+  await auroraCardsPainted(page, background => background.includes("/api/fx-still?k=aurora%7C"));
 });
 
 test("where the aurora's pictures are refused, a list's cards draw their vector stills", async ({

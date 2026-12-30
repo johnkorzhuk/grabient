@@ -141,3 +141,34 @@ for (const [asked, canonical] of [
     await context.close();
   });
 }
+
+/* the router writes a comma and a space in a query its own way as it starts, and asks for the page's head again */
+for (const asked of ["/a/b/c", "/a/b/c?utm_source=a%20b", "/a/b/c?x=1,2", "/nl/no?path=line,0:30"])
+  test(`a missing page keeps the head it was sent once its scripts run: ${asked}`, async ({
+    page
+  }) => {
+    const said = () =>
+      page.evaluate(() => [
+        document.title,
+        document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content,
+        document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
+      ]);
+    const response = await page.goto(asked);
+    expect(response?.status()).toBe(404);
+    const sent = await page.evaluate(async () => {
+      const page = new DOMParser().parseFromString(
+        await (await fetch(location.href)).text(),
+        "text/html"
+      );
+      return [
+        page.title,
+        page.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content,
+        page.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
+      ];
+    });
+    expect(sent[0]).toMatch(/^Page not found/);
+    expect(sent[1]).toMatch(/noindex/);
+    await page.waitForFunction(() => !("$_TSR" in window));
+    await page.waitForLoadState("networkidle");
+    expect(await said()).toEqual(sent);
+  });

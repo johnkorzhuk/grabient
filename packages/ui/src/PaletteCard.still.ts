@@ -28,16 +28,18 @@ export function stillCard(props: PaletteCardProps): Element | null {
   const by = !title && credit ? `<span class="${styles.by}">${text(` · ${credit}`)}</span>` : "";
   const art = `class="${button.button}" data-variant="art" data-size="sm" data-icon=""`;
   const focus = !title && description ? ' tabindex="0"' : "";
-  const own = title
-    ? `<span class="${styles.named}" dir="auto" tabindex="0">${text(title)}</span>`
+  const own = props.own ? ` data-own="${attr(props.own)}"` : "";
+  const said = props.own ? ` data-title="${attr(description ?? "")}"` : "";
+  const titled = title
+    ? `<span class="${styles.named}"${said} dir="auto" tabindex="0">${text(title)}</span>`
     : "";
   const speckled = grain
     ? `<span class="${styles.grain}" style="background-image:${attr(grain.image)};opacity:${grain.opacity}" aria-hidden="true"></span>`
     : "";
   return markup(
     [
-      `<article class="${styles.card}" aria-label="${attr(t(msg("{name} palette"), named))}"><div class="${styles.art}"><div class="${styles.paint}" style="background:${attr(gradientCss(props.stops, style, props.angle, undefined, props.at))}" role="img" aria-label="${attr(t(isSwatchStyle(style) ? msg("{name} swatches") : msg("{name} gradient"), named))}">${speckled}</div><span class="${styles.lead}"><a ${art} href="${attr(props.href)}"${props.rel ? ` rel="${attr(props.rel)}"` : ""} aria-label="${attr(edit)}">${EDIT}<span class="${hidden.text}">${text(edit)}</span></a>`,
-      `</span><span class="${styles.pick}"><button ${art} type="button" aria-label="${attr(t(msg("Add to selection")))}">${PLUS}</button></span></div><div class="${styles.meta}"${title ? ' data-named=""' : ""}><span class="${styles.when}"><span class="${styles.age}"${focus}>${text(age)}${by}</span>${own}</span><span class="${styles.judge}"><span class="${styles.fit}">`,
+      `<article class="${styles.card}" aria-label="${attr(t(msg("{name} palette"), named))}"><div class="${styles.art}"><div class="${styles.paint}" style="background:${attr(gradientCss(props.stops, style, props.angle, undefined, props.at))}"${own} role="img" aria-label="${attr(t(isSwatchStyle(style) ? msg("{name} swatches") : msg("{name} gradient"), named))}">${speckled}</div><span class="${styles.lead}"><a ${art} href="${attr(props.href)}"${props.rel ? ` rel="${attr(props.rel)}"` : ""} aria-label="${attr(edit)}">${EDIT}<span class="${hidden.text}">${text(edit)}</span></a>`,
+      `</span><span class="${styles.pick}"><button ${art} type="button" aria-label="${attr(t(msg("Add to selection")))}">${PLUS}</button></span></div><div class="${styles.meta}"${title ? ' data-named=""' : ""}><span class="${styles.when}"><span class="${styles.age}"${props.own ? ' data-age=""' : ""}${focus}>${text(age)}${by}</span>${titled}</span><span class="${styles.judge}"><span class="${styles.fit}">`,
       `</span><button type="button" class="${like.like}" data-variant="plain"${props.liked ? ' data-liked=""' : ""}${props.likeDisabled ? " disabled" : ""} aria-pressed="${props.liked ? "true" : "false"}" aria-label="${attr(t("{count, plural, one {Like, #} other {Like, #}}", { count }))}"><span class="${like.heart}">${props.liked ? icon("heart", 22, true) : HEART}</span><span class="${like.count}">${count}</span></button></span></div></article>`
     ],
     props.lead,

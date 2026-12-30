@@ -3,8 +3,8 @@ import type { AnyRouter } from "@tanstack/solid-router";
 /** How long a move waits for the frame that shows its press, in a tab that draws none (one in the background). */
 const PRESS_DRAWN_MS = 100;
 
-/* once the browser has drawn a frame: a timer set as the frame begins runs after the frame is drawn */
-const frameDrawn = () =>
+/** Resolves once the browser has drawn a frame: a timer set as the frame begins runs after the frame is drawn. */
+export const frameDrawn = () =>
   new Promise<void>(resolve => {
     const late = setTimeout(resolve, PRESS_DRAWN_MS);
     requestAnimationFrame(() =>

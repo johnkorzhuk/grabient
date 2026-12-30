@@ -15,12 +15,13 @@ import {
 } from "solid-js";
 import styles from "./Editor.module.css";
 import { loadStill, recolorStill, serverStill, stillSvg } from "./glass-draw.ts";
+import { brought } from "./late.ts";
 
 /* The fluted glass over the picture's gradient: its still at once, and the WebGL player over it once the page is live
    and the glass moves or its palette changes. The still is the server's where it shows this angle and these colors:
-   the holder names them as the first screen's does (Boot.tsx), and the style in the head paints both
-   (server/glass-still.ts), so the editor arriving changes no pixel. Otherwise it is drawn here as SVG markup
-   (glass-draw.ts), from the one design every size shows. The player's first frame is the still's own, to about a
+   the holder names them, and the style in the head paints it by that name (server/glass-still.ts). A page the server
+   drew has this layer in it, which the browser takes up where it stands, so nothing is painted again as the page comes
+   to life. Otherwise the still is drawn here as SVG markup (glass-draw.ts), from the one design every size shows. The player's first frame is the still's own, to about a
    level, and its canvas fades in over the still once that frame is drawn; at speed 0 it fades out again to the still,
    the first frame, which a copy takes too. A reader who asks for less motion (Settings, else the device: ui/motion.ts)
    keeps the still, the player held at its first frame.
@@ -31,15 +32,21 @@ import { loadStill, recolorStill, serverStill, stillSvg } from "./glass-draw.ts"
 
 /* the player is the browser's alone (the page stands live first): the server's build carries none of it */
 const GlassStage = lazy(() =>
-  (import.meta.env.SSR ? (new Promise(() => {}) as never) : import("./GlassStage.tsx")).then(m => ({
-    default: m.GlassStage
-  }))
+  import.meta.env.SSR
+    ? (new Promise(() => {}) as never)
+    : brought(() => import("./GlassStage.tsx").then(m => ({ default: m.GlassStage })))
 );
 
 /** How long the palette stands before the still is drawn for it under the player, which then lets it show. */
 const REST_MS = 250;
 
-export function GlassLayer(props: { palette: Palette; view: GlassView }) {
+export function GlassLayer(props: {
+  palette: Palette;
+  view: GlassView;
+  /** it stands for the reader's own choice, which the page does not know yet: hidden where this browser's mark says it
+      chose otherwise (Editor.module.css) */
+  choice?: boolean;
+}) {
   /* the page is live: the player may load */
   const [live, setLive] = createSignal(false);
   /* the player's canvas is drawn over the still, which nobody sees from then on */
@@ -83,7 +90,7 @@ export function GlassLayer(props: { palette: Palette; view: GlassView }) {
         const markup = stillSvg(colors, at, form);
         /* its code is on its way: the picture stays as it is until it comes */
         if (markup === null) {
-          void loadStill().then(() => {
+          void brought(loadStill).then(() => {
             if (wanted === key) fill(colors, at, form);
           });
           return;
@@ -146,7 +153,9 @@ export function GlassLayer(props: { palette: Palette; view: GlassView }) {
     wanted = "";
   });
   return (
-    <div class={styles.glass} aria-hidden="true">
+    /* no aria-hidden: the picture it is part of says what it is, and Chrome takes what aria-hidden covers out of the
+       page's largest paint, which this still is */
+    <div class={styles.glass} data-choice={props.choice ? "" : undefined}>
       <div
         ref={el => {
           holder = el;
