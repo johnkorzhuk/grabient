@@ -40,7 +40,6 @@ import { Like } from "@grabient/ui/Like.tsx";
 import { createLive, printing } from "@grabient/ui/live.ts";
 import { reducesNow } from "@grabient/ui/motion.ts";
 import { bandOf, PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
-import { tappable } from "@grabient/ui/pointer.ts";
 import { SizeControl } from "@grabient/ui/SizeControl.tsx";
 import { PageStrip } from "@grabient/ui/StopStrip.tsx";
 import { size, space } from "@grabient/ui/tokens.ts";
@@ -1283,7 +1282,6 @@ function Stage(
     <div
       ref={div => {
         el = div;
-        tappable(div);
         props.ref(div);
       }}
       class={styles.stage}

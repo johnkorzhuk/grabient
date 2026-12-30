@@ -11,7 +11,7 @@ import { msg, t } from "./i18n.ts";
 import { Like } from "./Like.tsx";
 import styles from "./PaletteCard.module.css";
 import { stillCard } from "./PaletteCard.still.ts";
-import { fingers, tappable } from "./pointer.ts";
+import { fingers } from "./pointer.ts";
 import { StillContext } from "./still.ts";
 import { tooltip } from "./Tooltip.tsx";
 import { inTurn } from "./turns.ts";
@@ -170,7 +170,6 @@ export function PaletteCard(props: PaletteCardProps) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a finger's tap opens
           the corners that hover opens for a mouse; the keyboard reaches the same presses by Tab, and focus shows them */}
       <div
-        ref={tappable}
         class={styles.art}
         data-open={props.state === "hover" ? "" : undefined}
         data-removed={props.removed ? "" : undefined}

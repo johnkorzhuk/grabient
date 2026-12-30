@@ -200,8 +200,8 @@
   "Add a title": {
     "note": "Press, and the empty field's placeholder, in the place of a palette's age on its card in the account's own collection: gives the palette a title in that collection.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:345",
-      "packages/ui/src/PaletteCard.tsx:364"
+      "packages/ui/src/PaletteCard.tsx:344",
+      "packages/ui/src/PaletteCard.tsx:363"
     ]
   },
   "Add all to selection": {
@@ -245,11 +245,11 @@
   "Add to selection": {
     "note": "Press (a plus) on a palette: adds it to the selection, the palettes gathered to export or save together. Also its tooltip.",
     "refs": [
+      "apps/web/src/features/editor/Editor.tsx:940",
       "apps/web/src/features/editor/Editor.tsx:941",
-      "apps/web/src/features/editor/Editor.tsx:942",
       "packages/ui/src/PaletteCard.still.ts:42",
-      "packages/ui/src/PaletteCard.tsx:403",
-      "packages/ui/src/PaletteCard.tsx:404"
+      "packages/ui/src/PaletteCard.tsx:402",
+      "packages/ui/src/PaletteCard.tsx:403"
     ]
   },
   "Add to {app}": {
@@ -770,7 +770,7 @@
     "note": "Press and key list entry: closes the selection view.",
     "refs": [
       "apps/web/src/app/navigation.ts:200",
-      "apps/web/src/features/editor/Editor.tsx:324",
+      "apps/web/src/features/editor/Editor.tsx:323",
       "apps/web/src/features/selection/SelectionScreen.tsx:246",
       "apps/web/src/features/selection/SelectionScreen.tsx:305",
       "packages/ui/src/ExportPanel.tsx:154"
@@ -908,7 +908,7 @@
   "Color {number}, {hex}": {
     "note": "Accessible name of one point on the reader's image, and of its chip, that picks a color: {number} is its position (1, 2, 3…), {hex} its hex code such as #a1b2c3.",
     "refs": [
-      "apps/web/src/features/search/Sampler.tsx:158"
+      "apps/web/src/features/search/Sampler.tsx:157"
     ]
   },
   "Colors": {
@@ -1015,7 +1015,7 @@
       "apps/web/src/features/collections/Colors.tsx:119",
       "apps/web/src/features/collections/strips.ts:73",
       "apps/web/src/features/collections/strips.ts:74",
-      "apps/web/src/features/editor/Editor.tsx:409",
+      "apps/web/src/features/editor/Editor.tsx:408",
       "apps/web/src/features/examples/Swatches.tsx:150",
       "packages/ui/src/ColorCodes.tsx:37",
       "packages/ui/src/ColorCodes.tsx:41",
@@ -1143,8 +1143,8 @@
   "Couldn't copy the palette.": {
     "note": "Error line after a failed copy of a palette.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1105",
-      "apps/web/src/features/editor/Editor.tsx:1117",
+      "apps/web/src/features/editor/Editor.tsx:1104",
+      "apps/web/src/features/editor/Editor.tsx:1116",
       "apps/web/src/features/editor/Sheet.tsx:164",
       "apps/web/src/features/examples/Swatches.tsx:207",
       "apps/web/src/features/examples/Swatches.tsx:221",
@@ -1207,8 +1207,8 @@
     "refs": [
       "apps/web/src/features/collections/take.ts:50",
       "apps/web/src/features/collections/take.ts:85",
-      "apps/web/src/features/editor/Editor.tsx:1125",
-      "apps/web/src/features/editor/Editor.tsx:1190",
+      "apps/web/src/features/editor/Editor.tsx:1124",
+      "apps/web/src/features/editor/Editor.tsx:1189",
       "apps/web/src/features/editor/Sheet.tsx:624",
       "apps/web/src/features/editor/Sheet.tsx:685",
       "apps/web/src/features/examples/Swatches.tsx:215",
@@ -1331,7 +1331,7 @@
   "Couldn't save the palette.": {
     "note": "Error line after a failed like.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:457"
+      "apps/web/src/features/editor/Editor.tsx:456"
     ]
   },
   "Couldn't save your vote.": {
@@ -1646,7 +1646,7 @@
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:565",
       "apps/web/src/features/collections/Heading.tsx:133",
-      "packages/ui/src/PaletteCard.tsx:259"
+      "packages/ui/src/PaletteCard.tsx:258"
     ]
   },
   "Edit {name}": {
@@ -1655,15 +1655,15 @@
       "apps/web/src/features/collections/Heading.tsx:132",
       "apps/web/src/features/reading/names.ts:31",
       "packages/ui/src/PaletteCard.still.ts:26",
-      "packages/ui/src/PaletteCard.tsx:258",
-      "packages/ui/src/PaletteCard.tsx:264"
+      "packages/ui/src/PaletteCard.tsx:257",
+      "packages/ui/src/PaletteCard.tsx:263"
     ]
   },
   "Editor": {
     "note": "The editor: the side panel's screen reader name, and the heading of the editor's shortcuts.",
     "refs": [
       "apps/web/src/features/bindings/BindingsPage.tsx:30",
-      "apps/web/src/features/editor/Editor.tsx:852",
+      "apps/web/src/features/editor/Editor.tsx:851",
       "apps/web/src/features/examples/ExamplesPage.tsx:378",
       "packages/ui/src/KeyList.tsx:10"
     ]
@@ -2337,7 +2337,7 @@
   "Images can't be copied here.": {
     "note": "Error line: this browser, or the app the view is shown in, cannot put an image on the clipboard.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1104",
+      "apps/web/src/features/editor/Editor.tsx:1103",
       "apps/web/src/features/editor/Sheet.tsx:163",
       "apps/web/src/mcp-view/PaletteView.tsx:248",
       "apps/web/src/mcp-view/PaletteView.tsx:256",
@@ -3394,7 +3394,7 @@
   "Palette actions": {
     "note": "Screen reader name of the group of presses over the editor's picture.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1374",
+      "apps/web/src/features/editor/Editor.tsx:1372",
       "packages/ui/src/PaletteSheet.tsx:98"
     ]
   },
@@ -3456,7 +3456,7 @@
   "Palette title": {
     "note": "Field on a palette's card in the account's own collection: the palette's title there.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:365"
+      "packages/ui/src/PaletteCard.tsx:364"
     ]
   },
   "Palette titles are up to {max} characters.": {
@@ -3494,10 +3494,10 @@
   "Palettes like {name}": {
     "note": "Title of a search by a palette, and the screen reader name of the magnifier that opens it from a palette. {name} is the palette's name.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1360",
+      "apps/web/src/features/editor/Editor.tsx:1358",
       "apps/web/src/lib/page-meta.ts:606",
       "apps/web/src/lib/page-meta.ts:619",
-      "packages/ui/src/PaletteCard.tsx:275"
+      "packages/ui/src/PaletteCard.tsx:274"
     ]
   },
   "Palettes you like appear here.": {
@@ -3758,7 +3758,7 @@
   "Press the picture to move this color there.": {
     "note": "Search by picture: a hint while one of the picture's colors is chosen. A press on the picture moves where that color is taken from.",
     "refs": [
-      "apps/web/src/features/search/Sampler.tsx:196"
+      "apps/web/src/features/search/Sampler.tsx:192"
     ]
   },
   "Preview": {
@@ -3968,11 +3968,11 @@
   "Remove from selection": {
     "note": "Press (a check) on a palette in the selection: takes it out. Also its tooltip.",
     "refs": [
+      "apps/web/src/features/editor/Editor.tsx:940",
       "apps/web/src/features/editor/Editor.tsx:941",
-      "apps/web/src/features/editor/Editor.tsx:942",
       "packages/ui/src/ExportPreview.tsx:95",
-      "packages/ui/src/PaletteCard.tsx:403",
-      "packages/ui/src/PaletteCard.tsx:404"
+      "packages/ui/src/PaletteCard.tsx:402",
+      "packages/ui/src/PaletteCard.tsx:403"
     ]
   },
   "Remove held keyframes": {
@@ -4059,7 +4059,7 @@
       "apps/web/src/features/bindings/BindingsPage.tsx:196",
       "apps/web/src/features/collections/Actions.tsx:385",
       "apps/web/src/features/collections/Actions.tsx:386",
-      "apps/web/src/features/search/Sampler.tsx:269",
+      "apps/web/src/features/search/Sampler.tsx:265",
       "apps/web/src/mcp-view/PaletteView.tsx:847",
       "packages/ui/src/Appearance.tsx:368",
       "packages/ui/src/Appearance.tsx:73"
@@ -4669,7 +4669,7 @@
     "note": "Press: shows the editor's side panel. Also its tooltip, before its key.",
     "refs": [
       "apps/web/src/features/editor/Corner.tsx:391",
-      "apps/web/src/features/editor/Editor.tsx:313"
+      "apps/web/src/features/editor/Editor.tsx:312"
     ]
   },
   "Show shortcuts": {
@@ -4839,10 +4839,10 @@
   "Similar palettes": {
     "note": "Heading and link: palettes like the one shown. Also the tooltip of the magnifier beside a palette's Edit and at the editor picture's corner, which opens them.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1363",
+      "apps/web/src/features/editor/Editor.tsx:1361",
       "apps/web/src/features/editor/Sheet.tsx:755",
       "apps/web/src/features/editor/StaticPalette.tsx:88",
-      "packages/ui/src/PaletteCard.tsx:276"
+      "packages/ui/src/PaletteCard.tsx:275"
     ]
   },
   "Site features": {
@@ -5289,7 +5289,7 @@
   "The gradient": {
     "note": "Screen reader name of the editor's large picture of the palette.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1047"
+      "apps/web/src/features/editor/Editor.tsx:1046"
     ]
   },
   "The ground about the hollow, then the discs over each pixel in their stack's order, in one pass.": {
@@ -5546,7 +5546,7 @@
   "This browser can't make videos.": {
     "note": "Error line after Download MP4 in a browser that cannot run the code that makes the video file itself (no WebAssembly SIMD or no module workers).",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1189"
+      "apps/web/src/features/editor/Editor.tsx:1188"
     ]
   },
   "This code expires in 5 minutes. If you didn't ask for it, ignore this email.": {
@@ -7493,7 +7493,7 @@
     "refs": [
       "apps/web/src/features/reading/names.ts:28",
       "packages/ui/src/PaletteCard.still.ts:41",
-      "packages/ui/src/PaletteCard.tsx:216"
+      "packages/ui/src/PaletteCard.tsx:215"
     ]
   },
   "{name} is disconnected": {
@@ -7537,7 +7537,7 @@
     "refs": [
       "apps/web/src/features/reading/names.ts:28",
       "packages/ui/src/PaletteCard.still.ts:41",
-      "packages/ui/src/PaletteCard.tsx:216"
+      "packages/ui/src/PaletteCard.tsx:215"
     ]
   },
   "{name} {style}": {
