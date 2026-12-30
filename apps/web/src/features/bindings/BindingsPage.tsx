@@ -34,8 +34,10 @@ const changeable = (row: KeyMapRow) => !row.fixed;
 
 export function BindingsPage() {
   const [live, setLive] = createSignal(false);
-  /* which row, and which of its keys, is listening */
-  const [recording, setRecording] = createSignal<{ id: string; at: number } | null>(null);
+  /* which row, and which of its keys, is listening; the page's cleanup ends it */
+  const [recording, setRecording] = createSignal<{ id: string; at: number } | null>(null, {
+    ownedWrite: true
+  });
   const [note, setNote] = createSignal<{ id: string; text: string } | null>(null);
   let stop: (() => void) | null = null;
   onSettled(() => {

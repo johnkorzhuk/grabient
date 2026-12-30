@@ -1,0 +1,65 @@
+diff --git a/dist/dev-shared.js b/dist/dev-shared.js
+index 576c75cbe94c2c8bb3cf33ef3a5e67744947b94b..c90c3d22e3430e7e4051f7f574c93247866502b8 100644
+--- a/dist/dev-shared.js
++++ b/dist/dev-shared.js
+@@ -5910,7 +5910,6 @@ function releaseSubtree(owner) {
+       const comp = child;
+       comp._config &= ~CONFIG_IN_SNAPSHOT_SCOPE;
+       if (comp._flags & REACTIVE_SNAPSHOT_STALE) {
+-        comp._flags &= ~REACTIVE_SNAPSHOT_STALE;
+         comp._flags |= REACTIVE_DIRTY;
+         if (dirtyQueue._min > comp._height) dirtyQueue._min = comp._height;
+         insertIntoHeap(comp, dirtyQueue);
+@@ -6053,7 +6052,9 @@ function recompute(el, create = false) {
+     // `latest`'s answer while this pass's flight is up (D-22). `linked`: the pass
+     // had sources.
+     if (passHook) {
+-      linked = el._deps !== null;
++      // A pass replayed at a hydration claim's release answers an input written since
++      // the server's answer was served: a new question, never a quiet re-ask.
++      linked = el._deps !== null && !(el._flags & REACTIVE_SNAPSHOT_STALE);
+       // Only a node with an error to keep pays the call.
+       if (el._x !== null && (el._config & CONFIG_STAGED_ERROR || el._x._aheadError !== undefined))
+         passHook(el);
+diff --git a/dist/observe/core/core.js b/dist/observe/core/core.js
+index bb78b4b2649f9663e57ca2f73e557eae106406be..dfbaa5d03214a10e657ba378981b2ae67f3ec691 100644
+--- a/dist/observe/core/core.js
++++ b/dist/observe/core/core.js
+@@ -93,7 +93,6 @@ function releaseSubtree(e) {
+             const e = t;
+             e.l &= ~CONFIG_IN_SNAPSHOT_SCOPE;
+             if (e.R & REACTIVE_SNAPSHOT_STALE) {
+-                e.R &= ~REACTIVE_SNAPSHOT_STALE;
+                 e.R |= REACTIVE_DIRTY;
+                 if (dirtyQueue.Et > e.lt) dirtyQueue.Et = e.lt;
+                 insertIntoHeap(e, dirtyQueue);
+@@ -201,7 +200,7 @@ function recompute(e, t = false) {
+         // `latest`'s answer while this pass's flight is up (D-22). `linked`: the pass
+         // had sources.
+                 if (passHook) {
+-            _ = e.C !== null;
++            _ = e.C !== null && !(e.R & REACTIVE_SNAPSHOT_STALE);
+             // Only a node with an error to keep pays the call.
+                         if (e.T !== null && (e.l & CONFIG_STAGED_ERROR || e.T.ir !== undefined)) passHook(e);
+         }
+diff --git a/dist/prod/core/core.js b/dist/prod/core/core.js
+index 51396c413edf77ec874e5bebbe69d7e22eebaaad..4e619ce28b483b1343807c944f5541a2f9670744 100644
+--- a/dist/prod/core/core.js
++++ b/dist/prod/core/core.js
+@@ -91,7 +91,6 @@ function releaseSubtree(e) {
+             const e = t;
+             e.l &= ~CONFIG_IN_SNAPSHOT_SCOPE;
+             if (e.R & REACTIVE_SNAPSHOT_STALE) {
+-                e.R &= ~REACTIVE_SNAPSHOT_STALE;
+                 e.R |= REACTIVE_DIRTY;
+                 if (dirtyQueue.Fe > e.he) dirtyQueue.Fe = e.he;
+                 insertIntoHeap(e, dirtyQueue);
+@@ -193,7 +192,7 @@ function recompute(e, t = false) {
+         // `latest`'s answer while this pass's flight is up (D-22). `linked`: the pass
+         // had sources.
+                 if (passHook) {
+-            a = e.C !== null;
++            a = e.C !== null && !(e.R & REACTIVE_SNAPSHOT_STALE);
+             // Only a node with an error to keep pays the call.
+                         if (e.T !== null && (e.l & CONFIG_STAGED_ERROR || e.T.Ft !== undefined)) passHook(e);
+         }

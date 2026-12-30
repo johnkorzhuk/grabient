@@ -185,7 +185,7 @@ export function followAddress(
     const to = event.toLocation.pathname;
     if (to === event.fromLocation?.pathname || to === own) return;
     cancel();
-    router._scroll.next = true;
+    router._scroll.n = true;
   });
   /* the page left for another: its address was written as the press that left it landed */
   onCleanup(() => {

@@ -367,7 +367,8 @@ export const shownEffect = (
 export function createAppearance(first: Accessor<Drawn | null>) {
   const [peek, setStyle] = createSignal<Style | null>(null);
   const [peekedEffect, setEffect] = createSignal<Effect | null>(null);
-  const [draft, setDraft] = createSignal<ViewDraft | null>(null);
+  // the control's cleanup lets go of a draft still waiting
+  const [draft, setDraft] = createSignal<ViewDraft | null>(null, { ownedWrite: true });
   const setPeek = (style: Style | null) => {
     setEffect(null);
     setStyle(style);

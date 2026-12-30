@@ -393,10 +393,7 @@ export function PaletteCard(props: PaletteCardProps) {
               when={naming()}
               fallback={
                 <button
-                  ref={el => {
-                    press = el;
-                    tooltip(said)(el);
-                  }}
+                  ref={[el => (press = el), tooltip(said)]}
                   type="button"
                   class={styles.named}
                   data-empty={props.title ? undefined : ""}

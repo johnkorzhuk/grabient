@@ -187,8 +187,9 @@ export function createPaletteEditor(
   const pointers = new Set<number>();
   /* the same, followed: what a drag changes every frame and nobody reads until it ends (the address) waits for it */
   const [pressing, setPressing] = createSignal(false);
-  /* the undo's own reads are plain; this makes what shows them follow */
-  const [version, setVersion] = createSignal(0);
+  /* the undo's own reads are plain; this makes what shows them follow. The editor's own cleanup writes it too, where it
+     ends a gesture still under way */
+  const [version, setVersion] = createSignal(0, { ownedWrite: true });
   const edits = createEdits({
     first: stepOf(start.seed, start.view.steps, start.view.steps),
     saved: saved?.edits,
