@@ -19,8 +19,8 @@
     border-radius: var(--radius-surface);
     background-color: var(--color-glass);
     box-shadow: var(--color-shadow-pop);
-    -webkit-backdrop-filter: blur(var(--size-blur-glass));
-    backdrop-filter: blur(var(--size-blur-glass));
+    -webkit-backdrop-filter: var(--glass);
+    backdrop-filter: var(--glass);
   }
   .pair {
     display: grid;

@@ -246,8 +246,17 @@ describe("palette use", () => {
       ]
     });
 
-    // an address that makes seeds up is stopped at more than a collection holds
-    const made = Array.from({ length: 50 }, () => palette());
+    /* an address that makes seeds up is stopped at more than a collection holds; no two are one palette, as two drawn by
+       chance now and then were, which left room for one more */
+    const made = Array.from({ length: 50 }, (_, i) =>
+      encodePalette({
+        anchors: [
+          { l: 0.3 + i / 100, c: 0.1, h: 7 * i },
+          { l: 0.5, c: 0.12, h: 30 }
+        ]
+      })
+    );
+    expect(new Set(made).size).toBe(50);
     const forger = address();
     await usedResponse(post("/api/used", seen(slug, made), { ip: forger }), env);
     await usedResponse(

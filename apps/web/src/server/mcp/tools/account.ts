@@ -744,7 +744,7 @@ export const accountTools: readonly Tool[] = [
         }
       }
       const tiles = placed.map(({ s, title }, i) => {
-        const own = title ?? writtenWords(written.get(s.seed), s.palette)?.title;
+        const own = title ?? writtenWords(written.get(s.seed), () => s.palette)?.title;
         return {
           tile: i + 1,
           ...card(c.origin, s, own ?? titleOf(s)),

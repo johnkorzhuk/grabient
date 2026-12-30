@@ -1,4 +1,5 @@
-import { type Element, Show } from "solid-js";
+import { createEffect, type Element, onSettled, Show } from "solid-js";
+import { type Film, playFilm, wearBar } from "./barfilm.ts";
 import styles from "./Header.module.css";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
@@ -25,6 +26,8 @@ export function Header(props: {
   /** the dashed rule under the bar: the app routes */
   rule?: boolean;
   barRef?: (el: SVGRectElement) => void;
+  /** a tween of the bar to play over it (barcycle.ts), or none */
+  film?: Film | null;
   /** where the wordmark leads and what it says it leads to; the site's lists by default */
   home?: { href: string; label: string };
   /** a word on the page's connection after the wordmark (Offline): a glyph and the word, the word clipped on a phone */
@@ -36,6 +39,45 @@ export function Header(props: {
     props.home
       ? t(msg("Grabient, {label}"), { label: props.home.label })
       : t("Grabient, all palettes");
+  let mark!: HTMLSpanElement;
+  let bar: SVGRectElement | undefined;
+  /* the film stands over the bar until the frame that shows the stops it ended on */
+  let frame = 0;
+  createEffect(
+    () => props.film ?? null,
+    film => {
+      cancelAnimationFrame(frame);
+      const box = mark.querySelector<HTMLElement>(`:scope > .${styles.film}`);
+      if (!film || !bar) {
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => {
+            box?.remove();
+            mark.removeAttribute("data-filmed");
+          });
+        });
+        return;
+      }
+      const over = bar.getBoundingClientRect();
+      const within = mark.getBoundingClientRect();
+      const window = box ?? document.createElement("span");
+      window.className = styles.film;
+      window.style.left = `${((over.left - within.left) / within.width) * 100}%`;
+      window.style.top = `${((over.top - within.top) / within.height) * 100}%`;
+      window.style.width = `${(over.width / within.width) * 100}%`;
+      window.style.height = `${(over.height / within.height) * 100}%`;
+      playFilm(window, film);
+      mark.setAttribute("data-filmed", "");
+      if (!box) mark.appendChild(window);
+    },
+    { defer: true }
+  );
+  onSettled(() => {
+    const leave = wearBar(() => !!mark.querySelector("[data-lit]"));
+    return () => {
+      leave();
+      cancelAnimationFrame(frame);
+    };
+  });
   return (
     <header class={styles.header}>
       <span
@@ -46,11 +88,14 @@ export function Header(props: {
       <div class={styles.bar} data-brand={props.brand ? "" : undefined}>
         {/* data-home: the way home, which the app opens with the reader's view */}
         <a class={styles.home} href={props.home?.href ?? "/"} data-home="" aria-label={home()}>
-          <span class={styles.logo} data-motion-keep={props.moves ? "" : undefined}>
+          <span ref={mark} class={styles.logo} data-motion-keep={props.moves ? "" : undefined}>
             <Logo
               stops={props.stops}
               mode={props.brand && props.lit && !props.scrolled ? "window" : "fill"}
-              barRef={props.barRef}
+              barRef={el => {
+                bar = el;
+                props.barRef?.(el);
+              }}
             />
           </span>
         </a>

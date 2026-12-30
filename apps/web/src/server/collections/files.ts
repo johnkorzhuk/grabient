@@ -1,11 +1,11 @@
 import { decodePalette } from "@grabient/engine";
 import { MARKDOWN_LEAD, type PaletteWords } from "@grabient/engine/markdown.ts";
-import { titleFaults } from "@grabient/engine/name.ts";
 import type { Palette } from "@grabient/engine/palette.ts";
 import { isStyle, type Style, type View } from "@grabient/engine/view.ts";
 import { all, first } from "@grabient/server/db/d1.ts";
 import type { CollectionDocument } from "../../features/collections/types.ts";
-import { collectionBySlug, collectionsHolding, type Reader } from "./read.ts";
+import { drawnRead, embedHolds, holdsColumn, textHolds, titleHolds } from "../drawn/read.ts";
+import { collectionBySlug, collectionsHolding, type Reader, WORDS_PUBLIC } from "./read.ts";
 
 export { isCollectionSlug } from "../../features/collections/address.ts";
 
@@ -46,6 +46,9 @@ export const SAVED_VIEW = (seed: string) => `COALESCE(
     whether or not they are. */
 export const SAVED_TEXT = `SELECT t.title, t.embed, ${SAVED_VIEW("s.seed")} AS saved
   FROM (SELECT ? AS seed) s LEFT JOIN k_palette_texts t ON t.seed = s.seed`;
+/** The same with what the kept check of the words says. */
+export const savedText = (drawn: boolean) =>
+  SAVED_TEXT.replace("t.embed,", `t.embed, ${holdsColumn("t", drawn)},`);
 
 export type SavedView = Pick<View, "style" | "steps" | "angle">;
 /** A view SAVED_VIEW read, or none. */
@@ -61,38 +64,54 @@ export function savedView(raw: string | null | undefined): SavedView | undefined
   }
 }
 
-interface TextRow {
+export interface TextRow {
   seed: string;
   title: string;
   embed: string;
   /** SAVED_VIEW's */
   saved: string | null;
+  /** what the kept check of its words says (drawn/read.ts), where there is one */
+  holds?: number | null;
 }
+/** The rows of the words written for palettes, each with its check, over the seeds `seeds` names as SQL. */
+const textsOf = (seeds: string, drawn: boolean) =>
+  `SELECT t.seed, t.title, t.embed, ${SAVED_VIEW("t.seed")} AS saved, ${holdsColumn("t", drawn)}
+   FROM k_palette_texts t WHERE t.seed IN (${seeds})`;
 export const texts = async (env: Reader, seeds: readonly string[]) =>
   seeds.length
-    ? await all<TextRow>(
-        env.DB,
-        `SELECT t.seed, t.title, t.embed, ${SAVED_VIEW("t.seed")} AS saved FROM k_palette_texts t
-         WHERE t.seed IN (SELECT value FROM json_each(?))`,
-        JSON.stringify([...new Set(seeds)])
+    ? await drawnRead(drawn =>
+        all<TextRow>(
+          env.DB,
+          textsOf("SELECT value FROM json_each(?)", drawn),
+          JSON.stringify([...new Set(seeds)])
+        )
       )
     : [];
+/** The words written for a collection's palettes that show no title of the collection's own, by the collection's id as
+    SQL: they have none, or it is a reader's, whose words for them are the reader's alone (WORDS_PUBLIC). */
+export const collectionTexts = (id: string, drawn: boolean) =>
+  textsOf(
+    `SELECT i.seed FROM k_collection_items i JOIN k_collections c ON c.id = i.collection_id
+     WHERE i.collection_id = ${id} AND (COALESCE(i.title, '') = '' OR NOT ${WORDS_PUBLIC})`,
+    drawn
+  );
 
 /** A palette's written words where its colors bear the title out, with the view it was saved in, which the description
     describes: the description only where it holds too. The title is the palette's name in every view (John, 12 Nov
     2026: "palettes with an ai generated title use that title"). None for a palette nothing saved. */
 export function writtenWords(
   text: TextRow | undefined,
-  palette: Palette | null
+  palette: () => Palette | null
 ): { title: string; embed: string; view: SavedView } | null {
   const view = savedView(text?.saved);
-  if (!text || !palette || !view || titleFaults(text.title, palette).length) return null;
-  return {
-    title: text.title,
-    embed: text.embed && !titleFaults(text.embed, palette).length ? text.embed : "",
-    view
-  };
+  if (!text || !view) return null;
+  const holds = text.holds ?? checked(text, palette());
+  return titleHolds(holds)
+    ? { title: text.title, embed: embedHolds(holds) ? text.embed : "", view }
+    : null;
 }
+const checked = (text: TextRow, palette: Palette | null): number =>
+  palette ? textHolds(text.title, text.embed, palette) : 0;
 
 /** A public collection with the title written for each of its palettes that has none of the collection's own, in
     whatever view the collection holds it: what its English page's list of hex codes calls each palette, as its files
@@ -104,20 +123,26 @@ export async function withWritten<T extends Pick<CollectionDocument, "items">>(
 ): Promise<T> {
   const bare = doc.items.filter(item => !item.title);
   if (!bare.length) return doc;
-  const written = new Map(
-    (
-      await texts(
-        env,
-        bare.map(item => item.kseed)
-      )
-    ).map(text => [text.seed, text])
+  return written(
+    doc,
+    await texts(
+      env,
+      bare.map(item => item.kseed)
+    )
   );
-  if (!written.size) return doc;
+}
+/** The same from the rows a read brought. */
+export function written<T extends Pick<CollectionDocument, "items">>(
+  doc: T,
+  rows: readonly TextRow[]
+): T {
+  if (!rows.length) return doc;
+  const written = new Map(rows.map(text => [text.seed, text]));
   return {
     ...doc,
     items: doc.items.map(item => {
       if (item.title) return item;
-      const title = writtenWords(written.get(item.kseed), decodePalette(item.kseed))?.title;
+      const title = writtenWords(written.get(item.kseed), () => decodePalette(item.kseed))?.title;
       return title ? { ...item, written: title } : item;
     })
   };
@@ -153,7 +178,7 @@ export async function collectionForFiles(
     // collection holds it
     items: doc.items.map(item => {
       const title =
-        item.title ?? writtenWords(written.get(item.kseed), decodePalette(item.kseed))?.title;
+        item.title ?? writtenWords(written.get(item.kseed), () => decodePalette(item.kseed))?.title;
       return {
         seed: item.kseed,
         style: item.style,
@@ -189,7 +214,7 @@ export async function paletteWords(
   const text = row?.title
     ? { seed, title: row.title, embed: row.embed ?? "", saved: row.saved }
     : undefined;
-  const words = writtenWords(text, decodePalette(seed));
+  const words = writtenWords(text, () => decodePalette(seed));
   return {
     ...(saved ? { saved } : {}),
     written: words && {

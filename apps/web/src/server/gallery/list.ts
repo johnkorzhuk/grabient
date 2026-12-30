@@ -1,9 +1,11 @@
 import { decodePalette, encodePalette } from "@grabient/engine";
-import { parseView } from "@grabient/engine/view.ts";
+import { keptKeyframes } from "@grabient/engine/naming.ts";
+import { isStyle, parseView, STEPS_MAX, STEPS_MIN } from "@grabient/engine/view.ts";
 import { all, type Db, first, replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import type { PaletteItem } from "../../features/gallery/schema.ts";
 import { DEFAULT_FRAME, isFrame, type ListSort } from "../../lib/orders.ts";
+import { drawnRead, nameColumn } from "../drawn/read.ts";
 import { RISE_COLUMN } from "./scores.ts";
 
 /* The gallery's palettes as lists read them. Every order reads an index: popular by likes_count (triggers keep it),
@@ -18,6 +20,8 @@ export interface ListOptions {
   limit?: number;
   /** false for a caller that shows the items alone (the home's head): the gallery is not counted for it */
   count?: boolean;
+  /** true for a caller that draws the items as cards: the names kept for them come too (`said`) */
+  names?: boolean;
 }
 export interface PalettePage {
   items: PaletteItem[];
@@ -25,6 +29,8 @@ export interface PalettePage {
   page: number;
   limit: number;
   totalPages: number;
+  /** each item's kept name, where it was asked for and one is kept (drawn/read.ts sayNames); no page is sent it */
+  said?: (string | null)[];
 }
 
 export const PAGE_MAX = 10_000;
@@ -43,12 +49,31 @@ export interface PaletteRow {
   angle: number;
   likes_count?: number | null;
   created_at: number;
+  /** the name kept for it in its view (drawn/read.ts nameColumn), where it was read */
+  name?: string | null;
 }
 export const ROW = "seed, style, steps, angle, likes_count, created_at";
 
+const whole = (n: unknown, min: number, max: number): n is number =>
+  Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
 /** A row as a list shows it, or null for a seed the codec would write otherwise: only canonical seeds enter lists. Its
-    steps are never fewer than its keyframes. */
+    steps are never fewer than its keyframes. A row with a kept name has a canonical seed and its keyframes counted
+    (naming.ts), so its seed is not read again. */
 export function itemOf(row: PaletteRow): PaletteItem | null {
+  if (
+    row.name &&
+    isStyle(row.style) &&
+    whole(row.angle, 0, 360) &&
+    whole(row.steps, STEPS_MIN, STEPS_MAX)
+  )
+    return {
+      kseed: row.seed,
+      style: row.style,
+      steps: Math.max(row.steps, keptKeyframes(row.name)),
+      angle: row.angle,
+      likes: Math.max(0, Number(row.likes_count) || 0),
+      createdAt: Number(row.created_at)
+    };
   const palette = decodePalette(row.seed);
   if (!palette || encodePalette(palette) !== row.seed) return null;
   const view = parseView({
@@ -125,14 +150,16 @@ export async function listPalettes(
       ? `${RISE_COLUMN[isFrame(options.frame) ? options.frame : DEFAULT_FRAME]} DESC, created_at DESC, seed`
       : ORDER[sort];
   const counting = options.count !== false;
-  const [counted, rows] = await Promise.all([
-    kept ?? (counting ? countGallery(env.DB, db) : null),
+  const read = (drawn: boolean) =>
     all<PaletteRow>(
       db,
-      `SELECT ${ROW} FROM k_palettes ORDER BY ${order} LIMIT ? OFFSET ?`,
+      `SELECT ${ROW}${drawn ? `, ${nameColumn("k_palettes", drawn)}` : ""} FROM k_palettes ORDER BY ${order} LIMIT ? OFFSET ?`,
       limit,
       offset
-    )
+    );
+  const [counted, rows] = await Promise.all([
+    kept ?? (counting ? countGallery(env.DB, db) : null),
+    options.names ? drawnRead(read) : read(false)
   ]);
   const shown = rows.length ? offset + rows.length : 0;
   /* the page holds more than the kept count says: the gallery grew since, so it is counted again */
@@ -140,7 +167,18 @@ export async function listPalettes(
     counting && counted !== null && shown > counted
       ? await countGallery(env.DB, db)
       : (counted ?? shown);
-  return pageOf(itemsOf(rows), Math.max(total, shown));
+  if (!options.names) return pageOf(itemsOf(rows), Math.max(total, shown));
+  const listed = rows.flatMap(row => {
+    const item = itemOf(row);
+    return item ? [{ item, name: row.name ?? null }] : [];
+  });
+  return {
+    ...pageOf(
+      listed.map(({ item }) => item),
+      Math.max(total, shown)
+    ),
+    said: listed.map(({ name }) => name)
+  };
 }
 
 /** The gallery's own rows for these seeds, at most 96, by seed. */

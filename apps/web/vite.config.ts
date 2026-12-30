@@ -2,7 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { i18n } from "@grabient/i18n/vite.ts";
 import solid from "@solidjs/vite-plugin";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
-import { defineConfig, type Rolldown } from "vite";
+import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { colorNames } from "./scripts/color-names.ts";
 import { LICENSES, licenses } from "./scripts/licenses.ts";
 import { serviceWorker } from "./scripts/service-worker.ts";
@@ -58,6 +58,24 @@ function startChunks(): Rolldown.CodeSplittingGroup[] {
   ];
 }
 
+/* The site has no server functions: its browser asks the site's own routes. Start's client carries what calls one all the
+   same, a serializer among it (some 12 KB of what every page starts with), so the browser's build is given an adapter
+   that knows none. */
+function noServerFunctions(): Plugin {
+  const adapter = "\0no-server-functions";
+  return {
+    name: "no-server-functions",
+    apply: "build",
+    enforce: "pre",
+    applyToEnvironment: environment => environment.name === "client",
+    resolveId: id => (id.endsWith("/ServerFunctionSerializationAdapter.js") ? adapter : null),
+    load: id =>
+      id === adapter
+        ? 'export const ServerFunctionSerializationAdapter = { key: "$TSS/serverfn", test: () => false };'
+        : null
+  };
+}
+
 /* One app on one Worker. The Cloudflare plugin reads cloudflare.config.ts for the mode (`vite dev` is development,
    `vite build --mode staging` is staging) and runs the Worker in workerd under `vite dev` and `vite preview`, with every
    binding simulated on this machine. src/server.ts is the Worker: its pipeline runs around Start. */
@@ -108,6 +126,7 @@ export default defineConfig({
     // The precise color names swatch files carry, one file the browser and the Worker read when a file needs them.
     colorNames(),
     licenses(),
+    noServerFunctions(),
     cloudflare({ viteEnvironment: { name: "ssr" }, remoteBindings: false }),
     tanstackStart({
       // Worker-only code never reaches the browser: the build fails on an import of it from code the client runs.

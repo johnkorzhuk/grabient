@@ -142,10 +142,10 @@ export const contrastOf = (a: number, b: number) =>
   (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /** sRGB to CIELAB with the D65 white: the space of the color survey's names and of what a reader cannot tell apart. */
-export function srgbToLab(rgb: readonly number[]): Triple {
-  const R = toLinear(rgb[0]);
-  const G = toLinear(rgb[1]);
-  const B = toLinear(rgb[2]);
+export const srgbToLab = (rgb: readonly number[]): Triple =>
+  linearToLab(toLinear(rgb[0]), toLinear(rgb[1]), toLinear(rgb[2]));
+/** The same from linear sRGB, for a reading that has the color so already. */
+export function linearToLab(R: number, G: number, B: number): Triple {
   const X = (0.4124564 * R + 0.3575761 * G + 0.1804375 * B) / 0.95047;
   const Y = 0.2126729 * R + 0.7151522 * G + 0.072175 * B;
   const Z = (0.0193339 * R + 0.119192 * G + 0.9503041 * B) / 1.08883;

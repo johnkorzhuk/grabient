@@ -80,8 +80,8 @@ describe("the shipped snapshot", () => {
 
   test("refuses another format or a body that does not match its head", () => {
     expect(() => decodeSnapshot(shipped.subarray(0, shipped.length - 1))).toThrow("do not match");
-    const other = new TextEncoder().encode('{"format":2}\n');
-    expect(() => decodeSnapshot(other)).toThrow("format 2");
+    const other = new TextEncoder().encode('{"format":3}\n');
+    expect(() => decodeSnapshot(other)).toThrow("format 3");
     expect(() => decodeSnapshot(new Uint8Array([1, 2]))).toThrow("Not a search snapshot");
   });
 });

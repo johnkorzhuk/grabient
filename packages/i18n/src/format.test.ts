@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { formatMessage, formatRich, messageShape, type Params, parseMessage } from "./format.ts";
-import type { Locale } from "./locales.ts";
+import {
+  formatMessage,
+  formatRich,
+  intlTag,
+  messageShape,
+  type Params,
+  parseMessage
+} from "./format.ts";
+import { LOCALES, type Locale } from "./locales.ts";
 
 interface Golden {
   formatCases: { message: string; params: Params | null; locale: Locale; out: string }[];
@@ -40,4 +47,16 @@ test("rich messages hand each tag its formatted words and keep unknown tags' wor
   );
   expect(drawn).toEqual(golden.richCase);
   expect(formatRich("Keep <x>this</x> and <y/>.", {}, "en", {})).toEqual(golden.richUnknownTag);
+});
+
+test("a count reads as Intl writes it in every language, the small ones without asking it", () => {
+  const forms =
+    "{n, plural, zero {zero} one {one} two {two} few {few} many {many} other {other}} # {n}";
+  for (const locale of LOCALES)
+    for (const n of [0, 1, 2, 5, 11, 21, 100, 999, 1000, 1234567, 1.5, 0.5, -1, -2, -0]) {
+      const form = new Intl.PluralRules(intlTag(locale)).select(n);
+      const said = new Intl.NumberFormat(intlTag(locale)).format(n);
+      const text = formatMessage(forms, { n }, locale).replace(/[\u2068\u2069]/g, "");
+      expect(text, `${n} in ${locale}`).toBe(`${form} # ${said}`);
+    }
 });

@@ -23,9 +23,10 @@ import type { Drawn } from "../../lib/palette.ts";
    list's address (?style=…&steps=…&angle=…&size=…), so a change replaces the entry and Back leaves the page, and the
    tab remembers it for the next page that draws palettes, the editor's new palettes and the wordmark's way home.
 
-   While Steps or Angle is being set, the pictures draw the value at once (the draft) and the route takes it once the
-   change rests; a tile the pointer rests on previews its style on every card (the peek). The frame holds both, since
-   the control that sets them stands in the header and the cards that draw them in the page. */
+   While Steps or Angle is being set, or a style was just chosen, the pictures draw the value at once (the draft) and
+   the route takes it once the change rests, or the choice is drawn; a tile the pointer rests on previews its style on
+   every card (the peek). The frame holds both, since the control that sets them stands in the header and the cards that
+   draw them in the page. */
 
 export interface ListView {
   style: StyleChoice;
@@ -33,8 +34,12 @@ export interface ListView {
   angle: number | "auto";
   size: SizeChoice | null;
 }
-/** Steps or angle being set, which the pictures draw before the route takes them. */
-export type ViewDraft = Partial<Pick<ListView, "steps" | "angle">>;
+/** What was just chosen (a style) or is being set (steps, an angle), which the pictures draw before the route takes
+    it. */
+export type ViewDraft = Partial<Omit<ListView, "size">>;
+/** The view the pictures draw: the list's with a draft over it. */
+export const drafted = (view: ListView, draft?: ViewDraft | null): ListView =>
+  draft ? { ...view, ...draft } : view;
 
 /** Every palette in its own view. */
 export const AS_SAVED: ListView = { style: "auto", steps: "auto", angle: "auto", size: null };
@@ -92,11 +97,7 @@ function keyframesOf(seed: string): number {
 /** A palette as a list draws it: the list's view over the palette's own, a draft over both, and never fewer steps
     than keyframes. */
 export function drawnIn(own: Drawn, view: ListView, draft?: ViewDraft | null): Drawn {
-  const v = effectiveView(own, {
-    style: view.style,
-    steps: draft?.steps ?? view.steps,
-    angle: draft?.angle ?? view.angle
-  });
+  const v = effectiveView(own, drafted(view, draft));
   return { seed: own.seed, ...v, steps: Math.max(v.steps, keyframesOf(own.seed)) };
 }
 

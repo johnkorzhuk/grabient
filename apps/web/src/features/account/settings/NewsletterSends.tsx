@@ -31,6 +31,8 @@ const POLL_MS = 10_000;
 /* the server's own: a start sooner than this is refused */
 const LEAD_MS = 15 * 60_000;
 const ACTIVE: ReadonlySet<string> = new Set(["prepared", "armed", "sending", "paused"]);
+/* the page's own copy of the answer, whose key is the account's (collections/queries.ts) */
+const ownSends = (answer: SendsAnswer) => structuredClone(answer);
 const WHEN: Intl.DateTimeFormatOptions = {
   weekday: "short",
   month: "short",
@@ -120,7 +122,8 @@ export function NewsletterSends() {
     queryKey: key(),
     queryFn: readSends,
     enabled: isAdmin() && !offline(),
-    refetchInterval: query => (live(query.state.data) ? POLL_MS : false)
+    refetchInterval: query => (live(query.state.data) ? POLL_MS : false),
+    select: ownSends
   }));
   const [segment, setSegment] = createSignal<Segment>("admins");
   const [problems, setProblems] = createSignal<Problem[]>([]);

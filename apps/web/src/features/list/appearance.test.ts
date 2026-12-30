@@ -2,11 +2,13 @@ import { encodePalette } from "@grabient/engine/codec.ts";
 import { expect, test } from "vitest";
 import {
   AS_SAVED,
+  drafted,
   drawnIn,
   inOrder,
   inView,
   type ListView,
   readListView,
+  type ViewDraft,
   viewParams,
   viewSince
 } from "./appearance.ts";
@@ -78,6 +80,27 @@ test("a card draws the list's view over its own, a draft over both, never fewer 
     steps: 20,
     angle: 200
   });
+});
+
+test("what the menu chooses is drawn from the draft as the route will draw it once it has it", () => {
+  const own = { seed: SEED, style: "radialSwatches" as const, steps: 9, angle: 10 };
+  const views: ListView[] = [
+    AS_SAVED,
+    { ...AS_SAVED, style: "linearGradient", steps: 12, angle: 200 }
+  ];
+  const choices: ViewDraft[] = [
+    { style: "angularSwatches" },
+    { style: "auto", steps: 5 },
+    { style: "auto", steps: "auto", angle: "auto" }
+  ];
+  for (const view of views)
+    for (const choice of choices) {
+      const taken = readListView(
+        Object.fromEntries(new URLSearchParams(inView("", { ...view, ...choice })))
+      );
+      expect(drafted(view, choice)).toEqual(taken);
+      expect(drawnIn(own, view, choice)).toEqual(drawnIn(own, taken));
+    }
 });
 
 test("a list returned to takes each choice made since it was left, a cleared one included, over its own address", () => {

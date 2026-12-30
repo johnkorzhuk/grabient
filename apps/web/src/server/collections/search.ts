@@ -1,5 +1,5 @@
 import { normalizeQuery } from "@grabient/search/text.ts";
-import { all, first, replica } from "@grabient/server/db/d1.ts";
+import { all, allOf, first, replica, type Statement } from "@grabient/server/db/d1.ts";
 import { COLLECTION_LIMIT, frameOf } from "../../features/collections/params.ts";
 import { MAX_COLLECTION_ITEMS, MAX_OWN_COLLECTIONS } from "../../features/collections/schema.ts";
 import type {
@@ -9,7 +9,14 @@ import type {
 } from "../../features/collections/types.ts";
 import { DEFAULT_FRAME, type RisingFrame } from "../../lib/orders.ts";
 import { listWords } from "../../lib/words.ts";
+import { drawnRead } from "../drawn/read.ts";
 import { RISE_COLUMN } from "../gallery/scores.ts";
+import {
+  localizedWith,
+  saidOf,
+  saidStatements,
+  type TranslatedLocale
+} from "../mcp/admin/translations.ts";
 import { forgetShared, sharedRead } from "../shared-reads.ts";
 import {
   folded,
@@ -38,12 +45,14 @@ import {
 import {
   type CollectionOwner,
   type CollectionRow,
-  colorsOf,
-  LEAD_SEEDS,
+  DRAWN_JOIN,
+  leadColors,
+  leadColumns,
   type Previews,
   pageOf,
   type Reader,
   SELECT,
+  selectDrawn,
   tagsOf
 } from "./read.ts";
 import { type SpaceEnv, type SpaceOptions, searchedCollections, searchSpace } from "./space.ts";
@@ -62,6 +71,8 @@ export type SearchEnv = Pick<SpaceEnv, "DB"> & Partial<Omit<SpaceEnv, "DB">>;
 export interface SearchOptions extends SpaceOptions {
   /** which palettes each collection comes with; a site's list leaves it to its cards */
   previews?: Previews;
+  /** the language the collections are answered in, their words read beside their palettes; English where none is named */
+  lang?: TranslatedLocale | null;
 }
 export interface ListInput {
   query?: string;
@@ -71,6 +82,9 @@ export interface ListInput {
   page?: number;
   limit?: number;
 }
+
+/* a statement that reads nothing, in the place of one a page does not need */
+const NOTHING: Statement = ["SELECT NULL WHERE 0"];
 
 const bounded = (value: number | undefined, fallback: number, min: number, max: number) =>
   Number.isFinite(value) ? Math.max(min, Math.min(max, Math.floor(value!))) : fallback;
@@ -95,19 +109,13 @@ let kept: { at: number; n: number; epoch: number } | null = null;
 let epoch = 0;
 const heldCount = () =>
   kept && kept.epoch === epoch && Date.now() - kept.at < COUNT_TTL ? kept.n : null;
+const COUNT = "SELECT COUNT(*) AS n FROM k_collections WHERE visibility = 'public'";
 async function publicCount(env: Reader, again = false): Promise<number> {
   const held = again ? null : heldCount();
   if (held !== null) return held;
   const asked = epoch;
   const at = Date.now();
-  const n = Number(
-    (
-      await first<{ n: number }>(
-        env.DB,
-        "SELECT COUNT(*) AS n FROM k_collections WHERE visibility = 'public'"
-      )
-    )?.n ?? 0
-  );
+  const n = Number((await first<{ n: number }>(env.DB, COUNT))?.n ?? 0);
   if (asked === epoch) kept = { at, n, epoch: asked };
   return n;
 }
@@ -120,6 +128,8 @@ async function publicCount(env: Reader, again = false): Promise<number> {
 interface TitleRow {
   slug: string;
   title: string;
+  /** its colors as the job kept them (drawn/make.ts), as JSON, or its first palettes where it has not yet */
+  colors: string | null;
   seeds: string | null;
 }
 const TITLES_TTL = 600_000;
@@ -137,11 +147,14 @@ async function publicTitles(env: { DB: D1Database }): Promise<TitleRow[]> {
     TITLES_SHARED,
     TITLES_TTL / 1000,
     () =>
-      all<TitleRow>(
-        db,
-        `SELECT c.slug, c.title, ${LEAD_SEEDS} AS seeds FROM k_collections c WHERE c.visibility = 'public'
-         ORDER BY ${POPULAR} LIMIT ?`,
-        TITLES_MAX
+      drawnRead(drawn =>
+        all<TitleRow>(
+          db,
+          `SELECT c.slug, c.title, ${leadColumns(drawn)}
+           FROM k_collections c ${drawn ? DRAWN_JOIN : ""} WHERE c.visibility = 'public'
+           ORDER BY ${POPULAR} LIMIT ?`,
+          TITLES_MAX
+        )
       ),
     wroteAt
   );
@@ -248,6 +261,7 @@ export async function publicCollections(
      its own change, are read */
   const strip = options.previews ?? "page";
   const shared = strip === "page";
+  const lang = options.lang ?? null;
   const page = bounded(input.page, 1, 1, 10_000);
   const limit = bounded(input.limit, COLLECTION_LIMIT, 1, 96);
   const head = { query, sort, ...(frame ? { frame } : {}), page, limit };
@@ -258,18 +272,31 @@ export async function publicCollections(
     const held = heldCount();
     if (held !== null && page > 1 && offset >= held)
       return pageOf(db, [], { ...head, total: held });
-    const [total, rows] = await Promise.all([
-      publicCount(db),
-      all<CollectionRow>(
+    /* one trip to the database: the page's rows with the strips kept for them, its words in the language asked, and
+       the count where this isolate holds none */
+    const asked = epoch;
+    const at = Date.now();
+    const listed = `WHERE c.visibility = 'public' ORDER BY ${orderBy(sort, frame)}, c.id LIMIT ? OFFSET ?`;
+    const [rows, words, tags, count] = await drawnRead(drawn =>
+      allOf<[CollectionRow, unknown, unknown, { n: number }]>(
         db.DB,
-        `${SELECT} WHERE c.visibility = 'public' ORDER BY ${orderBy(sort, frame)}, c.id LIMIT ? OFFSET ?`,
-        limit,
-        offset
+        [
+          `${shared ? selectDrawn(sort === "rising" ? "rising" : "popular", drawn) : SELECT} ${listed}`,
+          limit,
+          offset
+        ],
+        ...(lang
+          ? saidStatements(lang, `SELECT c.id FROM k_collections c ${listed}`, limit, offset)
+          : ([NOTHING, NOTHING] as const)),
+        held === null ? [COUNT] : NOTHING
       )
-    ]);
+    );
+    const total = held ?? Number(count[0]?.n ?? 0);
+    if (held === null && asked === epoch) kept = { at, n: total, epoch: asked };
     /* a page holding more than the kept count says: some were made public since, so they are counted again */
     const counted = offset + rows.length > total ? await publicCount(db, true) : total;
-    return pageOf(db, rows, { ...head, total: counted }, strip, shared);
+    const answer = await pageOf(db, rows, { ...head, total: counted }, strip, shared);
+    return lang ? { ...answer, items: localizedWith(saidOf(words, tags), answer.items) } : answer;
   }
   /* a collection's tag as another of the site's languages says it is searched by the tag's own letters, as it is read
      by the tag's meaning: the collections that carry the tag are named for it in every language */
@@ -328,9 +355,10 @@ export async function publicCollections(
       )
     )
     .sort(byAnswer(sort === "oldest"));
-  return pageOf(
+  const shown = ranked.slice((page - 1) * limit, page * limit).map(answer => answer.row);
+  const answer = pageOf(
     db,
-    ranked.slice((page - 1) * limit, page * limit).map(answer => answer.row),
+    shown,
     {
       ...head,
       total: ranked.length,
@@ -340,6 +368,25 @@ export async function publicCollections(
     },
     strip,
     shared
+  );
+  if (!lang || !shown.length) return answer;
+  const [found, said] = await Promise.all([
+    answer,
+    readSaid(
+      db,
+      lang,
+      shown.map(row => row.id)
+    )
+  ]);
+  return { ...found, items: localizedWith(said, found.items) };
+}
+/* a page's words in a language, by its collections' ids */
+async function readSaid(env: Reader, lang: TranslatedLocale, ids: string[]) {
+  return saidOf(
+    ...(await allOf<[unknown, unknown]>(
+      env.DB,
+      ...saidStatements(lang, "SELECT value FROM json_each(?)", JSON.stringify(ids))
+    ))
   );
 }
 
@@ -461,7 +508,7 @@ const hitOf = (row: TitleRow): CollectionHit => ({
   title: row.title,
   slug: row.slug,
   href: `/${row.slug}`,
-  colors: colorsOf(row.seeds)
+  colors: leadColors(row)
 });
 
 /** The tags under a collections search: the collections whose titles answer what is typed, best first, then the ones
@@ -474,9 +521,11 @@ export async function suggestCollections(
 ): Promise<CollectionHit[]> {
   const query = listWords(raw);
   const n = Math.max(1, Math.min(24, Math.floor(limit) || 12));
-  const rows = await publicTitles(env);
+  const [rows, searched] = await Promise.all([
+    publicTitles(env),
+    query ? null : beside(() => searchedCollections(env))
+  ]);
   if (!query) {
-    const searched = await beside(() => searchedCollections(env));
     if (!searched?.length) return rows.slice(0, n).map(hitOf);
     const place = new Map(searched.map((slug, i) => [slug, i]));
     const at = (row: TitleRow) => place.get(row.slug) ?? searched.length;

@@ -3,6 +3,7 @@ import type { Env } from "@grabient/server/env.ts";
 import { countUsage } from "@grabient/server/usage/count.ts";
 import { pruneExpired, pruneSync } from "./account/changes.ts";
 import { documentAlert, failingAlert, signInDigest } from "./alerts/alerts.ts";
+import { makeDrawn, pruneDrawn } from "./drawn/make.ts";
 import { rescore } from "./gallery/rescore.ts";
 import { applyQueue } from "./mcp/admin/queue.ts";
 import { deliverDue } from "./newsletter/sends.ts";
@@ -78,6 +79,15 @@ export const TEN_MINUTES: Steps = {
   }
 };
 
+/** Every ten minutes, halfway between the runs above: what pages take ready-made, from what those left. It reads every
+    public collection, so it has the processor time a run is allowed to itself. */
+export const TEN_MINUTES_DRAWN: Steps = {
+  "drawn once": async env => {
+    const made = await makeDrawn(env);
+    return when(made.names || made.checks || made.strips, made);
+  }
+};
+
 /** Every six hours: the query planner's statistics, what is past keeping deleted, the connected apps' upkeep with
     the owner's alerts, the Popular tags (which write once a day), then the scores, which take the most queries of
     the run and so come last. */
@@ -118,6 +128,10 @@ export const SIX_HOURS: Steps = {
     return when(popular.ran, popular);
   },
   "scheduled searches past keeping": async env => (await pruneScheduled(env)) || undefined,
+  "drawn once past keeping": async env => {
+    const pruned = await pruneDrawn(env);
+    return when(pruned.names || pruned.checks, pruned);
+  },
   scores: env => rescore(env)
 };
 
@@ -125,5 +139,6 @@ export const SIX_HOURS: Steps = {
 export const JOBS: Readonly<Record<string, (env: Env) => Promise<void>>> = {
   "* * * * *": env => runSteps("every minute", EVERY_MINUTE, env),
   "*/10 * * * *": env => runSteps("every ten minutes", TEN_MINUTES, env),
+  "5,15,25,35,45,55 * * * *": env => runSteps("every ten minutes, drawn", TEN_MINUTES_DRAWN, env),
   "5 */6 * * *": env => runSteps("every six hours", SIX_HOURS, env)
 };

@@ -15,3 +15,14 @@ const LINK_PREVIEW =
 
 export const isLinkPreview = (request: Request): boolean =>
   LINK_PREVIEW.test(request.headers.get("User-Agent") ?? "");
+
+/* Crawlers and agents that put a query's parameters in the order of their names before they ask. Those of OpenAI, Apple
+   and Amazon put a redirect's in that order again, so a redirect to the site's own order leads them back to where they
+   stood, and Exa's does not follow one; the others pay for a page twice. Named beside them are other agents that read
+   pages for the same ends. Some run the page's scripts (OpenAI's search, Apple's, Parallel's), which draw a page alike
+   whatever the order (lib/route.ts). */
+const SORTS_QUERY =
+  /GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|CCBot|Bytespider|Amazonbot|Applebot|meta-externalagent|meta-externalfetcher|cohere-ai|ShapBot|OctenSearchBot|KeenableBot|ExaSearchBot|Reflectionbot|SemrushBot|MJ12bot|DotBot|DataForSeoBot/i;
+
+export const sortsQuery = (request: Request): boolean =>
+  SORTS_QUERY.test(request.headers.get("User-Agent") ?? "");

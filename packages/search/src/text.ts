@@ -10,6 +10,9 @@ const PICTOGRAPH = /\p{Extended_Pictographic}/u;
 /* an emoji: a pictograph, or several joined into one (a family, an astronaut) */
 const EMOJI = /\p{Extended_Pictographic}(?:‍\p{Extended_Pictographic})*/gu;
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: every ASCII character is what is asked
+const ASCII = /^[\u0000-\u007f]*$/;
+
 export const hasPictograph = (text: string): boolean => PICTOGRAPH.test(text);
 
 /** NFKC, lowercase, and only letters, marks, digits and emoji: marks stay, since they are the vowels of Hindi and the
@@ -17,6 +20,13 @@ export const hasPictograph = (text: string): boolean => PICTOGRAPH.test(text);
     means (the presentation selector, a keycap, a skin tone), so ❄️ and ❄ are one word. A title, a tag or a description
     is read this way to its end. */
 export function normalizeText(text: string): string {
+  // most titles and searches are plain ASCII, where the same rule is one step and the classes below ask an isolate for
+  // tables of their own
+  if (ASCII.test(text))
+    return text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   return (
     text
       .normalize("NFKC")
@@ -34,7 +44,8 @@ export function normalizeText(text: string): string {
 /** A query as the vocabulary reads it: the text normalized, then cut at QUERY_MAX code points, never through a
     character. */
 export function normalizeQuery(text: string): string {
-  return Array.from(normalizeText(text)).slice(0, QUERY_MAX).join("").trim();
+  const read = normalizeText(text);
+  return read.length <= QUERY_MAX ? read : Array.from(read).slice(0, QUERY_MAX).join("").trim();
 }
 
 /* scripts written without spaces between words, which the segmenter splits */
@@ -53,11 +64,12 @@ function segmented(run: string): string[] {
   return words.length ? words : [run];
 }
 
-const tokensOf = (normalized: string): string[] =>
-  normalized
-    .split(" ")
-    .filter(Boolean)
-    .flatMap(token => (UNSPACED.test(token) ? segmented(token) : [token]));
+const tokensOf = (normalized: string): string[] => {
+  const tokens = normalized.split(" ").filter(Boolean);
+  return UNSPACED.test(normalized)
+    ? tokens.flatMap(token => (UNSPACED.test(token) ? segmented(token) : [token]))
+    : tokens;
+};
 
 /** The words of a query: what spaces separate, and inside Chinese, Japanese, Thai and the like, what the segmenter finds. */
 export const queryTokens = (text: string): string[] => tokensOf(normalizeQuery(text));

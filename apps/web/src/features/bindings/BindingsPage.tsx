@@ -17,7 +17,7 @@ import {
 } from "@grabient/ui/keys.ts";
 import { Text } from "@grabient/ui/Text.tsx";
 import { tooltip } from "@grabient/ui/Tooltip.tsx";
-import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import { isAdmin } from "../account/session.ts";
 import styles from "./Bindings.module.css";
 
@@ -42,8 +42,8 @@ export function BindingsPage() {
   onSettled(() => {
     loadKeyOverrides();
     setLive(true);
+    return () => stop?.();
   });
-  onCleanup(() => stop?.());
   const shown = (chord: string) => showKey(chord, live() ? platform() : "windows");
   /* focus stays on the key being changed: the chip and Press a key are separate presses, so it goes to whichever is
      shown, and to the row's first key once its Reset goes */

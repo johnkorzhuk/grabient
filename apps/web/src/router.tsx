@@ -6,6 +6,21 @@ import { ErrorPage } from "./app/ErrorPage.tsx";
 import { createQueryClient } from "./lib/query.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
+/* A page a link opened starts at its top, and one its reader has scrolled by the time the app has drawn stays where they
+   are: the router would bring it to the top. A reload and a page returned to are the router's to place, and so is every
+   move after the first page. */
+let placed = false;
+function readerScrolled(): boolean {
+  if (placed) return false;
+  placed = true;
+  const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  const scrolled = load?.type === "navigate" && scrollY > 0;
+  /* the router keeps for a reload the depths it saw scrolled to since the page was drawn, which this was not: told of
+     it now, it has the reader's place */
+  if (scrolled) document.dispatchEvent(new Event("scroll"));
+  return scrolled;
+}
+
 /** Called once per request on the server and once in the browser. The QueryClient rides in the route context, so a
     loader fills the cache the page then reads, and QueryClientProvider carries the server's cache into the document. */
 export function getRouter() {
@@ -35,7 +50,7 @@ export function getRouter() {
     defaultPreload: "intent",
     // Query decides whether a preloaded page's data is still fresh
     defaultPreloadStaleTime: 0,
-    scrollRestoration: true,
+    scrollRestoration: () => isServer || !readerScrolled(),
     defaultErrorComponent: ErrorPage,
     Wrap: props => <QueryClientProvider client={queryClient}>{props.children}</QueryClientProvider>
   });

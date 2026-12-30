@@ -14,6 +14,7 @@ import {
 } from "@grabient/search/text.ts";
 import { blend } from "@grabient/search/vectors.ts";
 import { FORM_WORDS, FUNCTION_WORDS, padded } from "@grabient/search/words.ts";
+import { keptBy } from "../../lib/kept.ts";
 import { kindAt, phraseVector, type Vocabulary } from "./files.ts";
 
 export interface KnownQuery {
@@ -109,6 +110,18 @@ function longestHits(
     then the text without its form and grammar, then word by word with no forgiveness, since beside known words an
     unknown one is more likely new than misspelled. */
 export function knownQuery(voc: Vocabulary, text: string): KnownQuery | null {
+  let read = readings.get(voc);
+  if (!read) {
+    read = keptBy(READINGS_KEPT, words => readQuery(voc, words));
+    readings.set(voc, read);
+  }
+  return read(text);
+}
+/* a page reads its own words some five times over (the search, its tags, the collections beside them), and the same tags
+   as the page before it; nobody changes a reading */
+const READINGS_KEPT = 512;
+const readings = new WeakMap<Vocabulary, (text: string) => KnownQuery | null>();
+function readQuery(voc: Vocabulary, text: string): KnownQuery | null {
   const query = normalizeQuery(text);
   if (!query) return null;
   const found = (

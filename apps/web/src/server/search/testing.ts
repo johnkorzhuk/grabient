@@ -66,12 +66,12 @@ export function galleryDb(
       return { meta: {} };
     }
   });
-  return {
+  const session = {
     prepare: (sql: string) => statement(sql),
     batch: async (statements: { all(): Promise<unknown> }[]) =>
-      Promise.all(statements.map(s => s.all())),
-    withSession: () => ({ prepare: (sql: string) => statement(sql) })
-  } as unknown as D1Database;
+      Promise.all(statements.map(s => s.all()))
+  };
+  return { ...session, withSession: () => session } as unknown as D1Database;
 }
 
 /** Workers AI with the fixtures' embedder, recording each call. */

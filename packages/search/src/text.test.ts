@@ -134,3 +134,21 @@ test("a vocabulary phrase that a padding word joins is never a page of its own",
   expect(padded("light to dark to light")).toBe(true);
   expect(padded("sunset")).toBe(false);
 });
+
+test("plain ASCII is read as every other text is", () => {
+  /* the general rule, which a character past ASCII takes a text through: a word joined on by a space reads apart */
+  const general = (text: string) => normalizeText(`${text} é`).replace(/ ?é$/, "");
+  const all = Array.from({ length: 128 }, (_, i) => String.fromCharCode(i));
+  for (const one of all)
+    expect(normalizeText(`a${one}B`), JSON.stringify(one)).toBe(general(`a${one}B`));
+  for (const text of [
+    "",
+    "  ",
+    "Red & Blue_no.2",
+    "#FF00AA",
+    "it's  a\tnight\n",
+    all.join(""),
+    all.join("x")
+  ])
+    expect(normalizeText(text)).toBe(general(text));
+});

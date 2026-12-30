@@ -5,6 +5,7 @@ import { first, replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { madeOnce } from "@grabient/server/shared-work.ts";
 import { countUsage } from "@grabient/server/usage/count.ts";
+import { keptBy } from "../../lib/kept.ts";
 import { paletteAddress } from "../../lib/page-meta.ts";
 import { SAVED_TEXT, savedView } from "../collections/files.ts";
 import { isCrawler } from "../crawlers.ts";
@@ -85,7 +86,13 @@ export type OldVia = "mapped" | "aligned" | "fitted";
 /** Where an old palette address ("/{id}" or "/{id}/edit" with its query, without the language) leads and how, or null
     for an address that is no old palette's. `to` is null for an old id no map holds and nothing can read, which stays
     as it is. */
-export function oldAddress(address: string): { to: string | null; via: OldVia } | null {
+export const oldAddress = (address: string): Old | null =>
+  MAPS ? withMaps(address) : withoutMaps(address);
+type Old = { to: string | null; via: OldVia };
+/* asked of one address by each rule that meets it, and what it says depends on the maps being there */
+const withMaps = keptBy(4, readOld);
+const withoutMaps = keptBy(4, readOld);
+function readOld(address: string): Old | null {
   const url = new URL(address, "https://grabient.com");
   const raw = OLD_PATH.exec(url.pathname)?.[1];
   let id: string;

@@ -4,15 +4,13 @@
    opens and fills from the bar. The palette at the source changes over time (`ramp(t)`): every DT seconds it is written
    into a ring of rows (`uHist`), and ink at a distance reads the row from when it left the bar, so a change travels out
    across the page. Most ink drifts far behind the glass, blurred by the frost; the bar is the one clear hole, and the
-   streams stay sharp until they pull away. A lit card's glow enters the water as paint the current carries off, and a
-   pane's bar breathes its colors out as smoke.
+   streams stay sharp until they pull away. A pane's bar breathes its colors out as smoke.
    Passes, each at the resolution its content needs: that paint at an eighth, only while some remains; the ink at half
    the CSS resolution; two blurs, at a quarter and an eighth; a field at an eighth (the glass's wobble and the ink's
    depth); and the composite at device resolution under a pixel budget, which picks a blur by depth and works the ink
    out per device pixel only near the bar, so the streams are exact at any DPR. WebGL2: one buffer-less triangle per
    pass, the noise a 256 by 256 lattice the hardware's filter interpolates, and each blur five fetches of linear taps.
    Browser only; nothing runs at import. */
-import type { GlowTile } from "./glow.ts";
 import { BLOOM } from "./panebar.ts";
 
 const VS = `#version 300 es
@@ -122,20 +120,16 @@ vec3 ink(vec2 p, out float conc){
 }
 `;
 
-/* the paint a lit card or a pane's bar has let into the water, premultiplied, and whether there is any */
+/* the paint a pane's bar has let into the water, premultiplied, and whether there is any */
 const DYE = `
 uniform sampler2D uDye; uniform float uDyeOn;
 `;
 
-/* pass 0, while a card's or a pane bar's paint is in the water: that paint at an eighth, kept from frame to frame. The
-   last step's paint is carried down the current and fades; a lit card's glow soaks in under and around it, the bar's
-   colors along the bar. It reaches the page through the frost, so an eighth draws it as a quarter would */
+/* pass 0, while a pane bar's paint is in the water: that paint at an eighth, kept from frame to frame. The last step's
+   paint is carried down the current and fades, and the bar's colors soak in along the bar. It reaches the page through
+   the frost, so an eighth draws it as a quarter would */
 const FS_DYE = `${HEAD}${INK}
 uniform sampler2D uPrev;    // the paint a step ago
-uniform sampler2D uCard;    // the lit card's picture
-uniform vec4 uCardBox;      // its box, CSS px: x y w h
-uniform float uCardRad;     // its corners
-uniform float uEmit;        // 1 while the card glows
 uniform float uStep;        // seconds since the last step
 uniform vec2 uJit;          // where this step's dither starts
 // how far a pane bar's ends trail its middle as its light comes on, and how thick a resting bar's paint is
@@ -158,11 +152,6 @@ void main(){
   vec2 e = vec2(dot(r, n), dot(r, d) - uTime*40.0);
   vec2 t = swirl(e/190.0 + vec2(uTime*0.02, 3.1))*34.0 + swirl(e/85.0 + vec2(7.4, uTime*0.03))*18.0;
   vec2 v = d*40.0 + t.x*n + t.y*d;
-  // the glow lies under the card's box, dropped as the glow is, and spills out past the edges while it is lit
-  vec2 hb = uCardBox.zw*0.5, q = p - (uCardBox.xy + hb + vec2(0.0, 6.0));
-  float sd = sdBox(q, hb, uCardRad);
-  vec2 o = q - clamp(q, -hb, hb);
-  v += uEmit * o/max(length(o), 1e-3) * 20.0 * exp(-max(sd, 0.0)/40.0);
   // a pane's bar breathes its colors out along its length: they rise off the pane's edge, slower as they climb
   vec2 sh = uStrip.zw*0.5, sq = p - (uStrip.xy + sh);
   float worn = step(1e-3, uStripInk);
@@ -177,10 +166,6 @@ void main(){
   vec4 k = texture(uPrev, b) * (step(0.0, b.x)*step(b.x, 1.0)*step(0.0, b.y)*step(b.y, 1.0));
   // it fades as it goes; the buffer holds bytes, so each step is dithered or a small step would stall it
   k = max(k*exp(-uStep/6.0) - uStep*0.03, 0.0);
-  // the glow soaks in: the picture's color at the nearest point of the card, as thick as the glow is there
-  float g = uEmit*(1.0 - smoothstep(-10.0, 44.0, sd));
-  vec3 col = texture(uCard, clamp((q + hb)/uCardBox.zw, 0.0, 1.0)).rgb;
-  k = mix(k, vec4(col, 1.0)*0.75, 1.0 - exp(-uStep*3.0*g));
   // the bar's colors soak in around it, thicker where its light is on: from the middle out as it comes
   float along = (p.x - uStrip.x)/max(uStrip.z, 1.0);
   float gs = worn*smoothstep(0.0, 0.2, along)*(1.0 - smoothstep(0.8, 1.0, along))*(1.0 - smoothstep(-2.0, 20.0, sdBox(sq, sh, 0.0)));
@@ -189,7 +174,7 @@ void main(){
   outColor = k + (hash(fc + uJit) - 0.5)/255.0*step(0.5/255.0, k.a);
 }`;
 
-/* pass 1: the ink, premultiplied, with a lit card's paint over it */
+/* pass 1: the ink, premultiplied, with a pane bar's paint over it */
 const FS_INK = `${HEAD}${INK}${DYE}
 void main(){
   vec2 fc = gl_FragCoord.xy;
@@ -212,7 +197,7 @@ void main(){
 }`;
 
 /* pass 6: the field, at an eighth. x y: the glass's wobble; z: how near the drifting ink comes to the glass, slow
-   clouds of nearness riding the current; w: how thick a lit card's paint is here, which brings it near while fresh */
+   clouds of nearness riding the current; w: how thick a pane bar's paint is here, which brings it near while fresh */
 const FS_FIELD = `${HEAD}${INK}${DYE}
 void main(){
   vec2 fc = gl_FragCoord.xy;
@@ -237,7 +222,7 @@ void main(){
   vec2 uv = fc / uRes;
   vec2 p = vec2(fc.x, uRes.y - fc.y) / uScale;
   vec4 fld = texture(uField, uv);
-  // how close the ink is to the glass: the drifting clouds, the bar (always at the glass), a lit card's fresh paint
+  // how close the ink is to the glass: the drifting clouds, the bar (always at the glass), a pane bar's fresh paint
   float sb = uBar.z > 0.0 ? sdBar(p) : 1e5;
   float z = fld.z*0.25;
   z = max(z, exp(-max(sb, 0.0)/120.0));
@@ -280,11 +265,8 @@ export interface FlowOpts {
   /** whether the page moves less: held still, the water draws a frame when something changes and never moves on its
       own. Read at start and on `motion()` */
   reduced?: () => boolean;
-  /** the card whose glow is lit: its picture's box in CSS px, its corner radius and what it shows. Never read held
-      still */
-  glow?: () => { rect: DOMRect; radius: number; tiles: readonly GlowTile[] } | null;
   /** the bar a pane wears and how lit it is, 0 to 1: its colors soak in along it and rise off it. Never read held
-      still; shares the glow's pass, which `glow` asks for */
+      still. Its pass is compiled only for a page that asks for it */
   strip?: () => { rect: DOMRect; lit: number } | null;
   /** after each frame drawn, the paint at the source as the open bar shows it: sRGB byte triples */
   onFrame?: (source: Uint8Array) => void;
@@ -297,8 +279,6 @@ export interface Flow {
   reseed(): void;
   /** reads `reduced` again: the water stops where it is, or moves on */
   motion(): void;
-  /** whether it takes a lit card's glow in (it was given `glow` and its program compiled) */
-  readonly glows: boolean;
 }
 
 type GL = WebGL2RenderingContext;
@@ -415,73 +395,8 @@ function rowBytes(ramp: readonly (readonly number[])[], out: Uint8Array) {
   }
 }
 
-/* A lit card's picture as the water takes it in: CARD by CARD texels over the card's box, each the color its artwork
-   shows there, in CSS's own geometry, drawn once each time a card lights. The glow is a blur, so this small holds it. */
-const CARD = 32;
-/* seconds the water keeps drawing a card's paint after it is let go: past the time its last fades at any frame rate */
+/* seconds the water keeps drawing a pane bar's paint after it is let go: past the time its last fades at any frame rate */
 const DYE_HOLD = 15;
-const hexRgb = (hex: string): [number, number, number] => {
-  const v = Number.parseInt(hex.trim().replace(/^#/, "").slice(0, 6), 16);
-  return Number.isFinite(v) ? [(v >> 16) & 255, (v >> 8) & 255, v & 255] : [128, 128, 128];
-};
-/* how far along the palette a picture drawn in `style` at `angle` is at (x, y) of a w by h box */
-function along(style: string, angle: number, x: number, y: number, w: number, h: number): number {
-  const dx = x - w / 2;
-  const dy = y - h / 2;
-  const a = (angle * Math.PI) / 180;
-  if (style.startsWith("radial"))
-    return Math.hypot(dx, dy) / Math.max(Math.hypot(w / 2, h / 2), 1e-6);
-  if (style.startsWith("angular")) {
-    const turn = (Math.atan2(dx, -dy) - a) / (2 * Math.PI);
-    return turn - Math.floor(turn);
-  }
-  const sx = Math.sin(a);
-  const sy = -Math.cos(a);
-  return (dx * sx + dy * sy) / Math.max(Math.abs(w * sx) + Math.abs(h * sy), 1e-6) + 0.5;
-}
-function paintCard(tiles: readonly GlowTile[], w: number, h: number, out: Uint8Array) {
-  const drawn = tiles.map(t => ({
-    x: t.x ?? 0,
-    y: t.y ?? 0,
-    w: t.w ?? 1,
-    h: t.h ?? 1,
-    style: t.style ?? "linearGradient",
-    angle: t.angle ?? 90,
-    rgb: t.stops.map(hexRgb)
-  }));
-  for (let j = 0; j < CARD; j++)
-    for (let i = 0; i < CARD; i++) {
-      const u = (i + 0.5) / CARD;
-      const v = (j + 0.5) / CARD;
-      const tile =
-        drawn.find(t => u >= t.x && u <= t.x + t.w && v >= t.y && v <= t.y + t.h) ?? drawn[0];
-      const o = (j * CARD + i) * 4;
-      out[o + 3] = 255;
-      if (!tile?.rgb.length) {
-        out[o] = out[o + 1] = out[o + 2] = 128;
-        continue;
-      }
-      const n = tile.rgb.length;
-      const f = Math.min(
-        Math.max(
-          along(tile.style, tile.angle, (u - tile.x) * w, (v - tile.y) * h, tile.w * w, tile.h * h),
-          0
-        ),
-        1
-      );
-      /* bands are hard: each stop holds its share; a gradient runs between its stops */
-      if (tile.style.endsWith("Swatches") || n === 1) {
-        const c = tile.rgb[Math.min(Math.floor(f * n), n - 1)];
-        out.set(c, o);
-        continue;
-      }
-      const s = f * (n - 1);
-      const k = Math.min(Math.floor(s), n - 2);
-      const m = s - k;
-      for (let ch = 0; ch < 3; ch++)
-        out[o + ch] = Math.round(tile.rgb[k][ch] + (tile.rgb[k + 1][ch] - tile.rgb[k][ch]) * m);
-    }
-}
 
 const PAPER_DARK = [0.047, 0.047, 0.055] as const;
 const PAPER_LIGHT = [0.953, 0.949, 0.933] as const;
@@ -490,7 +405,7 @@ const PIXEL_BUDGET = 6e6;
 /* a held frame is the water 13.5 s after it opened, the clouds spread well out from the bar */
 const HELD_AT = 13.5;
 
-/** compiled programs per context: ink, blur, field, glass, and the card paint's (undefined until a page with `glow`
+/** compiled programs per context: ink, blur, field, glass, and the bar paint's (undefined until a page with `strip`
     asks for it, null when it failed), so the water taken away and given back compiles nothing */
 const PROGRAMS = new WeakMap<GL, [Prog, Prog, Prog, Prog, Prog | null | undefined]>();
 
@@ -521,19 +436,19 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
       PROGRAMS.set(gl, compiled);
       canvas.addEventListener("webglcontextlost", () => PROGRAMS.delete(gl), { once: true });
     }
-    /* the card paint's program, only for a page that passes `glow` */
-    if (opts.glow && compiled[4] === undefined) compiled[4] = program(gl, FS_DYE);
+    /* the bar paint's program, only for a page that passes `strip` */
+    if (opts.strip && compiled[4] === undefined) compiled[4] = program(gl, FS_DYE);
     const [pInk, pBlur, pField, pGlass] = compiled;
-    const pDye = opts.glow ? (compiled[4] ?? null) : null;
+    const pDye = opts.strip ? (compiled[4] ?? null) : null;
     const tInk = target(gl, owned);
     const tM1 = target(gl, owned);
     const tM2 = target(gl, owned);
     const tF1 = target(gl, owned);
     const tF2 = target(gl, owned);
     const tField = target(gl, owned);
-    /* a card's paint moves between two buffers, one step a frame, sized only once a card lights */
+    /* a pane bar's paint moves between two buffers, one step a frame, sized only once a bar is near */
     const tDye = [target(gl, owned), target(gl, owned)] as const;
-    /* units 0 to 2 change by pass; 3 is the memory, 4 the lattice, 5 the field, 6 a card's paint, 7 its picture */
+    /* units 0 to 2 change by pass; 3 is the memory, 4 the lattice, 5 the field, 6 a pane bar's paint */
     for (const p of [pInk, pField, pGlass, pDye]) {
       if (!p) continue;
       gl.useProgram(p.prog);
@@ -551,10 +466,9 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
     if (pDye) {
       gl.useProgram(pDye.prog);
       gl.uniform1i(pDye.u("uPrev"), 6);
-      gl.uniform1i(pDye.u("uCard"), 7);
     }
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    /* the ink and the field always read a whole texture on unit 6, empty until a card lights */
+    /* the ink and the field always read a whole texture on unit 6, empty until a pane's bar paints */
     gl.activeTexture(gl.TEXTURE6);
     gl.bindTexture(gl.TEXTURE_2D, tDye[0].tex);
     gl.texImage2D(
@@ -568,9 +482,6 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
       gl.UNSIGNED_BYTE,
       new Uint8Array(4)
     );
-    gl.activeTexture(gl.TEXTURE7);
-    const tCard = texture(gl, owned);
-    const cardPx = new Uint8Array(CARD * CARD * 4);
     gl.activeTexture(gl.TEXTURE4);
     texture(gl, owned, gl.REPEAT);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, lattice());
@@ -622,13 +533,11 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
     let hiddenAt = 0;
     let dirty = false;
     let drawnOnce = false;
-    /* a card's paint: whether any is in the water, the buffer holding it, its last step, until when it is kept, and
-       the picture the card showed */
+    /* a pane bar's paint: whether any is in the water, the buffer holding it, its last step and until when it is kept */
     let dyeOn = false;
     let dyeCur = 0;
     let dyeAt = 0;
     let dyeUntil = 0;
-    let cardTiles: readonly GlowTile[] | null = null;
 
     const source = (): [number, number, number, number] => {
       const w = opts.window();
@@ -695,37 +604,26 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
       size(gl, tF1, wf, hf);
       size(gl, tF2, wf, hf);
       size(gl, tField, wf, hf);
-      /* the card lit now while any of it is on the page, and a pane's bar near enough the window for its paint to show */
-      const lit = pDye && !reduced ? (opts.glow?.() ?? null) : null;
-      const card =
-        lit &&
-        lit.rect.width > 0 &&
-        lit.rect.right > 0 &&
-        lit.rect.left < W &&
-        lit.rect.bottom > 0 &&
-        lit.rect.top < H
-          ? lit
-          : null;
+      /* a pane's bar near enough the window for its paint to show */
       const worn = pDye && !reduced ? (opts.strip?.() ?? null) : null;
       const sr = worn?.rect;
       const strip =
         sr && sr.width > 0 && sr.right > 0 && sr.left < W && sr.bottom > -120 && sr.top < H + 120
           ? sr
           : null;
-      if (card || strip) dyeUntil = time + DYE_HOLD;
+      if (strip) dyeUntil = time + DYE_HOLD;
       else if (dyeOn && time > dyeUntil) {
         dyeOn = false;
-        cardTiles = null;
       }
-      if (card || strip || dyeOn) {
+      if (strip || dyeOn) {
         size(gl, tDye[0], wf, hf);
         size(gl, tDye[1], wf, hf);
       }
       const fade = reduced ? 1 : Math.min(1, (performance.now() - t0) / 900);
       const paper = opts.dark() ? PAPER_DARK : PAPER_LIGHT;
       remember(time);
-      if ((card || strip) && !dyeOn) {
-        /* the buffers start clear: what an earlier card left has faded, but a byte of it may still be there */
+      if (strip && !dyeOn) {
+        /* the buffers start clear: what an earlier bar left has faded, but a byte of it may still be there */
         gl.clearColor(0, 0, 0, 0);
         for (const t of tDye) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
@@ -734,20 +632,9 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
         dyeOn = true;
         dyeAt = time;
       }
-      if (card && card.tiles !== cardTiles) {
-        cardTiles = card.tiles;
-        paintCard(card.tiles, card.rect.width, card.rect.height, cardPx);
-        gl.activeTexture(gl.TEXTURE7);
-        gl.bindTexture(gl.TEXTURE_2D, tCard);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, CARD, CARD, 0, gl.RGBA, gl.UNSIGNED_BYTE, cardPx);
-      }
       if (dyeOn && pDye) {
         /* one step of the paint: from the buffer that holds it into the other, which then holds it */
         use(pDye, time, bar, aim, wf, hf, fieldScale);
-        const r = card?.rect;
-        gl.uniform4f(pDye.u("uCardBox"), r?.left ?? 0, r?.top ?? 0, r?.width ?? 0, r?.height ?? 0);
-        gl.uniform1f(pDye.u("uCardRad"), card?.radius ?? 0);
-        gl.uniform1f(pDye.u("uEmit"), card ? 1 : 0);
         gl.uniform4f(
           pDye.u("uStrip"),
           strip?.left ?? 0,
@@ -878,15 +765,13 @@ export function startFlow(canvas: HTMLCanvasElement, opts: FlowOpts): Flow | nul
       },
       motion() {
         reduced = !!opts.reduced?.();
-        /* held still, a card's paint leaves the water at once rather than stand in a frame */
+        /* held still, a pane bar's paint leaves the water at once rather than stand in a frame */
         if (reduced) {
           dyeOn = false;
-          cardTiles = null;
         }
         lastDrawn = 0;
         refresh();
-      },
-      glows: !!pDye
+      }
     };
   } catch {
     release();

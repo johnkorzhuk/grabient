@@ -146,8 +146,6 @@
       border: var(--size-hairline) solid var(--color-art-edge);
       border-radius: var(--radius-control);
       background-color: var(--color-art);
-      -webkit-backdrop-filter: blur(var(--size-blur-frost));
-      backdrop-filter: blur(var(--size-blur-frost));
       color: var(--color-on-art);
       font-size: var(--font-fs2);
       font-weight: var(--font-medium);

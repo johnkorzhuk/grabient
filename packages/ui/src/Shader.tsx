@@ -4,18 +4,17 @@ import type { Palette } from "@grabient/engine/palette.ts";
 import { createEffect, onSettled, untrack } from "solid-js";
 import { type LCH, lchSamples, MOVES, mixStops, toSrgb } from "./bartween.ts";
 import type { Flow } from "./flow.ts";
-import { glowing, waterTakesGlow } from "./glow.ts";
-import { reducedMotion, reducesNow } from "./motion.ts";
+import { reducedMotion } from "./motion.ts";
 import { barLight, barUnpainted, paintBar, paneBar } from "./panebar.ts";
 import { waterAllowed } from "./renderer.ts";
 import styles from "./Shader.module.css";
 import { BRAND_SUPPLY, brandSupply } from "./supply.ts";
 
 /* The water behind the pages that ask for it (a site's brand pages): paint flows from the wordmark's bar across the
-   page (flow.ts) on one canvas that the shell keeps mounted as pages change. With `paint` the source is what the page hands in (the cycle of its palettes,
-   or the editor's palette held); without it the water tweens through its own supply, so no page needs a request to
-   draw. Hover and focus reach it only through a lit card's glow, and a pane's bar is painted by it. It starts in an
-   idle moment once the renderer is known to be a GPU, and fades in with its first frame. */
+   page (flow.ts) on one canvas that the shell keeps mounted as pages change. With `paint` the source is what the page
+   hands in (the cycle of its palettes, or the editor's palette held); without it the water tweens through its own
+   supply, so no page needs a request to draw. A pane's bar is painted by it. It starts in an idle moment once the
+   renderer is known to be a GPU, and fades in with its first frame. */
 const N = 64;
 const DWELL = 6;
 const TWEEN = 4.5;
@@ -43,15 +42,11 @@ export function Shader(props: {
 }) {
   let layer!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
-  let lit = false;
   let live: Flow | null = null;
-  /* while the water moves and takes a lit card's glow in, the glow under a card is fainter */
-  const syncGlow = (held: boolean) => waterTakesGlow(lit && !!live?.glows && !held);
   /* the water holds still under reduced motion, unless the page lets it move; it stops where it is, or moves on */
   const holds = () => reducedMotion() && !props.moves?.();
-  createEffect(holds, held => {
+  createEffect(holds, () => {
     live?.motion();
-    syncGlow(held);
   });
   /* held still, the water's clock stops and would keep the first page's paint, so new paint reseeds it at once */
   createEffect(
@@ -62,9 +57,7 @@ export function Shader(props: {
   );
   const ready = (ok: boolean | null) => {
     if (!ok) barUnpainted();
-    lit = !!ok;
-    layer.toggleAttribute("data-lit", lit);
-    syncGlow(reducesNow() && !props.moves?.());
+    layer.toggleAttribute("data-lit", !!ok);
     props.onReady(ok);
   };
   /* the page takes the water away or gives it back; the water answers once it has settled */
@@ -127,18 +120,6 @@ export function Shader(props: {
     /* the renderer works in the layer's own CSS pixels, which on a page are the viewport's */
     const rect = (el: Element) => el.getBoundingClientRect();
     const dark = () => document.documentElement.dataset.theme !== "light";
-    /* the card whose glow is lit, where the water sees it: its corners read once per card */
-    let rounded: Element | null = null;
-    let radius = 0;
-    const glow = () => {
-      const card = glowing();
-      if (!card) return null;
-      if (card.el !== rounded) {
-        rounded = card.el;
-        radius = Number.parseFloat(getComputedStyle(card.el).borderTopLeftRadius) || 0;
-      }
-      return { rect: rect(card.el), radius, tiles: card.tiles };
-    };
     /* a frame held under reduced motion is drawn where the bar was: a resize of the header redraws it */
     let resized: ResizeObserver | null = null;
     const watch = () => {
@@ -171,7 +152,6 @@ export function Shader(props: {
           dark,
           /* read when the flow asks, which a change of setting does from inside the effect above */
           reduced: () => untrack(holds),
-          glow,
           strip: () => {
             const el = paneBar();
             return el ? { rect: rect(el), lit: barLight() } : null;
@@ -241,7 +221,6 @@ export function Shader(props: {
       clearTimeout(timer);
       flow?.stop();
       flow = live = null;
-      waterTakesGlow(false);
       barUnpainted();
       theme.disconnect();
       resized?.disconnect();

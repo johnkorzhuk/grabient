@@ -143,6 +143,44 @@ test("a press on another order keeps the collections page: its field, its row an
   await expect(order(/^Popular/)).toBeFocused();
 });
 
+test("the lists of collections each show their own as the reader goes back and forth between them", async ({
+  page
+}) => {
+  // as many in each, so that row stands over row where one answer is written over the other
+  const titles = (sort: string) => [1, 2, 3].map(n => `The ${sort} ${n}`);
+  await page.route(
+    url => url.pathname === "/api/collections",
+    route => {
+      const sort = new URL(route.request().url()).searchParams.get("sort") ?? "";
+      const items = titles(sort).map((title, i) => ({
+        ...summary,
+        slug: `e2e-${sort}-${i}`,
+        title
+      }));
+      return route.fulfill({
+        json: {
+          ...{ query: "", sort, page: 1, limit: 24, total: 3, totalPages: 1 },
+          fetchedAt: Date.now(),
+          items
+        }
+      });
+    }
+  );
+  await page.goto("/palettes");
+  await hydrated(page);
+  const shown = page.locator("main [data-group] h2");
+  await page.locator('main nav a[href="/collections"]').click();
+  await expect(shown).toHaveText(titles("popular"));
+  await page.locator('main nav a[href="/collections/rising"]').click();
+  await expect(shown).toHaveText(titles("rising"));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(shown).toHaveText(titles("popular"));
+  await page.goForward();
+  await expect(page).toHaveURL(/\/collections\/rising$/);
+  await expect(shown).toHaveText(titles("rising"));
+});
+
 test("a list read again on purpose that fails keeps its groups beside the reason and Retry", async ({
   page
 }) => {

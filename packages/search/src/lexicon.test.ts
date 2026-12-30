@@ -7,7 +7,7 @@ const vocab = searchJson<VocabFile>("vocab.json");
 const lex = searchJson<LexiconFile>("lex.json");
 const emoji = searchJson<Record<string, string>>("emoji.json");
 const lexicon = createLexicon(lex);
-const said = createLexicon(withEmoji(lex, emoji, vocab.phrases));
+const said = createLexicon(withEmoji({ ...lex }, emoji, vocab.phrases));
 const phraseOf = (text: string) => {
   const hit = said.lookup(text);
   return hit && vocab.phrases[hit.phrase];

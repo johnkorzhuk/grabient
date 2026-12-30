@@ -20,8 +20,8 @@ import { TRACKING_PARAM } from "../lib/links.ts";
 import { PRODUCTION_ORIGIN } from "../lib/page-meta.ts";
 import { json, redirect, withHeaders } from "../lib/responses.ts";
 import { cacheKey } from "./cache-keys.ts";
-import { canonicalRedirect } from "./canonical.ts";
-import { isCrawler, isLinkPreview } from "./crawlers.ts";
+import { canonicalRedirect, sameButOrder } from "./canonical.ts";
+import { isCrawler, isLinkPreview, sortsQuery } from "./crawlers.ts";
 import { edgeCached, keepFor } from "./edge-cache.ts";
 import { addressParams } from "./files/address.ts";
 import { countFile } from "./files/count.ts";
@@ -199,7 +199,16 @@ async function route(
       return response;
     }
   }
-  if (canonical !== null) return redirect(at(canonical));
+  if (canonical !== null) {
+    /* a crawler that sorts a query's parameters gets the page where it stands when its address differs in their order
+       alone: drawn, kept and named canonical as the site's own order is. Everyone else is sent on, so a page has one
+       address among readers and search engines */
+    if (!read || !sortsQuery(request) || !sameButOrder(address, canonical)) {
+      return redirect(at(canonical));
+    }
+    url = new URL(at(canonical));
+    request = new Request(url, request);
+  }
   // Start renders a page whatever the method, so a page is refused any method but GET and HEAD before it renders. The
   // newsletter's way out takes its press as a POST.
   if (page && !read && !(request.method === "POST" && path.startsWith("/unsubscribe/"))) {

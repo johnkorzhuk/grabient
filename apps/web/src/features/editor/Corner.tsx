@@ -1,6 +1,11 @@
 import { gradientCss } from "@grabient/engine/css.ts";
 import { msg, t } from "@grabient/i18n";
-import { APPEARANCE_OPTIONS, Appearance, styleLabel } from "@grabient/ui/Appearance.tsx";
+import {
+  APPEARANCE_OPTIONS,
+  Appearance,
+  type AppearanceProps,
+  styleLabel
+} from "@grabient/ui/Appearance.tsx";
 import { Button } from "@grabient/ui/Button.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { createSignal } from "solid-js";
@@ -29,6 +34,45 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
         : []),
       ...(set().angle ? [`${e.angle()}°`] : [])
     ].join(" · ");
+  /* the menu's settings as one object whose parts are read as the menu reads them: the menu stays made while it is put
+     away, and each part follows an edit of its own alone */
+  const menu: Omit<AppearanceProps, "floating" | "away"> = {
+    options: APPEARANCE_OPTIONS,
+    auto: true,
+    get style() {
+      return set().style ? e.style() : "auto";
+    },
+    get steps() {
+      return set().steps ? e.steps() : "auto";
+    },
+    get angle() {
+      return set().angle ? e.angle() : "auto";
+    },
+    get stepsMin() {
+      return Math.max(3, e.K());
+    },
+    bg: style => gradientCss(paint(), style, e.angle()),
+    onStyle: style => {
+      e.clearPeek();
+      if (style === "auto") e.letViewGo("style");
+      else e.setStyle(style);
+    },
+    onSteps: v => (v === "auto" ? e.letViewGo("steps") : e.setSteps(v)),
+    onAngle: v => (v === "auto" ? e.letViewGo("angle") : e.setAngle(v)),
+    onPeek: style => e.peekStyle(style),
+    get onReset() {
+      return set().style || set().steps || set().angle
+        ? () => {
+            e.clearPeek();
+            e.letViewGo();
+          }
+        : undefined;
+    },
+    onClose: () => {
+      e.clearPeek();
+      setOpen(false);
+    }
+  };
   const panelName = () => t(props.panel.open() ? msg("Hide panel") : msg("Show panel"));
   return (
     <>
@@ -53,34 +97,7 @@ export function Corner(props: { editor: PaletteEditor; panel: Panel }) {
           e.clearPeek();
           setOpen(!open());
         }}
-        menu={{
-          options: APPEARANCE_OPTIONS,
-          auto: true,
-          style: set().style ? e.style() : "auto",
-          steps: set().steps ? e.steps() : "auto",
-          angle: set().angle ? e.angle() : "auto",
-          stepsMin: Math.max(3, e.K()),
-          bg: style => gradientCss(paint(), style, e.angle()),
-          onStyle: style => {
-            e.clearPeek();
-            if (style === "auto") e.letViewGo("style");
-            else e.setStyle(style);
-          },
-          onSteps: v => (v === "auto" ? e.letViewGo("steps") : e.setSteps(v)),
-          onAngle: v => (v === "auto" ? e.letViewGo("angle") : e.setAngle(v)),
-          onPeek: style => e.peekStyle(style),
-          onReset:
-            set().style || set().steps || set().angle
-              ? () => {
-                  e.clearPeek();
-                  e.letViewGo();
-                }
-              : undefined,
-          onClose: () => {
-            e.clearPeek();
-            setOpen(false);
-          }
-        }}
+        menu={menu}
       />
     </>
   );

@@ -39,9 +39,10 @@ The engine never changes for search. If the engine's curve changes, retrain.
 - `emoji.json`: the emoji the search reads, each as the vocabulary phrase it stands for, drawn from Unicode CLDR's
   English emoji annotations by `apps/web/scripts/search/emoji.ts`.
 - `snapshot.bin`: the site's public palettes and collections as vectors, as a deploy ships them, with every title its
-  palettes are given, the names their collections' descriptions of them write, and what the site calls the
-  collections' tags in its other languages. The Worker's scheduled builds start from it and keep their own copy in R2,
-  named after the model version.
+  palettes are given, the names their collections' descriptions of them write, what the site calls the collections'
+  tags in its other languages, and each phrase of the vocabulary as a tag, its colors read from the nearest palettes.
+  The Worker's scheduled builds start from it and keep their own copy in R2, named after the model version and the
+  file's format.
 
 ## Training data
 
@@ -75,6 +76,7 @@ python ../../packages/search/train/train.py --embedder m3 --name fallback --free
 python ../../packages/search/train/export.py --primary primary --fallback fallback --version v2
 node scripts/search/emoji.ts                   # the emoji, read against the new vocabulary
 node scripts/search/index.ts build             # the base snapshot, with the new palette vectors
+node scripts/search/index.ts tags              # each phrase of the new vocabulary as a tag, into the base
 ```
 
 Give every retrain a new version. The Worker's copy of the snapshot in R2 is named after the version, so the next deploy

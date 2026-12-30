@@ -1,7 +1,8 @@
 import { decodePalette } from "@grabient/engine";
 import { DOMINANT_PALETTES, dominantColors } from "@grabient/engine/dominant.ts";
+import { keptKeyframes, knowNaming } from "@grabient/engine/naming.ts";
 import { DEFAULT_STYLE, isStyle, STEPS_MIN, type Style } from "@grabient/engine/view.ts";
-import { all, type Db, first } from "@grabient/server/db/d1.ts";
+import { all, type Db, first, type Statement } from "@grabient/server/db/d1.ts";
 import {
   isCollectionSlug,
   type PaletteOrder,
@@ -22,6 +23,7 @@ import type {
   CollectionSummary
 } from "../../features/collections/types.ts";
 import type { RisingFrame } from "../../lib/orders.ts";
+import { drawnRead, nameColumn, STRIP_RULE, sayNames } from "../drawn/read.ts";
 import { digest, sharedRead } from "../shared-reads.ts";
 
 /* Reading collections: one public collection by its address, a page of a list, the collections that hold a palette,
@@ -66,6 +68,8 @@ export interface CollectionRow {
   owner_display: string | null;
   /** 1 where WORDS_PUBLIC holds */
   words_public?: number;
+  /** its strip in the list's order as the job kept it, null where none stands; absent where a read asked for none */
+  strip?: string | null;
 }
 
 /** Whose words for their palettes anyone may read, as SQL over a collection `c`: Grabient's and an admin's are the
@@ -82,6 +86,19 @@ export const SELECT = `SELECT c.id, c.slug, c.owner_kind, c.owner_id, c.title, c
   CASE WHEN c.owner_kind = 'user' THEN u.name END AS owner_display,
   ${WORDS_PUBLIC} AS words_public
   FROM k_collections c LEFT JOIN auth_user u ON c.owner_kind = 'user' AND u.id = c.owner_id`;
+
+/** What the schedule worked out for a collection `c`, joined to it while it is still true (drawn/make.ts): no write
+    changed it since and its palettes' likes add up to what they did, so a like shows as soon as it does without. What
+    neither tells shows with the schedule's next run, ten minutes later at most: a like and an unlike of two of its
+    palettes, the week's scores, read again every six hours, and an owner who is an admin no more. */
+export const DRAWN_JOIN = `LEFT JOIN k_collection_strips s ON s.collection_id = c.id AND s.of = c.updated_at
+  AND s.likes = c.likes_sum AND s.rule = '${STRIP_RULE}'`;
+/** SELECT with one more column. */
+export const selectWith = (column: string) =>
+  SELECT.replace(" AS words_public", ` AS words_public, ${column}`);
+/** SELECT with each public collection's strip in an order beside it, as the job kept it. */
+export const selectDrawn = (order: PaletteOrder, drawn: boolean) =>
+  drawn ? `${selectWith(`s.${order} AS strip`)} ${DRAWN_JOIN}` : selectWith("NULL AS strip");
 
 /** Whether the words a collection gives its palettes may be read by anyone (WORDS_PUBLIC, read with the row). */
 export const wordsPublic = (row: Pick<CollectionRow, "words_public">): boolean =>
@@ -141,7 +158,7 @@ const risingOf = (raw: unknown) => {
   return rising > 0 ? { rising: Math.round(rising * 1e4) / 1e4 } : {};
 };
 
-interface ItemRow {
+export interface ItemRow {
   collection_id: string;
   position: number;
   seed: string;
@@ -155,6 +172,8 @@ interface ItemRow {
   first_public?: number | null;
   title?: string | null;
   description?: string | null;
+  /** the kept name (drawn/read.ts nameColumn) */
+  name?: string | null;
 }
 const styleOf = (raw: string): Style => (isStyle(raw) ? raw : DEFAULT_STYLE);
 /** The words a collection gives one of its palettes, where it gives any. */
@@ -163,30 +182,37 @@ const wordsOf = (row: { title?: string | null; description?: string | null }) =>
   ...(row.description ? { description: row.description } : {})
 });
 
-/** A collection's palettes in its own order, each with its likes, its week's rising score, when it was made and, for a
-    reader who may read them (`words`), the words the collection gives it. */
-export async function itemsOf(
-  env: Reader,
-  row: Pick<CollectionRow, "id" | "created_at">,
+/** The read of a collection's palettes in its own order, `id` naming the collection as SQL with the one value `of`:
+    each with its likes, its week's rising score, when it was made, the words the collection gives it and, where
+    `drawn` asks, the name kept for it. */
+export const itemsStatement = (id: string, of: string, drawn: boolean): Statement => [
+  `SELECT i.position, i.seed, i.style, i.steps, i.angle, i.created_at, i.title, i.description, p.likes_count, p.rising,
+     p.created_at AS gallery_at, ${FIRST_PUBLIC("i.seed")} AS first_public, ${nameColumn("i", drawn)}
+   FROM k_collection_items i LEFT JOIN k_palettes p ON p.seed = i.seed
+   WHERE i.collection_id = ${id} ORDER BY i.position LIMIT ${MAX_COLLECTION_ITEMS}`,
+  of
+];
+/** Its rows as a page shows them, their words for a reader who may read them (`words`). A kept name goes to the card
+    that says it. */
+export function itemsFrom(
+  rows: readonly ItemRow[],
+  row: Pick<CollectionRow, "created_at">,
   words = true
-): Promise<CollectionItem[]> {
-  const rows = await all<ItemRow>(
-    env.DB,
-    `SELECT i.position, i.seed, i.style, i.steps, i.angle, i.created_at, i.title, i.description, p.likes_count, p.rising,
-       p.created_at AS gallery_at, ${FIRST_PUBLIC("i.seed")} AS first_public
-     FROM k_collection_items i LEFT JOIN k_palettes p ON p.seed = i.seed
-     WHERE i.collection_id = ? ORDER BY i.position LIMIT ?`,
-    row.id,
-    MAX_COLLECTION_ITEMS
-  );
+): CollectionItem[] {
   return rows.flatMap(item => {
-    const palette = decodePalette(item.seed);
-    if (!palette) return [];
+    // a name is kept for a seed that is a palette's, with its keyframes counted
+    const keyframes = item.name
+      ? keptKeyframes(item.name)
+      : decodePalette(item.seed)?.anchors.length;
+    if (!keyframes) return [];
+    const style = styleOf(item.style);
+    const steps = Math.max(STEPS_MIN, keyframes, Number(item.steps) || 0);
+    if (item.name) knowNaming(item.seed, style, steps, item.name);
     return [
       {
         kseed: item.seed,
-        style: styleOf(item.style),
-        steps: Math.max(STEPS_MIN, palette.anchors.length, Number(item.steps) || 0),
+        style,
+        steps,
         angle: Number(item.angle) || 0,
         likes: Math.max(0, Number(item.likes_count) || 0),
         createdAt:
@@ -198,6 +224,15 @@ export async function itemsOf(
       }
     ];
   });
+}
+/** A collection's palettes, read by its id. */
+export async function itemsOf(
+  env: Reader,
+  row: Pick<CollectionRow, "id" | "created_at">,
+  words = true
+): Promise<CollectionItem[]> {
+  const [query, ...params] = itemsStatement("?", row.id, false);
+  return itemsFrom(await all<ItemRow>(env.DB, query, ...params), row, words);
 }
 
 /** A collection's first palettes as a list's card draws them: the first of its page's own order, each with its place and
@@ -216,11 +251,18 @@ export const previewOf = (items: readonly CollectionItem[]): CollectionPreview[]
       ...wordsOf({ title, description })
     }));
 
-/** Each collection's preview palettes, by its id: read, or for a public list (`shared`) as this data center keeps them
-    for every language and isolate, a minute where the list is Rising's and five otherwise. They are kept by each
-    collection's last change too, which every write to its palettes moves, so an edited collection's strip is read
-    again at once and only likes reorder a kept one. Their words come where everyone may read them, and on the owner's
-    own list (`own`). */
+/** A collection's preview palettes as a page draws them, and the names kept for them in turn. */
+export interface Strip {
+  preview: CollectionPreview[];
+  said: (string | null)[];
+}
+
+/** Each collection's preview palettes, by its id: read, or for a public list (`shared`) as the schedule worked them
+    out (drawn/make.ts). One it has none for that is still true, its collection new, changed or a palette of it liked
+    since, is read as this data center keeps it for every language and isolate, a minute where the list is Rising's and
+    five otherwise. That copy is kept by the collection's last change too, which every write to its palettes moves, so
+    an edited collection's strip is read again at once and only likes reorder a kept one. Their words come where
+    everyone may read them, and on the owner's own list (`own`). */
 async function previews(
   env: Reader,
   rows: readonly CollectionRow[],
@@ -229,51 +271,96 @@ async function previews(
   shared: boolean,
   own: boolean
 ): Promise<Map<string, CollectionPreview[]>> {
-  if (!shared || !rows.length) return readPreviews(env, rows, first, order, own);
-  const ids = rows.map(row => `${row.id}:${row.updated_at}`).join(",");
-  const kept = await sharedRead(
-    `strips/${first ? "first" : order}/${await digest(ids)}`,
-    order === "rising" && !first ? 60 : 300,
-    async () => [...(await readPreviews(env, rows, first, order, own)).entries()]
-  );
-  return new Map(kept.value);
+  if (!rows.length) return new Map();
+  if (first) return readFirsts(env, rows);
+  const strips = new Map<string, Strip>();
+  if (shared) {
+    const asked = rows.some(row => row.strip === undefined)
+      ? await keptStrips(env, rows, order)
+      : new Map(rows.map(row => [row.id, row.strip]));
+    for (const [id, strip] of asked) if (strip) strips.set(id, JSON.parse(strip) as Strip);
+  }
+  const rest = rows.filter(row => !strips.has(row.id));
+  if (rest.length) {
+    const read = async () => [...(await readStrips(env, rest, order, own, shared)).entries()];
+    const ids = rest.map(row => `${row.id}:${row.updated_at}`).join(",");
+    const entries = shared
+      ? (
+          await sharedRead(
+            `strips/${order}/${await digest(ids)}`,
+            order === "rising" ? 60 : 300,
+            read
+          )
+        ).value
+      : await read();
+    for (const [id, strip] of entries) strips.set(id, strip);
+  }
+  const map = new Map<string, CollectionPreview[]>();
+  for (const [id, { preview, said }] of strips) {
+    sayNames(preview, item => item.seed, said);
+    map.set(id, preview);
+  }
+  return map;
 }
 
-/** Each collection's preview palettes, by its id. `first` reads the first few as the collection orders them, by its
-    order's index alone; otherwise the ones its page shows first in `order`, the order the list opens it in, each with
-    its likes, its rising score and when it was made. */
-async function readPreviews(
+/* the strips the job kept for these collections, by id */
+async function keptStrips(
   env: Reader,
   rows: readonly CollectionRow[],
-  first: boolean,
-  order: PaletteOrder,
-  own: boolean
+  order: PaletteOrder
+): Promise<Map<string, string | null | undefined>> {
+  const kept = await drawnRead(async drawn =>
+    drawn
+      ? all<{ id: string; strip: string | null }>(
+          env.DB,
+          `SELECT c.id, s.${order} AS strip FROM k_collections c ${DRAWN_JOIN}
+           WHERE c.id IN (SELECT value FROM json_each(?))`,
+          JSON.stringify(rows.map(row => row.id))
+        )
+      : []
+  );
+  return new Map(kept.map(row => [row.id, row.strip]));
+}
+
+/* the first few palettes as each collection orders them, by its order's index alone */
+async function readFirsts(
+  env: Reader,
+  rows: readonly CollectionRow[]
 ): Promise<Map<string, CollectionPreview[]>> {
   const map = new Map<string, CollectionPreview[]>(rows.map(row => [row.id, []]));
+  const held = await all<ItemRow>(
+    env.DB,
+    `SELECT collection_id, position, seed, style, steps, angle FROM (
+       SELECT i.collection_id, i.position, i.seed, i.style, i.steps, i.angle,
+         ROW_NUMBER() OVER (PARTITION BY i.collection_id ORDER BY i.position) AS n
+       FROM k_collection_items i WHERE i.collection_id IN (SELECT value FROM json_each(?)))
+     WHERE n <= ? ORDER BY collection_id, n`,
+    JSON.stringify(rows.map(row => row.id)),
+    FIRST_ITEMS
+  );
+  for (const row of held)
+    map.get(row.collection_id)?.push({
+      seed: row.seed,
+      style: styleOf(row.style),
+      steps: Number(row.steps),
+      angle: Number(row.angle),
+      position: Number(row.position)
+    });
+  return map;
+}
+
+/** Each collection's palettes its page shows first in `order`, the order the list opens it in, each with its likes,
+    its rising score and when it was made, and with the names kept for them where `names` asks. */
+export async function readStrips(
+  env: Reader,
+  rows: readonly CollectionRow[],
+  order: PaletteOrder,
+  own: boolean,
+  names: boolean
+): Promise<Map<string, Strip>> {
+  const map = new Map<string, Strip>(rows.map(row => [row.id, { preview: [], said: [] }]));
   const worded = new Set(rows.filter(row => own || wordsPublic(row)).map(row => row.id));
   if (!rows.length) return map;
-  const ids = JSON.stringify(rows.map(row => row.id));
-  if (first) {
-    const held = await all<ItemRow>(
-      env.DB,
-      `SELECT collection_id, position, seed, style, steps, angle FROM (
-         SELECT i.collection_id, i.position, i.seed, i.style, i.steps, i.angle,
-           ROW_NUMBER() OVER (PARTITION BY i.collection_id ORDER BY i.position) AS n
-         FROM k_collection_items i WHERE i.collection_id IN (SELECT value FROM json_each(?)))
-       WHERE n <= ? ORDER BY collection_id, n`,
-      ids,
-      FIRST_ITEMS
-    );
-    for (const row of held)
-      map.get(row.collection_id)?.push({
-        seed: row.seed,
-        style: styleOf(row.style),
-        steps: Number(row.steps),
-        angle: Number(row.angle),
-        position: Number(row.position)
-      });
-    return map;
-  }
   const created = new Map(rows.map(row => [row.id, Number(row.created_at)]));
   /* sortCollectionItems in SQL: the most liked first, or the rising first and then the newest (madeAt: the earliest
      time known), the collection's own order settling a tie */
@@ -282,21 +369,24 @@ async function readPreviews(
     ? `MAX(ROUND(COALESCE(p.rising, 0), 4), 0) DESC, MIN(COALESCE(p.created_at, ${LATE}),
          COALESCE(${FIRST_PUBLIC("i.seed")}, ${LATE}), COALESCE(i.created_at, c.created_at)) DESC, i.position`
     : "COALESCE(p.likes_count, 0) DESC, i.position";
-  const held = await all<ItemRow>(
-    env.DB,
-    `SELECT t.collection_id, t.position, t.seed, t.style, t.steps, t.angle, t.created_at, t.title, t.description,
-       t.likes_count, t.rising, t.gallery_at, ${FIRST_PUBLIC("t.seed")} AS first_public
-     FROM (SELECT i.collection_id, i.position, i.seed, i.style, i.steps, i.angle, i.created_at, i.title, i.description,
-         p.likes_count, p.rising, p.created_at AS gallery_at,
-         ROW_NUMBER() OVER (PARTITION BY i.collection_id ORDER BY ${rank}) AS n
-       FROM k_collection_items i ${rising ? "JOIN k_collections c ON c.id = i.collection_id " : ""}LEFT JOIN k_palettes p ON p.seed = i.seed
-       WHERE i.collection_id IN (SELECT value FROM json_each(?))) t
-     WHERE t.n <= ? ORDER BY t.collection_id, t.n`,
-    ids,
-    PREVIEW_ITEMS
-  );
-  for (const row of held)
-    map.get(row.collection_id)?.push({
+  const read = (drawn: boolean) =>
+    all<ItemRow>(
+      env.DB,
+      `SELECT t.collection_id, t.position, t.seed, t.style, t.steps, t.angle, t.created_at, t.title, t.description,
+         t.likes_count, t.rising, t.gallery_at, ${FIRST_PUBLIC("t.seed")} AS first_public, ${nameColumn("t", drawn)}
+       FROM (SELECT i.collection_id, i.position, i.seed, i.style, i.steps, i.angle, i.created_at, i.title, i.description,
+           p.likes_count, p.rising, p.created_at AS gallery_at,
+           ROW_NUMBER() OVER (PARTITION BY i.collection_id ORDER BY ${rank}) AS n
+         FROM k_collection_items i ${rising ? "JOIN k_collections c ON c.id = i.collection_id " : ""}LEFT JOIN k_palettes p ON p.seed = i.seed
+         WHERE i.collection_id IN (SELECT value FROM json_each(?))) t
+       WHERE t.n <= ? ORDER BY t.collection_id, t.n`,
+      JSON.stringify(rows.map(row => row.id)),
+      PREVIEW_ITEMS
+    );
+  for (const row of await (names ? drawnRead(read) : read(false))) {
+    const strip = map.get(row.collection_id);
+    if (!strip) continue;
+    strip.preview.push({
       seed: row.seed,
       style: styleOf(row.style),
       steps: Number(row.steps),
@@ -312,6 +402,8 @@ async function readPreviews(
       ...risingOf(row.rising),
       ...(worded.has(row.collection_id) ? wordsOf(row) : {})
     });
+    strip.said.push(row.name || null);
+  }
   return map;
 }
 
@@ -374,6 +466,11 @@ export async function collectionBySlug(
   if (!row) return null;
   const { preview: _, ...summary } = summaryOf(row, []);
   return { ...summary, items: await itemsOf(env, row, trusted || wordsPublic(row)) };
+}
+/** A public collection from the rows a page's one read brought (page.ts). */
+export function documentOf(row: CollectionRow, items: readonly ItemRow[]): CollectionDocument {
+  const { preview: _, ...summary } = summaryOf(row, []);
+  return { ...summary, items: itemsFrom(items, row, wordsPublic(row)) };
 }
 
 /** Whether a collection lives at this address, and who may see it: a one-segment address resolves by it. */
@@ -458,6 +555,15 @@ export const leadSeedsOf = (id: string) => `(SELECT group_concat(seed, ' ') FROM
   ORDER BY COALESCE(k.likes_count, 0) DESC, i.position LIMIT ${DOMINANT_PALETTES}))`;
 /** The same, as a column of a query over collections `c`. */
 export const LEAD_SEEDS = leadSeedsOf("c.id");
+
+/** What a collection `c` shows its colors from, as columns: the colors the job kept for it (over DRAWN_JOIN), and its
+    first palettes where it kept none. */
+export const leadColumns = (drawn: boolean) =>
+  drawn
+    ? `s.colors, CASE WHEN s.colors IS NULL THEN ${LEAD_SEEDS} END AS seeds`
+    : `NULL AS colors, ${LEAD_SEEDS} AS seeds`;
+export const leadColors = (row: { colors: string | null; seeds: string | null }): string[] =>
+  row.colors ? (JSON.parse(row.colors) as string[]) : colorsOf(row.seeds);
 
 /** The public collections that hold a palette, each once however many views of it it holds, the most saved first:
     where a palette's page leads on to. */

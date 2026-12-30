@@ -13,6 +13,8 @@ const PREFIX = /^\/([A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?)(?=\/|$)/;
    and the roots of the build's files, which are files only beneath them */
 const NOT_PAGES = new Set(["api", "e", "mcp", "oauth", ".well-known", "cdn-cgi"]);
 const FILE_ROOTS = new Set(["assets", "og", "fonts", "i18n"]);
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are what is refused
+const UNLINKED = /[\\\u0000-\u001f]/;
 
 export interface LocalePath {
   locale: Locale;
@@ -33,12 +35,13 @@ export function splitLocale(pathname: string): LocalePath {
 /** Whether an address is a page, with a version in every language. APIs, files and names with an extension are not. */
 export function isPagePath(pathAndSearch: string): boolean {
   if (!pathAndSearch.startsWith("/") || pathAndSearch.startsWith("//")) return false;
-  const path = pathAndSearch.replace(/[?#].*$/s, "");
-  const [first, ...rest] = path.slice(1).split("/");
-  if (NOT_PAGES.has(first) || (FILE_ROOTS.has(first) && rest.length > 0)) return false;
-  // a backslash or a control character is no address a page links to
-  if ([...path].some(c => c === "\\" || c < " ")) return false;
-  return !/\.[A-Za-z0-9]+$/.test(path);
+  const cut = pathAndSearch.search(/[?#]/);
+  const path = cut < 0 ? pathAndSearch : pathAndSearch.slice(0, cut);
+  const slash = path.indexOf("/", 1);
+  const first = path.slice(1, slash < 0 ? undefined : slash);
+  if (NOT_PAGES.has(first) || (slash > 0 && FILE_ROOTS.has(first))) return false;
+  // a backslash or a control character is no address a page links to, and a name with an extension is a file
+  return !UNLINKED.test(path) && !/\.[A-Za-z0-9]+$/.test(path);
 }
 
 /** A page's address in a language: `/palettes?q=red` is `/ja/palettes?q=red` and `/` is `/ja`. English, APIs, files

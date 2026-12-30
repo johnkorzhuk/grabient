@@ -55,3 +55,13 @@ export function canonicalRedirect(address: string, rules = RULES): string | null
   }
   return null;
 }
+
+/** Whether two addresses are one page's, the parameters of their queries alone in another order. */
+export function sameButOrder(a: string, b: string): boolean {
+  const read = (address: string) => {
+    const at = address.indexOf("?");
+    const pairs = [...new URLSearchParams(at < 0 ? "" : address.slice(at))];
+    return JSON.stringify([at < 0 ? address : address.slice(0, at), pairs.map(String).sort()]);
+  };
+  return read(a) === read(b);
+}

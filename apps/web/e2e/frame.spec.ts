@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
 /* The frame around the pages: what its header's corner writes to the address and when the route takes it, the view a
    list takes on the way back, the document a page arrives in, the tab's icon, and the way from a list to the palette or
@@ -9,6 +9,36 @@ async function open(page: Page, address: string) {
   await page.goto(address);
   await page.waitForFunction(() => !("$_TSR" in window));
 }
+
+for (const address of ["/palettes", "/kS7CQ31Do6asvY-", "/bright-gradients", "/about"])
+  test(`${address} scrolled before its scripts come stays where its reader put it, and a reload returns there`, async ({
+    page
+  }) => {
+    const held: Route[] = [];
+    let holding = true;
+    await page.route("**/*", route => {
+      if (holding && route.request().resourceType() === "script") held.push(route);
+      else void route.continue();
+    });
+    await page.goto(address, { waitUntil: "commit" });
+    await page.locator("main").waitFor();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          scrollTo(0, 200);
+          return scrollY;
+        })
+      )
+      .toBe(200);
+    holding = false;
+    await Promise.all(held.map(route => route.continue()));
+    await page.waitForFunction(() => !("$_TSR" in window), undefined, { timeout: 30_000 });
+    // the router puts a page at its depth once it has drawn it
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(200);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
+  });
 
 test("a view being set reaches the address in the lists' order, and the route and the links once it rests", async ({
   page

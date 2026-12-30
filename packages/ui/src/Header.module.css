@@ -12,13 +12,16 @@
     inset: 0;
     z-index: -1;
     background-color: color-mix(in srgb, var(--color-bg) 94%, transparent);
+    @media (pointer: coarse) {
+      background-color: color-mix(in srgb, var(--color-bg) 98%, transparent);
+    }
     pointer-events: none;
     opacity: 0;
     transition: opacity var(--motion-base) var(--motion-ease);
     &[data-on] {
       opacity: 1;
-      -webkit-backdrop-filter: blur(var(--size-blur-top));
-      backdrop-filter: blur(var(--size-blur-top));
+      -webkit-backdrop-filter: var(--glass-top);
+      backdrop-filter: var(--glass-top);
     }
   }
   .bar {
@@ -60,9 +63,21 @@
     }
   }
   .logo {
+    position: relative;
     display: block;
     min-width: 0;
     height: var(--size-logo);
+  }
+  /* the window a tween of the bar plays in, laid over the bar (Header.tsx) */
+  .film {
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+    & canvas {
+      position: absolute;
+      top: 0;
+      will-change: transform;
+    }
   }
   .corner {
     position: relative;

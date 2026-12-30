@@ -71,7 +71,7 @@ export function PaletteCards() {
         <Rules
           rules={[
             "One height at every width: a wider column makes a wider picture.",
-            "Hover or focus in the picture fades in the glow and the tools; nothing moves.",
+            "Hover or focus in the picture fades in the tools; nothing moves and nothing is lit under it.",
             "Beside Edit, the magnifier searches for palettes like this one: in the reader's order and in the options they set for the list (style, steps, angle, size, page size), never the palette's own view. The editor has it in the same corner of its picture.",
             "A palette's title, where it has one, stands in its age's place under the pointer or focus; the owner of a collection writes one there.",
             "The title's tooltip says what the palette's colors call it in the reader's language and a person's own words for it, then, a step quieter, its age and who brought it: 12 days · Grabient.",

@@ -1,6 +1,5 @@
 import { renderToString } from "@solidjs/web";
 import { describe, expect, test } from "vitest";
-import { glowing, glowOff, glowOn } from "../src/glow.ts";
 import { Shader } from "../src/Shader.tsx";
 import { BRAND_SUPPLY, brandSupply } from "../src/supply.ts";
 
@@ -22,17 +21,5 @@ describe("the water", () => {
     const second = next();
     expect(first).not.toBe(second);
     expect(next().anchors.length).toBeGreaterThanOrEqual(2);
-  });
-
-  test("one card glows at a time, the last lit, and only while it is on the page", () => {
-    const el = { isConnected: true } as unknown as Element;
-    const other = { isConnected: true } as unknown as Element;
-    glowOn(el, [{ stops: ["#000000"] }]);
-    glowOn(other, [{ stops: ["#ffffff"] }]);
-    expect(glowing()?.el).toBe(other);
-    glowOff(el);
-    expect(glowing()?.el).toBe(other);
-    (other as { isConnected: boolean }).isConnected = false;
-    expect(glowing()).toBeNull();
   });
 });

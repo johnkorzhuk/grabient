@@ -2,6 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import type { PalettePage as AnsweredPage } from "../../features/gallery/schema.ts";
 import { BUILD } from "../../lib/build.ts";
 import { isFrame, type ListSort, parseSort, type RisingFrame } from "../../lib/orders.ts";
+import { sayNames } from "../drawn/read.ts";
 import {
   bounded,
   DEFAULT_LIMIT,
@@ -92,6 +93,14 @@ function pageOf(value: unknown, query: ListQuery, now: number): value is Answere
   );
 }
 
+/** What the cache keeps of a page: with the names kept for its palettes, which no reader is sent. */
+type KeptPage = AnsweredPage & Pick<PalettePage, "said">;
+/** A page as it is answered, its palettes' kept names handed to the cards that say them. */
+function answered({ said, ...page }: KeptPage): AnsweredPage {
+  sayNames(page.items, item => item.kseed, said);
+  return page;
+}
+
 /** A public list page from the record cache, or from the database. */
 export async function publicList(request: Request, query: ListQuery): Promise<AnsweredPage> {
   const cache = cacheOf();
@@ -105,13 +114,13 @@ export async function publicList(request: Request, query: ListQuery): Promise<An
     })}`
   );
   const ttl = listTtl(query.sort);
-  let past: AnsweredPage | null = null;
+  let past: KeptPage | null = null;
   try {
     const kept = await cache?.match(key);
     const page: unknown = kept?.ok ? await kept.json() : null;
     const now = Date.now();
     if (pageOf(page, query, now)) {
-      if (now - page.fetchedAt < ttl * 1000) return page;
+      if (now - page.fetchedAt < ttl * 1000) return answered(page);
       past = page;
     }
   } catch {
@@ -119,9 +128,9 @@ export async function publicList(request: Request, query: ListQuery): Promise<An
   }
   let read: PalettePage;
   try {
-    read = await listPalettes(env, query);
+    read = await listPalettes(env, { ...query, names: true });
   } catch (error) {
-    if (past) return past;
+    if (past) return answered(past);
     throw error;
   }
   const page = { ...read, fetchedAt: Date.now() };
@@ -131,5 +140,5 @@ export async function publicList(request: Request, query: ListQuery): Promise<An
     });
     waitUntil(cache.put(key, kept).catch(() => {}));
   }
-  return page;
+  return answered(page);
 }

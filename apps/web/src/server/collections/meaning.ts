@@ -1,3 +1,4 @@
+import { keep } from "../search/kept.ts";
 import { subjectOf } from "./letters.ts";
 
 /* What a collection means to a search. Letters alone miss what a reader plainly asks for: purple finds no collection
@@ -175,6 +176,22 @@ export function shareOf(
 
 /** What every public collection of the space means to a reading, by slug. */
 export function publicMeanings(space: SearchSpace, reading: Reading): Map<string, Meaning> {
+  const held = meanings.get(reading);
+  if (held?.of === space.collections) return held.meanings;
+  const read = readMeanings(space, reading);
+  // the reading's place is taken anew, so the one read longest ago is the next to go
+  meanings.delete(reading);
+  return keep(meanings, reading, { of: space.collections, meanings: read }, MEANINGS_KEPT).meanings;
+}
+/* By the reading and the snapshot's collections, which space.ts builds once a snapshot. A page asks for its own words'
+   two or three times and the next page of the same search again. One holds an entry a collection, some sixty kilobytes
+   for five hundred, so an isolate keeps the latest few. */
+const MEANINGS_KEPT = 16;
+const meanings = new Map<
+  Reading,
+  { of: SearchSpace["collections"]; meanings: Map<string, Meaning> }
+>();
+function readMeanings(space: SearchSpace, reading: Reading): Map<string, Meaning> {
   const { at, bar } = space.standings(reading.vector);
   const closest = space.nearest(reading.vector, NEAR_COLLECTIONS);
   const top = closest[0]?.score ?? 0;

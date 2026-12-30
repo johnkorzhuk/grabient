@@ -1,6 +1,8 @@
-import { useContext } from "solid-js";
+import { onSettled, useContext } from "solid-js";
 import styles from "./BarRim.module.css";
+import { wearBar } from "./barfilm.ts";
 import { BarLight } from "./contexts.ts";
+import { fingers } from "./pointer.ts";
 
 /* eight samples are enough for a one pixel ring, and keep the style short as the bar tweens */
 const eight = (stops: readonly string[]) =>
@@ -17,8 +19,14 @@ const ramp = (stops: readonly string[]) =>
     unless the press stays there too (`kept`). */
 export function BarRim(props: { square?: "start" | "end"; kept?: boolean }) {
   const light = useContext(BarLight);
+  let rim!: HTMLSpanElement;
+  // a finger's screen leaves its hover and its focus on what it pressed last, whose rim can wait for a film's end
+  onSettled(() =>
+    wearBar(() => !fingers() && !!rim.parentElement?.matches(":hover, :focus-within"))
+  );
   return (
     <span
+      ref={rim}
       class={styles.rim}
       data-square={props.square}
       data-kept={props.kept ? "" : undefined}

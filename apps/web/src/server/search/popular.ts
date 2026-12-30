@@ -6,8 +6,9 @@
    Every tag finds palettes: only what the free search answers as one phrase, or a listed emoji, is offered. */
 import { americanSpelling } from "@grabient/search/text.ts";
 import { FORM_WORDS } from "@grabient/search/words.ts";
-import { all } from "@grabient/server/db/d1.ts";
+import { allOf, type Db, replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
+import { joined } from "@grabient/server/shared-work.ts";
 import { kindAt, type Vocabulary } from "./files.ts";
 import { knownQuery, plainPhrase } from "./read.ts";
 import { EMOJI_PAIRS, EMOJI_SEARCHED, SEARCHED } from "./searched.data.ts";
@@ -278,6 +279,8 @@ export interface PopularLists {
 }
 
 const READ_EVERY = 10 * 60_000;
+/** How soon lists that could not be read are asked for again. */
+export const LISTS_AGAIN = 60_000;
 // A read that has not come back in this time (its request was cancelled) no longer holds the isolate to what it read.
 const READ_OUT = 10_000;
 
@@ -285,10 +288,14 @@ interface Held {
   /** when the lists held were read */
   at: number;
   lists?: PopularLists;
+  /** the last read failed: the lists held are the ones before it, or none */
+  failed?: boolean;
   /** when the read that is out began, whichever request began it */
   asked?: number;
   /** how many new lists this isolate was told of: a read begun before the last keeps nothing */
   told: number;
+  /** that read, while the isolate holds no lists */
+  first?: Promise<PopularLists>;
 }
 // by the database binding: an isolate keeps its bindings from request to request
 const lists = new WeakMap<D1Database, Held>();
@@ -302,48 +309,60 @@ function heldOf(db: D1Database): Held {
   return held;
 }
 
-/** The lists, read once every ten minutes per isolate. A missing table or a failed read gives empty lists, and the
-    tags stand on the year. A read answers the request that began it alone (@grabient/server/shared-work.ts): while one
-    is out, another request takes what the isolate read before, and one with nothing read yet reads for itself. */
+const NONE: PopularLists = { scheduled: [], rising: [], palettes: [], collections: [] };
+
+/** The lists, read once every ten minutes per isolate. Where they cannot be read (or no table is there) the ones held
+    stand, or empty ones where none are and the tags stand on the year, and they are asked for again a minute later. A
+    read answers the request that began it alone (@grabient/server/shared-work.ts): while one is out, another request
+    takes what the isolate read before, and with nothing read yet whoever asks waits for that read beside a timer of its
+    own, as the home's row asks twice. */
 export async function popularLists(env: Pick<Env, "DB">, now = Date.now()): Promise<PopularLists> {
   const held = heldOf(env.DB);
   if (held.lists && now - held.at < READ_EVERY) return held.lists;
   if (held.lists && held.asked !== undefined && now - held.asked < READ_OUT) return held.lists;
+  if (held.lists) return takeLists(env, held, now);
+  if (held.first) return joined(held.first, () => takeLists(env, held, now));
+  const first = takeLists(env, held, now).finally(() => {
+    if (held.first === first) held.first = undefined;
+  });
+  held.first = first;
+  return first;
+}
+async function takeLists(env: Pick<Env, "DB">, held: Held, now: number): Promise<PopularLists> {
   held.asked = now;
   const told = held.told;
-  const read = await readLists(env, now);
+  // the isolate that wrote a list reads the database itself, so it sees its own
+  const read = await readLists(told ? env.DB : replica(env), now).catch(() => null);
+  const lists = read ?? held.lists ?? NONE;
   if (held.told === told) {
-    held.at = now;
-    held.lists = read;
+    held.at = read ? now : now - READ_EVERY + LISTS_AGAIN;
+    held.failed = !read;
+    held.lists = lists;
   }
   held.asked = undefined;
-  return read;
+  return lists;
 }
+/** Whether the lists this isolate holds are the database's: not where the last read of them failed. */
+export const popularRead = (env: Pick<Env, "DB">): boolean => !heldOf(env.DB).failed;
 
-function readLists(env: Pick<Env, "DB">, now: number): Promise<PopularLists> {
-  const counted = all<{ kind: string; value: string }>(
-    env.DB,
-    "SELECT kind, value FROM k_popular_searches ORDER BY kind, position"
-  ).catch(() => []);
-  // the batch that began last leads, each in the order it was sent
-  const scheduled = all<{ words: string }>(
-    env.DB,
-    "SELECT words FROM k_scheduled_searches WHERE starts_at <= ? AND ends_at > ? ORDER BY starts_at DESC, position, words",
-    now,
-    now
-  ).then(
-    rows => [...new Set(rows.map(row => row.words))],
-    () => []
+async function readLists(db: Db, now: number): Promise<PopularLists> {
+  const [rows, leading] = await allOf<[{ kind: string; value: string }, { words: string }]>(
+    db,
+    ["SELECT kind, value FROM k_popular_searches ORDER BY kind, position"],
+    // the batch that began last leads, each in the order it was sent
+    [
+      "SELECT words FROM k_scheduled_searches WHERE starts_at <= ? AND ends_at > ? ORDER BY starts_at DESC, position, words",
+      now,
+      now
+    ]
   );
-  return Promise.all([counted, scheduled]).then(([rows, leading]) => {
-    const of = (kind: string) => rows.filter(row => row.kind === kind).map(row => row.value);
-    return {
-      scheduled: leading,
-      rising: of("rising"),
-      palettes: of("palettes"),
-      collections: of("collections")
-    };
-  });
+  const of = (kind: string) => rows.filter(row => row.kind === kind).map(row => row.value);
+  return {
+    scheduled: [...new Set(leading.map(row => row.words))],
+    rising: of("rising"),
+    palettes: of("palettes"),
+    collections: of("collections")
+  };
 }
 
 /** A new list was written: the next read in this isolate takes it. */

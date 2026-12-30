@@ -5,7 +5,7 @@ import { redirect } from "@tanstack/solid-router";
 import { createIsomorphicFn } from "@tanstack/solid-start";
 import { getRequest } from "@tanstack/solid-start/server";
 import type { FramedData } from "../../app/shell.ts";
-import { parseSort } from "../../lib/orders.ts";
+import { DEFAULT_FRAME, parseSort } from "../../lib/orders.ts";
 import { type CollectionFacts, type Page, pageHead, paletteAddress } from "../../lib/page-meta.ts";
 import { type Failed, failed } from "../../lib/query.ts";
 import { searchOf } from "../../lib/route.ts";
@@ -81,8 +81,13 @@ export async function loadList(
   place: ListPlace,
   selection?: boolean
 ): Promise<Loaded> {
-  const offered = await client.ensureQueryData(framesQuery());
-  if (place.order === "rising" && !offered.includes(place.frame)) {
+  const frames = client.ensureQueryData(framesQuery());
+  // the week's frame is always offered, so only a longer one waits to hear that it is
+  if (
+    place.order === "rising" &&
+    place.frame !== DEFAULT_FRAME &&
+    !(await frames).includes(place.frame)
+  ) {
     const search = listSearch(
       { query: place.query, view: place.view, page: place.page, limit: place.limit },
       selection
@@ -91,7 +96,8 @@ export async function loadList(
   }
   const [page] = await Promise.all([
     client.ensureQueryData(collectionsQuery(listKey(place))),
-    client.ensureQueryData(tagsQuery(place.query))
+    client.ensureQueryData(tagsQuery(place.query)),
+    frames
   ]);
   if (failed(page)) return {};
   const listed = {

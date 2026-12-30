@@ -1,41 +1,20 @@
 import { gradientCss } from "@grabient/engine/css.ts";
 import { isSwatchStyle, type Style } from "@grabient/engine/view.ts";
-import { createSignal, type Element, onSettled, Show, untrack } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { createSignal, type Element, onSettled, Show, untrack, useContext } from "solid-js";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
-import { glowOff, glowOn } from "./glow.ts";
+import { afterDrawn } from "./drawn.ts";
 import hidden from "./hidden.module.css";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
+import { whenIdle } from "./idle.ts";
 import { Like } from "./Like.tsx";
 import styles from "./PaletteCard.module.css";
+import { stillCard } from "./PaletteCard.still.ts";
+import { fingers } from "./pointer.ts";
+import { StillContext } from "./still.ts";
 import { tooltip } from "./Tooltip.tsx";
-
-/* One idle-time queue for every card's hover tools, one card per idle callback and four per tick where there is no
-   requestIdleCallback, so a long list never mounts its tools in one long task. */
-const waiting = new Set<() => void>();
-let draining = false;
-function drain(deadline?: IdleDeadline) {
-  draining = false;
-  let left = deadline ? 1 : 4;
-  for (const arm of waiting) {
-    waiting.delete(arm);
-    arm();
-    if (--left <= 0) break;
-  }
-  if (waiting.size) schedule();
-}
-function schedule() {
-  if (draining) return;
-  draining = true;
-  if (typeof requestIdleCallback === "function") requestIdleCallback(drain);
-  else setTimeout(drain, 120);
-}
-function whenIdle(arm: () => void): () => void {
-  waiting.add(arm);
-  schedule();
-  return () => waiting.delete(arm);
-}
 
 /* The one card a finger has opened: a tap on another card's picture moves it there, a press anywhere else closes it.
    A touch screen leaves its hover on whatever it tapped last, so a finger opens the corners by this mark alone. */
@@ -121,8 +100,8 @@ export interface PaletteCardProps {
   state?: "hover";
 }
 
-/** One palette in a list: its picture, then its age and its like. Hover or focus inside the picture lights a blurred
-    copy of it under the card, which the water behind the page takes in, and shows the tools on glass; nothing moves.
+/** One palette in a list: its picture, then its age and its like. Hover or focus inside the picture shows the
+    tools on it; nothing moves, and nothing is lit under it, whatever the picture is drawn as.
     Under the pointer, the keyboard's focus or a finger's tap, a palette's title stands where its age stood, and its
     owner may write one there.
     On touch a tap on the picture shows Edit, Similar palettes and the plus, one card at a time, and nothing is lit: a
@@ -130,31 +109,24 @@ export interface PaletteCardProps {
     palettes among them, stay out of the server's markup and hydration, where they would be most of a list's weight,
     and mount in idle time or as soon as the pointer or focus reaches the card. */
 export function PaletteCard(props: PaletteCardProps) {
+  if (isServer && useContext(StillContext)) {
+    const still = stillCard(props);
+    if (still) return still;
+  }
   const [armed, setArmed] = createSignal(untrack(() => props.state === "hover"));
   const arm = () => setArmed(true);
   onSettled(() => (armed() ? undefined : whenIdle(arm)));
   const art = () => gradientCss(props.stops, props.style, props.angle);
-  /* the water takes the glow in while a mouse or a pen is in the picture or the keyboard's focus is within it */
+  /* a mouse or a pen is in the picture */
   let over = false;
-  let within = false;
-  /* read as the event finds them: a focus that leaves as a route takes the card away runs inside Solid's commit */
-  const shine = (picture: HTMLElement) =>
-    untrack(() => {
-      if ((over || within) && !props.removed) {
-        glowOn(
-          picture,
-          [{ stops: props.stops, style: props.style, angle: props.angle }],
-          () => !props.removed
-        );
-      } else glowOff(picture);
-    });
-  const inside = (e: PointerEvent | FocusEvent) =>
+  const inside = (e: PointerEvent) =>
     (e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null);
   let finger = false;
   const tap = (e: MouseEvent) => {
     if (!finger || (e.target as HTMLElement).closest("a, button")) return;
     open(e.currentTarget as HTMLElement);
-    props.onIntent?.();
+    // what the open card asks for (who brought it, what is known of it) can wait until its corners are drawn
+    afterDrawn(() => props.onIntent?.());
   };
   /* when and by whom, the age first: the title's tooltip says it on its quieter line, under what the palette's colors
      call it and what is said of it. With no title, the age says who itself while the card is open, and a description
@@ -201,28 +173,15 @@ export function PaletteCard(props: PaletteCardProps) {
           if (e.pointerType === "touch") return;
           if (!over) props.onIntent?.();
           over = true;
-          shine(e.currentTarget);
         }}
         onPointerOut={e => {
           over &&= inside(e);
-          shine(e.currentTarget);
-        }}
-        onFocusIn={e => {
-          within = e.target instanceof Element && e.target.matches(":focus-visible");
-          shine(e.currentTarget);
-        }}
-        onFocusOut={e => {
-          within &&= inside(e);
-          shine(e.currentTarget);
         }}
         onPointerDown={e => {
           finger = e.pointerType === "touch";
         }}
         onClick={tap}
       >
-        <Show when={armed() && !props.removed}>
-          <span class={styles.glow} style={{ background: art() }} aria-hidden="true" />
-        </Show>
         <div
           class={styles.paint}
           style={{ background: art() }}
@@ -287,7 +246,8 @@ export function PaletteCard(props: PaletteCardProps) {
               {pick(props)}
               <Show when={props.selected}>{props.collect}</Show>
             </span>
-            <Show when={armed() && props.tools}>
+            {/* a finger's screen never shows the strip: it is made there once a finer pointer leads */}
+            <Show when={armed() && !fingers() && props.tools}>
               <span class={styles.tools}>{props.tools?.()}</span>
             </Show>
           </Show>

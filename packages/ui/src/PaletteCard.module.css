@@ -7,8 +7,14 @@
     container-type: inline-size;
     /* the line beneath steps up in ink while the picture is lit: the like reads --card-line */
     --card-line: var(--color-ink3);
-    &:has(.art:hover),
-    &:has(.art :focus-visible) {
+    @media (hover: hover) {
+      &:has(.art:hover) {
+        --card-line: var(--color-ink2);
+      }
+    }
+    /* a finger's tap hovers what it lands on a moment before its click: lit then, the line would be drawn twice */
+    &:has(.art :focus-visible),
+    &:has(.art[data-open]) {
       --card-line: var(--color-ink2);
     }
     /* a palette's title stands in its age's place, and the thumbs show before the heart, under the pointer anywhere on
@@ -55,17 +61,6 @@
         --pe: auto;
       }
     }
-  }
-  .glow {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: var(--radius-surface);
-    filter: blur(var(--size-blur-glass));
-    transform: translateY(6px);
-    opacity: calc(var(--show) * var(--card-glow, 0.75));
-    pointer-events: none;
-    transition: opacity var(--motion-fast) var(--motion-ease);
   }
   .paint {
     /* a palette's colors are the content: forced colors leave them as they are */

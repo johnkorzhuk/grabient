@@ -13,7 +13,7 @@ type PaletteText = Awaited<ReturnType<typeof paletteTexts>>[number];
 /** What a palette is called: its written title where its colors bear it out, in whatever view it is drawn, or what
     its colors call it in its view. */
 export const titleOf = (s: Shown, written?: PaletteText) =>
-  writtenWords(written, s.palette)?.title ??
+  writtenWords(written, () => s.palette)?.title ??
   paletteTitle(readPalette(s.palette, s.style, s.steps), s.style);
 
 /** Rows a list read, as its cards: each in the view it is kept in, under its title on Grabient. */

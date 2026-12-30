@@ -65,11 +65,13 @@ function base(name: string): WorkerConfig {
       traces: { enabled: false }
     },
     // Every minute: the newsletter's armed send, which does nothing until one is due. Every 10 minutes: the seeding
-    // queue, IndexNow, the star count and the search snapshot (rebuilt only when something public changed). Every six
-    // hours: hot scores and database upkeep. src/server/jobs.ts matches these.
+    // queue, IndexNow, the star count and the search snapshot (rebuilt only when something public changed), and
+    // halfway between, what pages take ready-made. Every six hours: hot scores and database upkeep. src/server/jobs.ts
+    // matches these.
     triggers: [
       triggers.scheduled({ schedule: "* * * * *" }),
       triggers.scheduled({ schedule: "*/10 * * * *" }),
+      triggers.scheduled({ schedule: "5,15,25,35,45,55 * * * *" }),
       triggers.scheduled({ schedule: "5 */6 * * *" })
     ]
   };

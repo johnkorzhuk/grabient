@@ -34,8 +34,7 @@ export const mosaicSpans = (count: number): number[] =>
 
 /** One collection in a list of collections, on a palette card's footprint: its first palettes as one picture the count
     always fills, and the card's line beneath, the title at the start and the count at the end. Its tooltip holds the
-    description, the owner and the age. A blurred copy of the picture glows behind it under the pointer, and the seams
-    between tiles are the page's own ground. */
+    description, the owner and the age. The seams between tiles are the page's own ground. */
 export function CollectionCard(props: {
   /** where the collection lives, in the reader's language */
   href: string;
@@ -72,9 +71,6 @@ export function CollectionCard(props: {
   return (
     <article class={styles.card}>
       <div class={styles.art}>
-        <div class={styles.grid} data-glow="" style={rows()} aria-hidden="true">
-          {tiles()}
-        </div>
         <a
           class={styles.grid}
           href={props.href}

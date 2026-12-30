@@ -18,11 +18,17 @@ const KIB = 1024;
     as it starts with no input, each with every chunk its static imports reach. Modules are named as the manifest keys
     them. */
 const PAGES: Record<string, { route: string; also?: string[]; budget: number }> = {
-  "/": { route: "src/routes/index.tsx", budget: 285 },
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 290 },
+  /* 30 Dec 2026: Solid 2 as it was released, with the router's, Start's and the queries' versions built on it, took it
+     from 284.5 KB to 287.4; a choice drawn before the route takes it, the menu made ahead of its press and the bar's
+     tween played as one picture to 288.3; one copy of the serializer for Solid and Start, the newer one, to 292.4; and
+     Start's client without what calls a server function, of which the site has none (vite.config.ts), to 278.0 */
+  "/": { route: "src/routes/index.tsx", budget: 278.4 },
+  /* the same, as "/", took it from 288.1 to 281.2 */
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 281.6 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.48 KB of the start every page shares, took it from 282.47 KB to 284.95 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 286 },
+  /* the changes of 30 Dec 2026, as "/", took it from 285.4 to 278.3 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 278.7 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.49 KB of the start every page shares, took it from 278.76 KB to 281.25 */
   /* the lower part of its page made anew (28 Dec 2026, John: "feels sloppily done ... perhaps we should add a toggle here
@@ -31,7 +37,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      (features/collections/Foot.tsx, Colors.tsx, strips.ts) took it from 281.80 KB to 282.45. The shades' and matching
      colors' math left it, being the server's now (server/collections/color.ts), and what draws a list anew loads once
      the page is idle (strips-draw.ts) */
-  "a collection": { route: "src/routes/$id/index.tsx", budget: 282.6 },
+  /* the changes of 30 Dec 2026, as "/", took it from 282.5 to 275.9 */
+  "a collection": { route: "src/routes/$id/index.tsx", budget: 276.3 },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026),
      2.48 KB of the start every page shares, took it from 349.53 KB to 352.01; the collection's page, whose code this
@@ -41,10 +48,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
     /* and that page's lower part made anew, as "a collection" (28 Dec 2026), from 352.60 to 353.35 */
-    budget: 353.5
+    /* the changes of 30 Dec 2026, as "/", took it to 345.0 */
+    budget: 345.4
   },
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 225 },
-  "/about": { route: "src/routes/about.tsx", budget: 250 }
+  /* the changes of 30 Dec 2026, as "/", took it from 221.8 to 218.5 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 218.9 },
+  /* the same took it from 245.1 to 240.7 */
+  "/about": { route: "src/routes/about.tsx", budget: 241.1 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -53,16 +63,21 @@ const BUDGETS = {
   // the blob's controls and a collection's For the bots section (its bot, its picture and its strip) took the one
   // stylesheet from 28.8 KB to 29.1 on 30 Oct 2026; the strips of a collection's colors and the column its export stands
   // in (features/collections/colors.module.css), and a color's code shown in the reader's own format from the first
-  // paint (ui/spelled.module.css and ColorCodes.module.css), from 29.4 to 30.1 on 28 Dec 2026
-  stylesheet: 30.3,
+  // paint (ui/spelled.module.css and ColorCodes.module.css), from 29.4 to 30.1 on 28 Dec 2026; the ad's scene in layers
+  // the page moves (features/list/AdScene.module.css) and a finger's screen with nothing blurred (ui/base.css) to 30.3
+  // on 30 Dec 2026
+  stylesheet: 30.6,
   onDemand: 12,
   names: 285,
   // the Worker counts the pages browsers load with the admins' reader of those counts (server/visits,
   // mcp/admin/visits.ts: 5 KiB). It starts with no language's messages and no old address's map: it reads a language's
   // catalog from the deploy's files when a request first needs it, and the maps when an address may first name an old
-  // palette (server/i18n.ts, seo/legacy.ts), which took its start from 745 KiB to 232 on 24 Oct 2026
+  // palette (server/i18n.ts, seo/legacy.ts), which took its start from 745 KiB to 232 on 24 Oct 2026. The versions of
+  // Solid, the router and Start of 30 Dec 2026 took its start from 240.1 to 269.7, a second copy of the serializer that
+  // writes a page's data among it; what a page takes ready-made and the reads that share a trip (server/drawn/,
+  // collections/page.ts) to 273.3; and one copy of the serializer to 267.8
   worker: 1360,
-  workerStart: 245,
+  workerStart: 268.2,
   // what Google's guides of Oct to Dec 2026 ask of every page took the first request from 164.9 KiB to 165.05 on
   // 4 Dec 2026: the tag Search puts on a link from its AI features (googsrc) read as a campaign's and kept with the
   // visit, a palette nobody published told apart for the index, and a search that found nothing answered 404
@@ -74,7 +89,9 @@ const BUDGETS = {
   // words took the first request from 165.4 KiB to 165.69
   // the strips of a collection's colors as the server writes them (features/collections/strips-draw.ts, 28 Dec 2026) and
   // the page's lower part, Foot.tsx and Colors.tsx, took it from 165.71 to 166.14
-  firstRequest: 166.3
+  // the versions of 30 Dec 2026 took it to 164.1, and a collection's page read in one trip (server/collections/page.ts),
+  // a still card's own markup (ui/PaletteCard.still.ts) and a choice drawn before the route takes it to 166.8
+  firstRequest: 167
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

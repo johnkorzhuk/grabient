@@ -93,5 +93,5 @@ test("what siteOf keeps of these rows changes only with the number the mark coun
   const none = Object.fromEntries(
     ["palettes", "collections", "votes", "titles", "said", "worded"].map(key => [key, 0])
   ) as Parameters<typeof siteMark>[0];
-  expect(siteMark(none, "v1").split(":").slice(0, 3)).toEqual(["v1", "f1", `k${KEPT}`]);
+  expect(siteMark(none, "v1").split(":").slice(0, 3)).toEqual(["v1", "f2", `k${KEPT}`]);
 });

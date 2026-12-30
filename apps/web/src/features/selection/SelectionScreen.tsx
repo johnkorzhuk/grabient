@@ -168,7 +168,8 @@ export function createSelectionScreen(page: {
   /* each palette's size: the address's, or while a drag goes on, the value it has reached */
   const [draft, setDraft] = createSignal<string | null>(null);
   const committed = () => (typeof params().size === "string" ? (params().size as string) : "auto");
-  const size = () => draft() ?? committed();
+  // a memo: another choice in the address leaves the size as it is, and reading the screen lays the page out
+  const size = createMemo(() => draft() ?? committed());
   const settings = createMemo((): ExportSettings => {
     const s = parseSize(size());
     return {

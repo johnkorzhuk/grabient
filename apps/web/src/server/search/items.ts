@@ -1,7 +1,8 @@
 /* The palettes a search may show. D1 is the authority: the snapshot names candidates, and only what D1 holds now is
    shown, each as a list shows it with how fast it rises in each frame, which a search sorts by. */
-import { all, type Db } from "@grabient/server/db/d1.ts";
+import { allOf, type Db } from "@grabient/server/db/d1.ts";
 import type { SearchItem } from "../../features/gallery/schema.ts";
+import { drawnRead, nameColumn } from "../drawn/read.ts";
 import { canonicalPaletteSeed } from "../files/resolve.ts";
 import { itemOf, type PaletteRow, ROW } from "../gallery/list.ts";
 
@@ -27,37 +28,56 @@ function rowItem(row: RisenRow): Item | null {
 
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(",");
 
+/** Palettes as D1 shows them, by canonical seed, and the names kept for them in turn. */
+export interface Shown {
+  items: Map<string, Item>;
+  said: (string | null)[];
+}
+
 /** What D1 shows of these palettes, by canonical seed: a gallery palette with its own view and likes, else a palette
     of a public collection drawn as its oldest public membership saved it. Anything else is no longer on the site. */
 export async function searchableItems(
   env: { DB: Db },
   rawSeeds: readonly string[]
 ): Promise<Map<string, Item>> {
-  const seeds = [...new Set(rawSeeds.slice(0, 96).flatMap(raw => canonicalPaletteSeed(raw) ?? []))];
+  const seeds = rawSeeds.slice(0, 96).flatMap(raw => canonicalPaletteSeed(raw) ?? []);
+  return (await shownPalettes(env, seeds, false)).items;
+}
+
+/** The same for canonical seeds, 96 at most, with the names kept for them where `names` asks: both reads in one trip
+    to the database. */
+export async function shownPalettes(
+  env: { DB: Db },
+  canonical: readonly string[],
+  names: boolean
+): Promise<Shown> {
+  const seeds = [...new Set(canonical.slice(0, 96))];
   const found = new Map<string, Item>();
-  if (!seeds.length) return found;
-  const gallery = await all<RisenRow>(
-    env.DB,
-    `SELECT ${ROW}, rising, rising_3m, rising_1y FROM k_palettes WHERE seed IN (${marks(seeds.length)})`,
-    ...seeds
-  );
-  for (const row of gallery) {
-    const item = rowItem(row);
-    if (item) found.set(item.kseed, item);
-  }
-  const rest = seeds.filter(seed => !found.has(seed));
-  if (!rest.length) return found;
-  // CROSS JOIN keeps SQLite on the items' seed index
-  const members = await all<RisenRow>(
-    env.DB,
-    `SELECT i.seed, i.style, i.steps, i.angle, COALESCE(i.created_at, c.created_at) AS created_at
-     FROM k_collection_items i CROSS JOIN k_collections c ON c.id = i.collection_id
-     WHERE c.visibility = 'public' AND i.seed IN (${marks(rest.length)}) ORDER BY created_at ASC`,
-    ...rest
-  );
-  for (const row of members) {
+  if (!seeds.length) return { items: found, said: [] };
+  const read = (drawn: boolean) =>
+    allOf<[RisenRow, RisenRow]>(
+      env.DB,
+      [
+        `SELECT ${ROW}, rising, rising_3m, rising_1y${drawn ? `, ${nameColumn("k_palettes", true)}` : ""}
+         FROM k_palettes WHERE seed IN (${marks(seeds.length)})`,
+        ...seeds
+      ],
+      // CROSS JOIN keeps SQLite on the items' seed index
+      [
+        `SELECT i.seed, i.style, i.steps, i.angle, COALESCE(i.created_at, c.created_at) AS created_at${drawn ? `, ${nameColumn("i", true)}` : ""}
+         FROM k_collection_items i CROSS JOIN k_collections c ON c.id = i.collection_id
+         WHERE c.visibility = 'public' AND i.seed IN (SELECT value FROM json_each(?) AS s
+           WHERE NOT EXISTS (SELECT 1 FROM k_palettes p WHERE p.seed = s.value))
+         ORDER BY created_at ASC`,
+        JSON.stringify(seeds)
+      ]
+    );
+  const said = new Map<string, string>();
+  for (const row of (await (names ? drawnRead(read) : read(false))).flat()) {
     const item = found.has(row.seed) ? null : rowItem(row);
-    if (item) found.set(item.kseed, item);
+    if (!item) continue;
+    found.set(item.kseed, item);
+    if (row.name) said.set(item.kseed, row.name);
   }
-  return found;
+  return { items: found, said: names ? [...found.keys()].map(seed => said.get(seed) ?? null) : [] };
 }

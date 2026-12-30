@@ -1,6 +1,9 @@
+import { isServer } from "@solidjs/web";
+import { useContext } from "solid-js";
 import styles from "./Fit.module.css";
 import { Icon } from "./Icon.tsx";
 import { t } from "./i18n.ts";
+import { attr, icon, markup, StillContext } from "./still.ts";
 import { tooltip } from "./Tooltip.tsx";
 
 export type FitVote = "up" | "down";
@@ -39,6 +42,17 @@ export function Fit(props: {
         : props.collection
           ? t("Bad fit for {title}", { title: props.collection })
           : t("Bad fit");
+  if (isServer && useContext(StillContext)) {
+    const { value, admin } = props;
+    const state = props.disabled ? " disabled" : "";
+    const press = (vote: FitVote, name: string) => {
+      const on = value === vote;
+      return `<button type="button" class="${styles.press}"${on ? ' data-on=""' : ""}${vote === "down" && admin ? ' data-ruling=""' : ""} aria-pressed="${on ? "true" : "false"}" aria-label="${attr(name)}"${state}>${icon(vote === "up" ? "thumbUp" : "thumbDown", 17, on)}</button>`;
+    };
+    return markup([
+      `<fieldset class="${styles.row}" aria-label="${attr(t("Fit"))}">${press("up", upName())}${press("down", downName())}</fieldset>`
+    ]);
+  }
   const thumb = (vote: FitVote, name: () => string) => (
     <button
       type="button"

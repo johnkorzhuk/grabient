@@ -1,14 +1,14 @@
 import { env } from "cloudflare:workers";
 import { decodePalette, encodePalette, type Palette } from "@grabient/engine";
-import { titleFaults } from "@grabient/engine/name.ts";
 import { DEFAULT_LOCALE, isLocale, type Locale, messageKey, msg } from "@grabient/i18n";
-import { all, replica } from "@grabient/server/db/d1.ts";
+import { all, allOf, replica } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import type { PaletteFacts } from "../../features/editor/facts.ts";
 import { PALETTE_PAGE } from "../../lib/cache.ts";
 import { json } from "../../lib/responses.ts";
-import { SAVED_TEXT, savedView } from "../collections/files.ts";
-import { colorsOf, LEAD_SEEDS } from "../collections/read.ts";
+import { savedText, savedView } from "../collections/files.ts";
+import { DRAWN_JOIN, leadColors, leadColumns } from "../collections/read.ts";
+import { drawnRead, embedHolds, textHolds, titleHolds } from "../drawn/read.ts";
 
 /* What only the database knows of a palette, for its page: the view it was saved in, which its canonical address
    draws, the words written for it that its colors bear out, which its page wears in that view alone, the public
@@ -23,18 +23,27 @@ const HELD_MAX = 6;
 
 /* each collection's first palettes come with it for its colors, in the order its page opens in; CROSS JOIN keeps
    SQLite on the items' seed index */
-const HOLDING = `SELECT c.slug, c.title, c.description, t.title AS said, t.source, ${LEAD_SEEDS} AS seeds
+const holding = (
+  drawn: boolean
+) => `SELECT c.slug, c.title, c.description, t.title AS said, t.source, ${leadColumns(drawn)}
   FROM k_collection_items i CROSS JOIN k_collections c ON c.id = i.collection_id
-  LEFT JOIN k_translations t ON t.kind = 'collection' AND t.key = c.id AND t.locale = ?
+  ${drawn ? DRAWN_JOIN : ""} LEFT JOIN k_translations t ON t.kind = 'collection' AND t.key = c.id AND t.locale = ?
   WHERE i.seed = ? AND c.visibility = 'public'
   GROUP BY c.id ORDER BY c.fork_count DESC, c.updated_at DESC, c.id LIMIT ${HELD_MAX}`;
 
+interface SavedRow {
+  title: string | null;
+  embed: string | null;
+  saved: string | null;
+  holds: number | null;
+}
 interface HeldRow {
   slug: string;
   title: string;
   description: string;
   said: string | null;
   source: string | null;
+  colors: string | null;
   seeds: string | null;
 }
 
@@ -56,14 +65,13 @@ export async function paletteFacts(
 ): Promise<PaletteFacts | null> {
   const db = replica(source);
   const [read, counted] = await Promise.all([
-    Promise.all([
-      all<{ title: string | null; embed: string | null; saved: string | null }>(
+    drawnRead(drawn =>
+      allOf<[SavedRow, HeldRow]>(
         db,
-        SAVED_TEXT,
-        seed
-      ),
-      all<HeldRow>(db, HOLDING, locale === DEFAULT_LOCALE ? "" : locale, seed)
-    ]).catch((error: unknown) => {
+        [savedText(drawn), seed],
+        [holding(drawn), locale === DEFAULT_LOCALE ? "" : locale, seed]
+      )
+    ).catch((error: unknown) => {
       console.error("Palette facts unread", String(error));
       return null;
     }),
@@ -78,13 +86,13 @@ export async function paletteFacts(
   const view = savedView(text?.saved);
   /* a title the colors contradict is left out, and the description goes with it, as are the words of a palette nothing
      saved, which no view is theirs */
+  const title = text?.title;
+  const holds = title ? (text.holds ?? textHolds(title, text.embed ?? "", palette)) : 0;
   const written =
-    text?.title && view && !titleFaults(text.title, palette).length
+    title && view && titleHolds(holds)
       ? {
-          title: text.title,
-          ...(text.embed && !titleFaults(text.embed, palette).length
-            ? { description: text.embed }
-            : {}),
+          title,
+          ...(text.embed && embedHolds(holds) ? { description: text.embed } : {}),
           view
         }
       : undefined;
@@ -98,7 +106,7 @@ export async function paletteFacts(
         slug: row.slug,
         title: current ? (row.said as string) : row.title,
         ...(current ? { english: row.title } : {}),
-        colors: colorsOf(row.seeds)
+        colors: leadColors(row)
       };
     }),
     ...(counted === undefined ? {} : { likes: counted.likes }),

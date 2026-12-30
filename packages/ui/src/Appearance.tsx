@@ -1,13 +1,15 @@
 import { STEPS_MAX, STYLE_LABELS, type Style, type StyleChoice } from "@grabient/engine/view.ts";
-import { For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import styles from "./Appearance.module.css";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
 import { focusLeft, pressOutside, typingIn } from "./dismiss.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
+import { whenIdle } from "./idle.ts";
 import joined from "./joined.module.css";
 import { placeMenu } from "./Menu.tsx";
+import { fingers } from "./pointer.ts";
 import { Scrub } from "./Scrub.tsx";
 import { Text } from "./Text.tsx";
 import { tooltip } from "./Tooltip.tsx";
@@ -43,6 +45,8 @@ export function AppearanceButton(props: {
   summary?: string;
   open: boolean;
   onToggle: () => void;
+  /** a pointer or the keyboard reached the button: a press may follow */
+  onIntent?: () => void;
   /** a route with anything set: the menu's Reset, pressed from the button */
   onReset?: () => void;
 }) {
@@ -72,6 +76,8 @@ export function AppearanceButton(props: {
               summary: props.summary
             }
           )}
+          onPointerEnter={() => props.onIntent?.()}
+          onFocus={() => props.onIntent?.()}
           onClick={() => props.onToggle()}
         >
           <span class={styles.swatch} style={{ background: props.swatch }} aria-hidden="true" />
@@ -132,14 +138,29 @@ export interface AppearanceProps {
   onReset?: () => void;
   /** floating over the page: a press anywhere else puts it away */
   floating?: boolean;
+  /** made and laid out, and not shown yet: a floating menu before its button is pressed, and after it is put away */
+  away?: boolean;
   /** absent where the menu is part of its page: no Close, and the keys stay the page's */
   onClose?: () => void;
 }
+
+/* the width a page lays its header out for a phone by, where the stylesheet places the menu alone */
+const PHONE = "(max-width: 800px)";
 
 export function AppearanceMenu(props: AppearanceProps) {
   let root!: HTMLDivElement;
   const auto = () => !!props.auto;
   const off = () => props.onPeek?.(null);
+  /* a press of the mouse takes the focus from the tile that had it, on its way to the click: the preview under the
+     pointer stands until the click commits it, or the pointer leaves */
+  let pressed = false;
+  const leave = () => {
+    pressed = false;
+    off();
+  };
+  const blurred = () => {
+    if (!pressed) off();
+  };
   /* Escape and Close hand the keyboard back to the button that opened the menu; a press elsewhere, or the keyboard
      leaving it for the page, leaves it be */
   const button = () => document.querySelector('[aria-controls="appearance-menu"]');
@@ -153,8 +174,13 @@ export function AppearanceMenu(props: AppearanceProps) {
   };
   /* Close is found by its name in the reader's language, when Reset leaves under the focus */
   const closeLabel = t("Close");
-  onSettled(() => {
-    if (props.floating) placeMenu(root);
+  /* each time it is shown it is placed and takes the keyboard */
+  const shown = () => {
+    if (props.floating) {
+      // the menu stays from one opening to the next: a place a wider screen gave it would hold on a phone turned upright
+      root.style.top = root.style.maxHeight = "";
+      if (!matchMedia(PHONE).matches) placeMenu(root);
+    }
     if (!props.onClose) return;
     root.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
     const onEscape = (e: KeyboardEvent) => {
@@ -174,9 +200,13 @@ export function AppearanceMenu(props: AppearanceProps) {
       document.removeEventListener("keydown", onEscape, true);
       away();
     };
-  });
+  };
+  createEffect(
+    () => !props.away,
+    show => (show ? untrack(shown) : undefined)
+  );
   const choose = (s: Style) => {
-    off();
+    leave();
     props.onStyle(auto() && props.style === s ? "auto" : s);
   };
   const reset = () => {
@@ -193,8 +223,9 @@ export function AppearanceMenu(props: AppearanceProps) {
   return (
     <div
       ref={root}
-      id={props.onClose ? "appearance-menu" : undefined}
+      id={props.onClose && !props.away ? "appearance-menu" : undefined}
       class={styles.menu}
+      data-away={props.away ? "" : undefined}
       data-floating={props.floating ? "" : undefined}
       data-keys={props.floating ? "menu" : undefined}
       onPointerLeave={off}
@@ -224,31 +255,42 @@ export function AppearanceMenu(props: AppearanceProps) {
         </span>
       </div>
       {/* the preview lets go when the pointer leaves the tiles, never between two of them */}
-      <div class={styles.tiles} onPointerLeave={off}>
+      <div
+        class={styles.tiles}
+        onPointerDown={() => {
+          pressed = true;
+        }}
+        onPointerLeave={leave}
+      >
         <For each={props.options} keyed={false}>
-          {style => (
-            <button
-              type="button"
-              class={styles.tile}
-              aria-label={styleLabel(style())}
-              aria-pressed={props.style === style() ? "true" : "false"}
-              onPointerEnter={e => {
-                if (e.pointerType !== "touch") props.onPeek?.(style());
-              }}
-              onFocus={() => props.onPeek?.(style())}
-              onBlur={off}
-              onClick={() => choose(style())}
-            >
-              <span
-                class={styles.art}
-                style={{ background: props.bg(style()) }}
-                aria-hidden="true"
-              />
-              <span class={styles.name} aria-hidden="true">
-                {styleLabel(style())}
-              </span>
-            </button>
-          )}
+          {style => {
+            // unseen, a tile holds its paint: a palette being edited behind the menu asks nothing of it
+            const paint = createMemo<string | undefined>(was =>
+              props.away && was ? was : props.bg(style())
+            );
+            return (
+              <button
+                type="button"
+                class={styles.tile}
+                aria-label={styleLabel(style())}
+                aria-pressed={props.style === style() ? "true" : "false"}
+                onPointerEnter={e => {
+                  if (e.pointerType !== "touch") props.onPeek?.(style());
+                }}
+                // a finger's tap focuses a tile on its way to the click, which commits: only the keyboard rests on one
+                onFocus={e => {
+                  if (e.currentTarget.matches(":focus-visible")) props.onPeek?.(style());
+                }}
+                onBlur={blurred}
+                onClick={() => choose(style())}
+              >
+                <span class={styles.art} style={{ background: paint() }} aria-hidden="true" />
+                <span class={styles.name} aria-hidden="true">
+                  {styleLabel(style())}
+                </span>
+              </button>
+            );
+          }}
         </For>
       </div>
       <div class={styles.pair}>
@@ -281,15 +323,20 @@ export function AppearanceMenu(props: AppearanceProps) {
   );
 }
 
-/** The control whole: the button, and its menu floating beneath while open, in the header's corner. */
+/** The control whole: the button, and its menu floating beneath while open, in the header's corner. The menu is made
+    unseen before its button is pressed, so the press has only to show it: as the pointer or the keyboard reaches the
+    button, and on a finger's screen, which gives no such warning, once the page has nothing to do. */
 export function Appearance(props: {
   swatch: string;
   label: string;
   summary?: string;
   open: boolean;
   onToggle: () => void;
-  menu: Omit<AppearanceProps, "floating">;
+  menu: Omit<AppearanceProps, "floating" | "away">;
 }) {
+  const [made, setMade] = createSignal(false);
+  const make = () => setMade(true);
+  onSettled(() => (fingers() && !made() ? whenIdle(make) : undefined));
   return (
     <span class={styles.control}>
       <AppearanceButton
@@ -298,10 +345,11 @@ export function Appearance(props: {
         summary={props.summary}
         open={props.open}
         onToggle={props.onToggle}
+        onIntent={make}
         onReset={props.menu.onReset}
       />
-      <Show when={props.open}>
-        <AppearanceMenu {...props.menu} floating />
+      <Show when={props.open || made()}>
+        <AppearanceMenu {...props.menu} away={!props.open} floating />
       </Show>
     </span>
   );

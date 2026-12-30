@@ -60,7 +60,7 @@ function limiter(): DurableObjectNamespace {
 function flagsOff(...names: string[]): D1Database {
   const db = galleryDb();
   const prepare = db.prepare.bind(db);
-  return {
+  const off = {
     ...db,
     prepare: (sql: string) =>
       /FROM k_flags/.test(sql)
@@ -71,7 +71,8 @@ function flagsOff(...names: string[]): D1Database {
             all: async () => ({ results: names.map(name => ({ name, enabled: 0 })) })
           }
         : prepare(sql)
-  } as unknown as D1Database;
+  };
+  return { ...off, withSession: () => off } as unknown as D1Database;
 }
 
 describe("a model read is bought only within its allowances", () => {

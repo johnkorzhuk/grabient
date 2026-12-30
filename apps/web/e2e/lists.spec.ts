@@ -54,6 +54,44 @@ test("a change of view keeps the pages that joined and the depth the reader scro
   expect(await page.evaluate(() => scrollY)).toBe(depth);
 });
 
+test("a tile pressed with the mouse goes from its preview to the choice, the look before it never shown between", async ({
+  page
+}) => {
+  // the menu puts the keyboard on the chosen tile, which the press takes it from on its way to the click
+  await page.goto("/palettes?style=linearSwatches");
+  await hydrated(page);
+  const appearance = page.getByRole("button", { name: /^Appearance/ });
+  await appearance.click();
+  await expect(page.getByRole("button", { name: "Linear bands", exact: true })).toBeFocused();
+  const picture = page.locator("main article").first().getByRole("img").first();
+  await picture.evaluate(el => {
+    const drawn: string[] = [];
+    Object.assign(window, { drawn });
+    new MutationObserver(() => {
+      const now = el.style.backgroundImage.split("(")[0];
+      if (now !== drawn.at(-1)) drawn.push(now);
+    }).observe(el, { attributes: true, attributeFilter: ["style"] });
+  });
+  const drawn = () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+  const press = async (name: string) => {
+    const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+    if (!box) throw new Error(`no ${name}`);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+    await page.waitForTimeout(400);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+  };
+  await press("Radial");
+  await expect(page).toHaveURL(/\/palettes\?style=radialGradient$/);
+  await expect(appearance).toHaveAccessibleName("Appearance: Radial");
+  expect(await drawn()).toEqual(["radial-gradient"]);
+  await press("Angular");
+  await expect(page).toHaveURL(/\/palettes\?style=angularGradient$/);
+  await expect(appearance).toHaveAccessibleName("Appearance: Angular");
+  expect(await drawn()).toEqual(["radial-gradient", "conic-gradient"]);
+});
+
 test("a list scrolled shifts nothing: rows leave and join the window and every box stays where it stood", async ({
   page
 }) => {

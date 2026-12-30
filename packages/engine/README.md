@@ -93,8 +93,8 @@ fitter): by the Worker within a budget of the fit's work, else in the visitor's 
   `math.ts`.
 - The palette: `palette.ts` (types and bounds), `codec.ts`, `spec.ts`, `edits.ts`, `random.ts`, `fit.ts`.
 - Views and files: `view.ts`, `css.ts`, `svg.ts`, `shader.ts`, `swatches.ts`, `document.ts`, `markdown.ts`, `zip.ts`.
-- What a palette is: `name.ts`, `colorname.ts` over `colornames.data.ts`, `shape.ts`, `dominant.ts`, `contrast.ts`,
-  `plot.ts`, `strip.ts`.
+- What a palette is: `name.ts`, `naming.ts` (a name as text a database keeps, for the server alone), `colorname.ts` over
+  `colornames.data.ts`, `shape.ts`, `dominant.ts`, `contrast.ts`, `plot.ts`, `strip.ts`.
 - Old links: `legacy.ts`, `legacy-import.ts`.
 - Words: `message.ts` (English messages and the reader's language), `typed.ts` (numbers and hexes as typed).
 

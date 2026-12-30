@@ -12,8 +12,10 @@ import { makeAdmin, testEnv, unique } from "./helpers.ts";
 function isolate() {
   const bound = testEnv();
   const view = { broken: false, stuck: false };
-  const DB = new Proxy(bound.DB, {
+  const DB: D1Database = new Proxy(bound.DB, {
     get(target, key) {
+      // a replica's session fails and hangs as the database does
+      if (key === "withSession") return () => DB;
       if (key === "prepare" && view.broken) {
         return () => {
           throw new Error("D1 is unavailable");
@@ -125,7 +127,7 @@ describe("flags", () => {
     // until it has been out ten seconds, when the next request reads them itself
     vi.advanceTimersByTime(10_001);
     expect(await flagOff(reader.env, "share-images")).toBe(false);
-    // in an isolate that has not read them, each request reads them itself
+    // in an isolate that has not read them, a request reads them itself once it has waited a second
     const cold = isolate();
     cold.stuck = true;
     void flagOff(cold.env, "share-images");

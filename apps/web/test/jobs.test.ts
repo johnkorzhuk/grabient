@@ -3,7 +3,14 @@ import { run } from "@grabient/server/db/d1.ts";
 import type { Env } from "@grabient/server/env.ts";
 import { afterEach, expect, test, vi } from "vitest";
 import config from "../cloudflare.config.ts?raw";
-import { EVERY_MINUTE, JOBS, runSteps, SIX_HOURS, TEN_MINUTES } from "../src/server/jobs.ts";
+import {
+  EVERY_MINUTE,
+  JOBS,
+  runSteps,
+  SIX_HOURS,
+  TEN_MINUTES,
+  TEN_MINUTES_DRAWN
+} from "../src/server/jobs.ts";
 import { githubStars } from "../src/server/seo/stars.ts";
 import { count, makeAccount, type TestEnv, testEnv, unique } from "./helpers.ts";
 
@@ -39,6 +46,8 @@ test("each job runs these steps, in this order", () => {
     "indexnow",
     "search snapshot"
   ]);
+  // it reads every public collection, so nothing else takes of its run's processor time
+  expect(Object.keys(TEN_MINUTES_DRAWN)).toEqual(["drawn once"]);
   // the scores take the most queries of a run, so every other step has had its own by then
   expect(Object.keys(SIX_HOURS)).toEqual([
     "database statistics",
@@ -51,6 +60,7 @@ test("each job runs these steps, in this order", () => {
     "account sync past keeping",
     "popular searches",
     "scheduled searches past keeping",
+    "drawn once past keeping",
     "scores"
   ]);
 });
@@ -178,6 +188,11 @@ test("every ten minutes: the star count is kept, the visits' keys are made and t
   // and Chrome's stable version, which the feed to Google Analytics weighs a browser against
   expect(await env.CACHE?.get("visit-lead", "json")).toEqual({ day: today, lead: 156 });
   expect((await env.SEARCH_SNAPSHOTS?.list())?.objects).toHaveLength(1);
-  // a day's count and an unchanged site leave the next run nothing to say
-  expect(await logged(env, "*/10 * * * *")).toEqual([]);
+  /* a new site's search reads its tags over the runs that follow (search/tags.ts refreshTags); then a day's count and an
+     unchanged site leave the next run nothing to say */
+  const next: string[][] = [];
+  while (next.length < 20 && next.at(-1)?.length !== 0)
+    next.push(await logged(env, "*/10 * * * *"));
+  expect(next.at(-1)).toEqual([]);
+  expect(new Set(next.flat())).toEqual(new Set(["search snapshot"]));
 });

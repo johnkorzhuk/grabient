@@ -1,19 +1,24 @@
-import { all, run } from "../db/d1.ts";
+import { all, replica, run } from "../db/d1.ts";
 import type { Env } from "../env.ts";
+import { joined } from "../shared-work.ts";
 import { FLAG_NAMES, type FlagName, STARTS_OFF } from "./names.ts";
 
 /* The flags admins changed are rows of k_flags; a row exists only for a flag that was changed, and no row means the
    flag as it starts: on, or off for one that waits for an admin to turn it on (STARTS_OFF). Once an isolate has read
    them it reads them again at most every half minute, one query of a few rows, so a change reaches every isolate
-   within about that. The read goes to the primary: a replica could hand the isolate that just wrote its own change back
-   undone. When the table cannot be read an isolate keeps what it read last, and one that never read it keeps each flag
-   as it starts: a database outage never turns a feature off, nor on one that waits for an admin. A read answers the
-   request that began it alone (shared-work.ts): while one is out, another request keeps what the isolate read last,
-   and in an isolate that has not read them yet, each request reads them itself. */
+   within about that. The read goes to a replica near the reader, whose page waits for it; an isolate that wrote a flag
+   reads the primary from then on, since a replica could hand it its own change back undone. When the table cannot be
+   read an isolate keeps what it read last, and one that never read it keeps each flag as it starts: a database outage
+   never turns a feature off, nor on one that waits for an admin. A read answers the request that began it alone
+   (shared-work.ts): while one is out, another request keeps what the isolate read last. In an isolate that has not
+   read them yet, whoever asks while the first read is out waits for it beside a timer of its own: a page asks three
+   times before it is drawn. */
 
 const READ_EVERY_MS = 30_000;
 // A read that has not come back in this time (its request was cancelled) no longer holds the isolate to what it read.
 const READ_OUT_MS = 10_000;
+/** How long a request waits for the isolate's first read where another began it: far past the usual time of one. */
+const JOIN_WAIT = 1000;
 
 interface Known {
   /** when the last read ended, 0 before any */
@@ -22,6 +27,8 @@ interface Known {
   writes: number;
   /** when the read that is out began, whichever request began it */
   asked?: number;
+  /** that read, while the isolate has read none */
+  first?: Promise<void>;
 }
 
 // By database binding: an isolate keeps its bindings from request to request.
@@ -45,17 +52,12 @@ function offOf(rows: readonly { name: string; enabled: number }[]): Set<string> 
   ]);
 }
 
-async function offFlags(env: Pick<Env, "DB">): Promise<ReadonlySet<string>> {
-  const flags = knownOf(env.DB);
-  const now = Date.now();
-  if (now - flags.at < READ_EVERY_MS) return flags.off;
-  if (flags.at > 0 && flags.asked !== undefined && now - flags.asked < READ_OUT_MS)
-    return flags.off;
-  flags.asked = now;
+async function readFlags(env: Pick<Env, "DB">, flags: Known): Promise<void> {
+  flags.asked = Date.now();
   const writes = flags.writes;
   try {
     const rows = await all<{ name: string; enabled: number }>(
-      env.DB,
+      writes ? env.DB : replica(env),
       "SELECT name, enabled FROM k_flags"
     );
     // A change this isolate made while the read was out is newer than what the read saw.
@@ -65,6 +67,23 @@ async function offFlags(env: Pick<Env, "DB">): Promise<ReadonlySet<string>> {
   } finally {
     flags.at = Date.now();
     flags.asked = undefined;
+  }
+}
+
+async function offFlags(env: Pick<Env, "DB">): Promise<ReadonlySet<string>> {
+  const flags = knownOf(env.DB);
+  const now = Date.now();
+  if (now - flags.at < READ_EVERY_MS) return flags.off;
+  if (flags.at > 0 && flags.asked !== undefined && now - flags.asked < READ_OUT_MS)
+    return flags.off;
+  if (flags.at > 0) await readFlags(env, flags);
+  else if (flags.first) await joined(flags.first, () => readFlags(env, flags), JOIN_WAIT);
+  else {
+    const first = readFlags(env, flags).finally(() => {
+      if (flags.first === first) flags.first = undefined;
+    });
+    flags.first = first;
+    await first;
   }
   return flags.off;
 }

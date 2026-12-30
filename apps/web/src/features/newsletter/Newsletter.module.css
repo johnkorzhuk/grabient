@@ -134,8 +134,6 @@
       border: var(--size-hairline) solid var(--color-art-edge);
       border-radius: var(--radius-control);
       background-color: var(--color-art);
-      -webkit-backdrop-filter: blur(var(--size-blur-frost));
-      backdrop-filter: blur(var(--size-blur-frost));
       color: var(--color-on-art);
       @container (max-width: 480px) {
         inset-inline-start: calc(var(--edge) + var(--hit) + var(--space-s2));

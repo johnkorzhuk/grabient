@@ -31,6 +31,12 @@ vi.mock("./queries.ts", () => ({
     queryFn: () => ({ items: [], totalPages: 1 })
   })
 }));
+vi.mock("../search/queries.ts", () => ({
+  fieldTagsQuery: () => ({ queryKey: ["tags"], queryFn: () => [] })
+}));
+vi.mock("../collections/queries.ts", () => ({
+  tagsQuery: () => ({ queryKey: ["collection-tags"], queryFn: () => [] })
+}));
 vi.mock("./drawing.ts", () => ({ paintOf: () => [], homePaint: () => [] }));
 
 const addresses = items.map(item =>
