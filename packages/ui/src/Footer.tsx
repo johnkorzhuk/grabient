@@ -11,13 +11,14 @@ import { Stars } from "./Stars.tsx";
     short and follows the content when it is long. A link to another site opens in a new tab, the external glyph
     leading it. A note (the sign-in sheet's terms) is a line of its own beneath, so a line that wraps on a phone
     pushes nothing into the language menu. On a page that floats presses at a phone's foot (`floats`) it leaves them
-    room under it, so at the page's end they cover none of its links. */
+    room under it, so at the page's end they cover none of its links; on a list that goes on ("feed") it knows of them
+    by the way back up beside it. */
 export function Footer(props: {
   links: readonly FrameLink[];
   /** the language menu, last in the row */
   languages?: Element;
   note?: Element;
-  floats?: boolean;
+  floats?: boolean | "feed";
 }) {
   /* resolved once: each read of an element prop would build it again */
   const note = children(() => props.note);
@@ -26,7 +27,7 @@ export function Footer(props: {
     <footer
       class={styles.footer}
       data-noted={noted() ? "" : undefined}
-      data-floats={props.floats ? "" : undefined}
+      data-floats={props.floats === "feed" ? "feed" : props.floats ? "" : undefined}
     >
       <For each={props.links} keyed={false}>
         {link => (

@@ -7,6 +7,15 @@
     /* the room of the groups the window leaves undrawn, above and below */
     padding-block: var(--before, 0) var(--after, 0);
   }
+  /* a collection its reader has come past, as a grid of a list is (PaletteGrid.module.css): its room is above it too,
+     for a mark over its title's first line */
+  .feed [data-far] {
+    @media (pointer: coarse) {
+      content-visibility: auto;
+      padding: var(--space-s2);
+      margin: calc(-1 * var(--space-s2));
+    }
+  }
   /* the server's still groups stand in the column as its own until the window starts */
   .still {
     display: contents;

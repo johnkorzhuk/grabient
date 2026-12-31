@@ -9,18 +9,22 @@
     &[data-noted] {
       row-gap: var(--space-s2);
     }
-    /* on a phone, room under the links for the presses floating at the screen's foot while they stand there
-       (data-floor): the selection's or the way back up, or the two when the way up stands raised over the other */
+    /* On a phone, room under the links for the presses floating at the screen's foot while they stand there
+       (data-floor): the selection's or the way back up, or the two when the way up stands raised over the other. A list
+       that goes on has the way up beside its footer, raised whenever the selection's press stands, and reads it off
+       that: sought in the whole page, its hundreds of cards are walked at every change. */
     &[data-floats] {
       @container page (max-width: 800px) {
-        :root:has([data-floor]:not([data-away] *)) & {
+        :root:has([data-floor]:not([data-away] *)) &:not([data-floats="feed"]),
+        [data-top]:is([data-floor], [data-raised]) ~ &[data-floats="feed"] {
           padding-bottom: calc(
             var(--space-s4) +
             var(--size-touch) +
             env(safe-area-inset-bottom, 0px)
           );
         }
-        :root:has([data-floor][data-raised]:not([data-away] *)) & {
+        :root:has([data-floor][data-raised]:not([data-away] *)) &:not([data-floats="feed"]),
+        [data-top][data-floor][data-raised] ~ &[data-floats="feed"] {
           padding-bottom: calc(
             var(--space-s4) +
             2 *

@@ -28,5 +28,19 @@
     &[data-dense] {
       grid-template-columns: repeat(auto-fill, minmax(var(--size-card-min), 1fr));
     }
+    /* a list that goes on in place does so in grid after grid, as far apart as the rows of one */
+    & + & {
+      margin-top: var(--space-s10);
+    }
+    /* One its reader has come past: passed over where a finger reads, at the height it has, until it is near the screen
+       again. What is passed over is clipped at its edge, which a like's own padding reaches over, so it has that room. A
+       pointer's rings and tips reach over it further, and are left alone. */
+    &[data-far] {
+      @media (pointer: coarse) {
+        content-visibility: auto;
+        padding-inline: var(--space-s2);
+        margin-inline: calc(-1 * var(--space-s2));
+      }
+    }
   }
 }

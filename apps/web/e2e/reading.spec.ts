@@ -2826,6 +2826,156 @@ test.describe("on a phone", () => {
       .toBe(true);
   });
 
+  /** The room kept for the presses floating at the screen's foot: what a control the keyboard reaches is kept above, and
+      what stands under the links at the page's end. */
+  const roomFor = (page: Page) =>
+    page.evaluate(() => [
+      getComputedStyle(document.documentElement).scrollPaddingBottom,
+      getComputedStyle(document.querySelector("footer")!).paddingBottom
+    ]);
+  for (const [path, up] of [
+    ["/palettes", true],
+    ["/collections", true],
+    ["/", true],
+    ["/ocean-gradients", false]
+  ] as const)
+    test(`${path} keeps room for the presses that float over it, and no more than stand there`, async ({
+      page
+    }) => {
+      await page.goto(path);
+      await hydrated(page);
+      const [always, rest] = await roomFor(page);
+      expect(always).toBe("120px");
+      await page.evaluate(() => scrollTo(0, 2500));
+      // a collection has no way back up of its own
+      await expect.poll(() => roomFor(page)).toEqual(["120px", up ? "60px" : rest]);
+      await card(page, 0)
+        .getByRole("button", { name: "Add to selection", includeHidden: true })
+        .evaluate(el => (el as HTMLElement).click());
+      await expect.poll(() => roomFor(page)).toEqual(["120px", up ? "116px" : "60px"]);
+      if (!up) return;
+      await page.evaluate(() => scrollTo(0, 0));
+      await expect.poll(() => roomFor(page)).toEqual(["120px", "60px"]);
+    });
+
+  /** Goes on down a list until some of what stands above its reader is passed over, and rests a little above its end,
+      where nothing more joins. */
+  const goDown = async (page: Page, passed: number) => {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            scrollTo(0, document.documentElement.scrollHeight);
+            return document.querySelectorAll("main [data-far]").length;
+          }),
+        { timeout: 40_000, intervals: [150] }
+      )
+      .toBeGreaterThanOrEqual(passed);
+    await page.evaluate(() => scrollBy(0, -4000));
+    let had = -1;
+    await expect
+      .poll(
+        async () => {
+          const before = had;
+          had = await page.locator("main article").count();
+          return had === before;
+        },
+        { intervals: [400] }
+      )
+      .toBe(true);
+  };
+  /** Each block that was passed over: the height it is passed over at, or with `drawn` the one it has drawn. */
+  const heights = (page: Page, drawn = false) =>
+    page.locator("main [data-far]").evaluateAll((all, drawn) => {
+      const over = (value: string) => {
+        for (const el of all as HTMLElement[]) el.style.contentVisibility = value;
+      };
+      if (drawn) over("visible");
+      const read = all.map(el => {
+        const name = (el as HTMLElement).dataset.group ?? `${el.childElementCount} cells`;
+        return `${name} ${Math.round(el.getBoundingClientRect().height)}`;
+      });
+      if (drawn) over("");
+      return read;
+    }, drawn);
+  for (const [path, passed] of [
+    ["/palettes", 2],
+    ["/collections", 9]
+  ] as const)
+    test(`what a finger has come past on ${path} is passed over where it stood, and is there again on the way back`, async ({
+      page
+    }) => {
+      test.setTimeout(90_000);
+      await page.goto(path);
+      await hydrated(page);
+      await goDown(page, passed);
+      const far = page.locator("main [data-far]");
+      const skipped = await far.evaluateAll(
+        all =>
+          all.filter(
+            el => !el.querySelector("article")!.checkVisibility({ contentVisibilityAuto: true })
+          ).length
+      );
+      expect(skipped).toBeGreaterThan(0);
+      expect(await heights(page)).toEqual(await heights(page, true));
+      // a card among them, on the way back up: seen, opened by a tap, and its like answers over the whole of its box
+      const back = far.first().locator("article:visible").last();
+      await back.evaluate(el => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
+      await expect(back.locator("[data-own]")).toBeInViewport();
+      const like = back.locator("button[aria-pressed]").last();
+      const edge = await like.evaluate(el => {
+        const { right, top, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(right - 2, top + height / 2));
+      });
+      expect(edge).toBe(true);
+      const top = () => back.evaluate(el => Math.round(el.getBoundingClientRect().top));
+      const stood = await top();
+      await back.locator("[data-own]").tap();
+      await expect(back.locator("[data-open]")).toHaveCount(1);
+      expect(await top()).toBe(stood);
+    });
+
+  test("a phone turned over deep in a list lays out all it came past at its new width, and a page it comes back to as well", async ({
+    page
+  }) => {
+    test.setTimeout(90_000);
+    await page.goto("/palettes");
+    await hydrated(page);
+    await goDown(page, 2);
+    const upright = page.viewportSize()!;
+    const over = { width: upright.height, height: upright.width };
+    const turned = (width: number) =>
+      page
+        .locator("main [data-far]")
+        .evaluateAll(
+          (all, width) => all.every(el => (el as HTMLElement).dataset.far === String(width)),
+          width
+        );
+    /* the cards that stand alone in their row: at two columns, the last at most */
+    const alone = () =>
+      page.locator("main [data-count] article, main [data-lead]").evaluateAll(all => {
+        const tops = all.map(el => Math.round(el.getBoundingClientRect().top));
+        return tops.filter(top => tops.filter(other => other === top).length === 1).length;
+      });
+    expect(await alone()).toBeGreaterThan(100);
+    await page.setViewportSize(over);
+    await expect.poll(() => turned(over.width)).toBe(true);
+    await expect.poll(alone).toBeLessThanOrEqual(1);
+    expect(await heights(page)).toEqual(await heights(page, true));
+    await page.setViewportSize(upright);
+    await goDown(page, 2);
+    expect(await heights(page)).toEqual(await heights(page, true));
+    await page.evaluate(() => {
+      document.querySelector<HTMLAnchorElement>('main nav a[href="/palettes/rising"]')!.click();
+    });
+    await expect(page).toHaveURL(/\/palettes\/rising$/);
+    await page.setViewportSize(over);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/palettes$/);
+    await expect.poll(() => turned(over.width)).toBe(true);
+    await expect.poll(alone).toBeLessThanOrEqual(1);
+  });
+
   test("a tap on a card the server drew has it say what is known of its palette: its title over its age", async ({
     page
   }) => {

@@ -126,7 +126,8 @@
      background would paint over them. Below the header, at most 84px tall, a control the keyboard reaches stays in
      view, and on a phone above the presses floating at the screen's foot while they stand there (data-floor): the
      selection's, and the way back up raised over it. A list keeps their room always: a change of it lays the whole
-     page out again, which the press or the scroll that brings one of them up would wait on. */
+     page out again, which the press or the scroll that brings one of them up would wait on. The page is looked for by
+     its place in the document: sought anywhere in it, a list of hundreds of cards is walked whole at every change. */
   html {
     background-color: var(--color-bg);
     color: var(--color-ink);
@@ -139,7 +140,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     @media (max-width: 800px) {
-      &:has(main ~ [data-floats]) {
+      &:has(> body > * > * > * > main ~ [data-floats]) {
         scroll-padding-bottom: calc(
           var(--space-s4) +
           2 *
@@ -149,7 +150,7 @@
           env(safe-area-inset-bottom, 0px)
         );
       }
-      &:not(:has(main ~ [data-floats])) {
+      &:not(:has(> body > * > * > * > main ~ [data-floats])) {
         &:has([data-floor]:not([data-away] *)) {
           scroll-padding-bottom: calc(
             var(--space-s4) +
