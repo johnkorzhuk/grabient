@@ -20,6 +20,7 @@ import {
 } from "solid-js";
 import { offline } from "../../app/connection.ts";
 import { takeEarly } from "../../app/early.ts";
+import { needed } from "../../app/needed.ts";
 import { firstHead, type Head } from "../../lib/head.ts";
 import { failed, readSince } from "../../lib/query.ts";
 import { askedSearch, searchOf } from "../../lib/route.ts";
@@ -161,7 +162,7 @@ export const loadReading =
         since = now;
       }
     }
-    const page = await live();
+    const page = await needed(live, location.publicHref);
     const read = () => page.load(at);
     return { ...(await (since ? readSince(since, read) : read())), live: page };
   };

@@ -1,8 +1,16 @@
 import { isPagePath } from "@grabient/i18n";
 import { isServer } from "@solidjs/web";
-import { createFileRoute, notFound, redirect, useMatch, useParams } from "@tanstack/solid-router";
+import {
+  createFileRoute,
+  isRedirect,
+  notFound,
+  redirect,
+  useMatch,
+  useParams
+} from "@tanstack/solid-router";
 import { createIsomorphicFn } from "@tanstack/solid-start";
 import { createEffect, Errored, Loading, lazy, Match, Show, Switch, untrack } from "solid-js";
+import { needed } from "../../app/needed.ts";
 import { isCollectionSlug } from "../../features/collections/address.ts";
 import { isSeed } from "../../features/editor/address.ts";
 import { booting, endBoot } from "../../features/editor/boot.ts";
@@ -62,22 +70,24 @@ export const Route = createFileRoute("/$id/")({
   loaderDeps: ({ search }) => ({ search: drawnSearch(search as Record<string, unknown>) }),
   loader: async ({ context, params, deps, location }) => {
     /* A navigation in the browser keeps the page it leaves until the editor can draw, so nothing is drawn between the
-       two: its code is asked for at once, with its first screen's parts. Code that does not come is the page's own to
-       say, where it renders. */
+       two: its code is asked for at once, with its first screen's parts. Where that does not come the page loads whole,
+       or with no connection says so itself, where it renders. */
     const seed = isSeed(params.id);
     const code =
       isServer || !seed
         ? null
-        : Promise.all([Editor.preload(), palettes().then(({ loadParts }) => loadParts())]).catch(
-            () => {}
-          );
+        : needed(
+            () => Promise.all([Editor.preload(), palettes().then(({ loadParts }) => loadParts())]),
+            location.publicHref
+          ).catch((reason: unknown) => (isRedirect(reason) ? reason : null));
     if (seed) {
-      const { askFacts, paletteData } = await palettes();
+      const { askFacts, paletteData } = await needed(palettes, location.publicHref);
       const palette = (await paletteData(params.id, deps.search))!;
       /* a palette nothing asked about before the press is asked about now, after the read that waits only for an
          answer asked for before it, and is named by its colors until the answer lands */
       if (code) askFacts(params.id, location.state);
-      await code;
+      const whole = await code;
+      if (isRedirect(whole)) throw whole;
       const { seed, view } = palette.page;
       /* the frame's bar carries the palette from the server's render on, before an editor is open */
       const paint = [{ seed, style: view.style, steps: view.steps, angle: view.angle }];
@@ -89,10 +99,10 @@ export const Route = createFileRoute("/$id/")({
       return { ...collection, palette: null, collection: true };
     }
     if (!isServer && OLD_SEED.test(params.id)) {
-      const [{ importedPath }, { searchReader }] = await Promise.all([
-        import("@grabient/engine/legacy-import.ts"),
-        palettes()
-      ]);
+      const [{ importedPath }, { searchReader }] = await needed(
+        () => Promise.all([import("@grabient/engine/legacy-import.ts"), palettes()]),
+        location.publicHref
+      );
       const fitted = importedPath(params.id, searchReader(deps.search));
       if (fitted) throw redirect({ href: fitted, replace: true });
     }

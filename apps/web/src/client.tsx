@@ -9,6 +9,7 @@ import { installErrorReports, reportCaught } from "./app/error-report.ts";
 import { forgetOldAnalytics } from "./app/forget-analytics.ts";
 import { framed } from "./app/framed.ts";
 import { guardNavigation } from "./app/navigation.ts";
+import { watchMoves } from "./app/needed.ts";
 import { installSlowPress, pressesLive, pressesThrough } from "./app/slow-press.ts";
 import { loadAccount } from "./features/account/session.ts";
 import { headsMove } from "./lib/head.ts";
@@ -48,6 +49,7 @@ async function start() {
   headsMove();
   /* a move to another page within the app, for the presses told as following one */
   pressesThrough(router);
+  watchMoves(router);
   /* a page's boundary showing its fallback is the one failure the window never hears of: it is reported from here */
   keepEarly();
   hydrate(() => <StartClient router={router} />, document, { onError: reportCaught });

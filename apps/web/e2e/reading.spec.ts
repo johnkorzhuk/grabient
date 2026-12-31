@@ -414,6 +414,73 @@ test("after a deploy a move loads its page whole, and a list ends at its link to
   await expect(page.locator("main article")).toHaveCount(24);
 });
 
+/** Keeps a piece of the app's code back from the document a tab opened with, for as many asks as `times`: all of them
+    where a deploy has taken its file away, which the site then says. Tells how often it was asked for, and how many
+    documents the tab has loaded. */
+async function keptBack(page: Page, code: RegExp, times = Number.POSITIVE_INFINITY) {
+  const seen = { asked: 0, documents: 0 };
+  page.on("request", request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) seen.documents++;
+  });
+  await page.route(code, route =>
+    seen.documents === 1 && ++seen.asked <= times ? route.abort() : route.continue()
+  );
+  if (times === Number.POSITIVE_INFINITY) await redeployed(page, "/api/build");
+  return seen;
+}
+const editor = (page: Page) => page.getByRole("complementary", { name: "Editor" });
+/* two documents of a palette's page, which a dev server that has transformed nothing yet takes its time over */
+const PATIENT = { timeout: 25_000 };
+
+test("a palette whose page's code a deploy has taken away is loaded whole", async ({ page }) => {
+  const seen = await keptBack(page, /features\/editor\/page\.ts/);
+  await page.goto("/palettes");
+  await hydrated(page);
+  const link = card(page, 1).locator('a[aria-label^="Edit "]');
+  const { pathname } = new URL((await link.getAttribute("href"))!, page.url());
+  await link.evaluate(el => (el as HTMLElement).click());
+  await expect(editor(page)).toBeVisible(PATIENT);
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(pathname);
+  expect(seen.asked).toBeGreaterThan(0);
+  expect(seen.documents).toBe(2);
+});
+
+test("a palette whose page's code fails once, the site being the same, is asked for again and opens in its place", async ({
+  page
+}) => {
+  const seen = await keptBack(page, /features\/editor\/page\.ts/, 1);
+  await page.goto("/palettes");
+  await hydrated(page);
+  await card(page, 1)
+    .locator('a[aria-label^="Edit "]')
+    .evaluate(el => (el as HTMLElement).click());
+  await expect(editor(page)).toBeVisible(PATIENT);
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  expect(seen.asked).toBeGreaterThan(1);
+  // nobody on their way to another page meanwhile was led back by a page loaded again
+  expect(seen.documents).toBe(1);
+});
+
+test("an account's list whose code a deploy has taken away is loaded whole", async ({
+  page,
+  context,
+  baseURL
+}) => {
+  await context.addCookies([{ ...adminSession(), url: baseURL! }]);
+  const seen = await keptBack(page, /features\/collections\/ListAt\.tsx/);
+  await page.goto("/palettes");
+  await hydrated(page);
+  // the account's own page has taken the server's place: it draws a window of the list, and the next list from its code
+  await expect.poll(() => page.locator("main article").count()).toBeLessThan(24);
+  await page.locator('main nav a[href="/collections"]').first().click();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(page.locator("main section[aria-label] article").first()).toBeVisible(PATIENT);
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  expect(seen.asked).toBeGreaterThan(0);
+  expect(seen.documents).toBe(2);
+});
+
 test("collections that no more can join, the build that answers having no such address, end at the link to the next page", async ({
   page
 }) => {
@@ -2654,6 +2721,15 @@ test.describe("on a phone", () => {
       }
       return "";
     });
+  /** How far down the screen its card stands: the nearest of them, where more than one collection has it. */
+  const topOf = (page: Page, seed: string) =>
+    page.evaluate(
+      seed =>
+        [...document.querySelectorAll(`main article [data-own^="${CSS.escape(seed)} "]`)]
+          .map(own => own.closest("article")!.getBoundingClientRect().top)
+          .sort((a, b) => Math.abs(a) - Math.abs(b))[0]!,
+      seed
+    );
   const inView = (page: Page, seed: string) =>
     page.evaluate(
       seed =>
@@ -2699,14 +2775,21 @@ test.describe("on a phone", () => {
       });
       await page.touchscreen.tap(at!.x, at!.y);
       await expect(page.locator("main article[data-alive]")).toHaveCount(1);
+      const stood = await topOf(page, seen);
       await page.setViewportSize(over);
       await expect.poll(() => turned(over.width)).toBe(true);
       await expect.poll(() => inView(page, seen)).toBe(true);
       expect(await heights(page)).toEqual(await heights(page, true));
+      // turned back, it stands where it stood; and what the reader has scrolled to meanwhile is what they look at
       await page.waitForTimeout(400);
-      const next = await underEyes(page);
       await page.setViewportSize(upright);
       await expect.poll(() => turned(upright.width)).toBe(true);
+      await expect.poll(async () => Math.abs((await topOf(page, seen)) - stood)).toBeLessThan(2);
+      await page.evaluate(() => scrollBy(0, -700));
+      await page.waitForTimeout(400);
+      const next = await underEyes(page);
+      await page.setViewportSize(over);
+      await expect.poll(() => turned(over.width)).toBe(true);
       await expect.poll(() => inView(page, next)).toBe(true);
     });
 

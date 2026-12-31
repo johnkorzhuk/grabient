@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/solid-router";
+import { needed } from "../../../app/needed.ts";
 import { isCollectionSlug } from "../../../features/collections/address.ts";
 import { CollectionRoute } from "../../../features/collections/CollectionRoute.tsx";
 import type { CollectionLoaded } from "../../../features/collections/route.ts";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/@{$handle}/$slug/")({
   },
   loaderDeps: ({ search }) => ({ search: drawnSearch(search as Record<string, unknown>) }),
   loader: async ({ context, params, deps, location }) =>
-    (await collections()).loadCollection(context.queryClient, {
+    (await needed(collections, location.publicHref)).loadCollection(context.queryClient, {
       slug: slugOf(params),
       order: "popular",
       searchStr: searchOf(deps.search),
