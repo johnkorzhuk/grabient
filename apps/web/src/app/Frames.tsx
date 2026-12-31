@@ -29,7 +29,11 @@ export function Languages() {
 }
 
 /** The links at the foot of a page, then the language menu; `floats` leaves room for a phone's floating presses. */
-export function SiteFooter(props: { page?: FooterPage; note?: Element; floats?: boolean }) {
+export function SiteFooter(props: {
+  page?: FooterPage;
+  note?: Element;
+  floats?: boolean | "feed";
+}) {
   const site = siteFacts();
   return (
     <Footer
@@ -57,7 +61,7 @@ export function AppPage(props: {
     <div class={styles.page}>
       {props.children}
       <Show when={!props.bare}>
-        <SiteFooter floats={props.floats} />
+        <SiteFooter floats={props.floats && props.feed ? "feed" : props.floats} />
       </Show>
     </div>
   );

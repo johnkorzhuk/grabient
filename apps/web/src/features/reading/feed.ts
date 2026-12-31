@@ -17,6 +17,54 @@ import { fetchPage } from "./reading.ts";
 
 /* the space between groups: the feed's gap in its styles (GroupFeed.module.css) */
 const GAP = 64;
+/* The cells of one grid, a whole number of rows whether it has one column or six. A list goes on in grid after grid: a
+   press on a card lays its own grid out again and none of the others. */
+const CELLS = 60;
+
+/* The window's width, which what was passed by has its height at. */
+const widthNow = () => String(document.documentElement.clientWidth);
+
+/** What the reader has come past stands at the height it has, and where a finger reads the browser passes it over until
+    it is near the screen again (`data-far` in PaletteGrid.module.css and GroupFeed.module.css). With all of it laid out
+    and painted, a press took a phone longer with every page that joined: thirty pages down, four times as long. */
+function passBy(blocks: Iterable<HTMLElement>): void {
+  const passed = [...blocks]
+    .filter(block => block.dataset.far === undefined)
+    .map(block => ({ block, box: block.getBoundingClientRect() }))
+    .filter(({ box }) => box.height > 0 && box.bottom < 0);
+  const width = widthNow();
+  for (const { block, box } of passed) {
+    block.style.setProperty("contain-intrinsic-block-size", `${box.height}px`);
+    block.dataset.far = width;
+  }
+}
+/** A window of another width, a phone turned over, gives what was passed by another height: it is laid out again. */
+function layAnew(host: HTMLElement): void {
+  const width = widthNow();
+  for (const block of host.querySelectorAll<HTMLElement>("[data-far]"))
+    if (block.dataset.far !== width) {
+      delete block.dataset.far;
+      block.style.removeProperty("contain-intrinsic-block-size");
+    }
+}
+
+/** Cards joined to a list: to its last grid while that has room, then to one after it. */
+function joinCards(list: HTMLElement, cards: readonly Node[]): void {
+  const grids = [...(list.firstElementChild!.children as HTMLCollectionOf<HTMLElement>)];
+  passBy(grids.slice(0, -1));
+  let grid = grids.at(-1)!;
+  for (let from = 0; from < cards.length; ) {
+    let room = CELLS - grid.querySelectorAll("article, [data-lead]").length;
+    if (room <= 0) {
+      const next = grid.cloneNode(false) as HTMLElement;
+      grid.after(next);
+      grid = next;
+      room = CELLS;
+    }
+    grid.append(...cards.slice(from, from + room));
+    from += room;
+  }
+}
 
 /** A page that joined, and the view its cards are drawn in: none for one another build drew, which joins nothing. */
 type Joined = FeedPage & { nodes: Node[]; next: string | null; drawn?: ListView };
@@ -52,6 +100,8 @@ export function createStillFeed(o: {
   const link = () => status?.querySelector<HTMLAnchorElement>("a[href]") ?? null;
   if (!mark || !list?.querySelector("article")) return null;
   const asLink = link();
+  // a page kept from before may have been left in a window of another width
+  layAnew(o.host);
 
   let ended = false;
   /** The end of what this build can join: the link to the rest stays, and leads there. */
@@ -101,8 +151,9 @@ export function createStillFeed(o: {
     const response = await fetch(`/api/groups${search}`, {
       signal: AbortSignal.timeout(READ_TIMEOUT)
     });
-    if (!response.ok) throw refusal(response);
+    // another build's answer first, whatever it is: one from before this one's has no such address
     if (otherBuild(response)) return end(n, o.host.dataset.next!);
+    if (!response.ok) throw refusal(response);
     const markup = document.createElement("template");
     markup.innerHTML = await response.text();
     const next = markup.content.querySelector<HTMLElement>("[data-next]")?.dataset.next ?? "";
@@ -165,13 +216,14 @@ export function createStillFeed(o: {
   feed.mark(mark);
   let taken = 0;
   createEffect(feed.joined, pages => {
+    if (groups && pages.length > taken)
+      passBy(groups.querySelectorAll<HTMLElement>("[data-group]"));
     for (const page of pages.slice(taken)) {
       if (groups && room) room.before(...page.nodes);
       else if (groups) groups.append(...page.nodes);
       else {
-        const cards = list.querySelectorAll("article");
-        cards[0]!.parentElement!.append(...page.nodes);
-        list.dataset.count = String(cards.length + page.nodes.length);
+        joinCards(list, page.nodes);
+        list.dataset.count = String(list.querySelectorAll("article").length);
         if (page.drawn) o.host.dataset.deep = String(Number(o.host.dataset.deep ?? 0) + 1);
       }
       const more = link();
@@ -199,6 +251,11 @@ export function createStillFeed(o: {
       if (reason && groups) keepRoom(false);
     }
   );
+  onSettled(() => {
+    const again = () => layAnew(o.host);
+    addEventListener("resize", again);
+    return () => removeEventListener("resize", again);
+  });
   onSettled(() => {
     if (!groups) return;
     // in this order: a page a moment shorter would take the reader up with its end

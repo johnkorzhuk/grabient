@@ -27,10 +27,17 @@
   /* Where the head found scrollbars that take room (scrollbar.ts), the page runs on under the scrollbar against the
      whole window, so what a page that scrolls shares with one that does not never moves by its width. A page whose own
      column stands at the window's edge says so with data-beside-scrollbar and ends at the scrollbar instead, and its
-     header still runs under it. */
+     header still runs under it: it is at most three boxes in, where it is looked for and nowhere deeper. */
   @media (min-width: 801px) {
     @supports (overflow: clip) {
-      :root[data-scrollbar="classic"] .root:not(:has([data-beside-scrollbar])) {
+      :root[data-scrollbar="classic"]
+        .root:not(
+          :has(
+            > [data-beside-scrollbar],
+            > * > [data-beside-scrollbar],
+            > * > * > [data-beside-scrollbar]
+          )
+        ) {
         margin-right: calc(100% - 100vw);
       }
       :root[data-scrollbar="classic"] .root > header {
