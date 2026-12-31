@@ -276,8 +276,11 @@ async function setLiked(
   how: { quiet?: boolean; restore?: boolean }
 ): Promise<void> {
   // a press made before the page knows who is signed in waits for the answer; one made after never waits
+  const at = globalThis.location?.pathname;
   if (account() === undefined) await accountKnown();
   if (!account()) {
+    // a reader who has opened another page by then is asked nothing there
+    if (globalThis.location?.pathname !== at) return;
     const to = loginHref();
     if (!openedOutside(to)) goTo(localHref(to));
     return;

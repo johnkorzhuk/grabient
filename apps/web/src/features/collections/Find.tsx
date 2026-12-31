@@ -11,6 +11,7 @@ import { failed } from "../../lib/query.ts";
 import { paletteId } from "../../lib/words.ts";
 import { account } from "../account/session.ts";
 import { arrivedWhole, FIELD_MAX, readField, typedWords } from "../gallery/field.ts";
+import { askSearch, searched } from "../search/asked.ts";
 import { countSearch } from "../search/count.ts";
 import { SearchField } from "../search/SearchField.tsx";
 import { collectionHref, type PaletteOrder } from "./address.ts";
@@ -137,7 +138,7 @@ export function Find(props: {
       if (counted && !mine()) countSearch(words, "collections");
       /* the collection whose title was typed out opens: on Saved one of the account's own, asked for the words as they
          were entered, since the tags' own ask may not have come yet */
-      const at = location.href;
+      const wanted = askSearch();
       const who = account()?.id;
       const titled = mine()
         ? who
@@ -151,10 +152,11 @@ export function Find(props: {
             () => []
           );
       // the reader moved on while the title was looked up
-      if (location.href !== at) return;
+      if (!wanted()) return;
       const named = titled.find(c => c.title.toLowerCase() === lower);
       if (named) return void navigate({ href: openPath(named.slug) });
     }
+    searched(words);
     void navigate({ href: props.to(words, read.view) });
   };
   const input = (text: string) => {
