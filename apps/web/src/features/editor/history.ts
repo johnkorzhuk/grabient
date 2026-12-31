@@ -1,5 +1,8 @@
+import { localHref } from "@grabient/i18n";
+import { inTurn } from "@grabient/ui/turns.ts";
 import type { ParsedLocation, useRouter } from "@tanstack/solid-router";
-import { createEffect, onCleanup, untrack } from "solid-js";
+import { createEffect, onSettled, untrack } from "solid-js";
+import { rewriteQuietly } from "../../app/navigation.ts";
 import { TRACKING_PARAM } from "../../lib/links.ts";
 import { readSeedPage, type SeedPage, sameAddress, seedAddress, seedSearch } from "./address.ts";
 import type { PaletteEditor } from "./editor.ts";
@@ -11,11 +14,17 @@ import { searchReader } from "./page.ts";
 
    The address is written at most once per WRITE_MS, the first of a burst at once and the last always: Safari refuses a
    page more than a hundred history calls in thirty seconds, and a drag or a run of presses makes that many in a few.
+   Those writes are the browser's alone, whole in themselves for a reload, a copy or a share. The route takes the
+   address once it has stood for REST_MS: it reads the page again for its head (the title, the canonical address, the
+   structured data) and the language menu's links, which a phone feels in the middle of an edit and nobody reads before
+   one ends. REST_MS keeps the two together under Safari's allowance, however the presses are timed. While a pointer is
+   down both wait for its release: nobody reads the address of a drag until it ends.
    A press on a link or on the way into the selection lands the last write before it is followed, and so does leaving
    the page. Another address arriving (Back, Forward, a link to another palette) is the editor's to take in, and a
    write waiting for its turn is dropped with the entry it was for. The campaign tags a reader landed with stay on
    their entry through its rewrites, where a copy of the address and analytics read them. */
 const WRITE_MS = 350;
+const REST_MS = 700;
 
 type Router = ReturnType<typeof useRouter>;
 interface EntryState {
@@ -55,24 +64,51 @@ export function followAddress(
   let latest: string | null = null;
   let lastAt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /* the address written that the route has yet to take */
+  let untaken: string | null = null;
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  /* the path of the route's own move on its way to the router: an edit's new seed is a new path, and the page stays */
+  let writing: string | null = null;
   const cancel = () => {
-    latest = null;
+    latest = untaken = null;
     clearTimeout(timer);
+    clearTimeout(rest);
     timer = undefined;
   };
-  function flush() {
-    clearTimeout(timer);
+  /* in the entry's place, with what the entry keeps, and with the tags it was landed on by */
+  function write() {
     timer = undefined;
     const to = latest;
     if (!to) return;
     latest = null;
     lastAt = Date.now();
-    shown = to;
+    shown = untaken = to;
+    const tags = new URLSearchParams(
+      Object.entries(tagsAt(location())).map(([name, value]) => [name, String(value)])
+    ).toString();
+    rewriteQuietly(localHref(to) + (tags && `${to.includes("?") ? "&" : "?"}${tags}`), {
+      ...history.state,
+      ...e.entry()
+    });
+    takeSoon();
+  }
+  function flush() {
+    clearTimeout(timer);
+    write();
+    take();
+  }
+  function take() {
+    clearTimeout(rest);
+    const to = untaken;
+    if (!to) return;
+    untaken = null;
+    lastAt = Date.now();
     const page = readSeedPage(
       to.slice(1).split("?")[0],
       new URLSearchParams(to.split("?")[1] ?? "")
     );
     if (!page) return;
+    writing = `/${page.seed}`;
     void router.navigate({
       to: "/$id",
       params: { id: page.seed },
@@ -82,10 +118,27 @@ export function followAddress(
       state: prev => ({ ...prev, ...e.entry() })
     });
   }
-  /* a write leaves the change that asked for it: the router reads its own state as it navigates */
-  const writeSoon = () => {
-    if (!timer) timer = setTimeout(flush, Math.max(0, WRITE_MS - (Date.now() - lastAt)));
+  /* a write leaves the change that asked for it, and the frame that shows it. One that comes due while a pointer is
+     down is the release's to write, as the route's turn is */
+  const due = () => {
+    if (!untrack(e.pressing)) return void inTurn(write, true);
+    timer = undefined;
   };
+  const writeSoon = () => {
+    if (!timer) timer = setTimeout(due, Math.max(0, WRITE_MS - (Date.now() - lastAt)));
+  };
+  const rested = () => {
+    if (!untrack(e.pressing)) take();
+  };
+  const takeSoon = () => {
+    clearTimeout(rest);
+    rest = setTimeout(rested, REST_MS);
+  };
+  createEffect(e.pressing, down => {
+    if (down) return;
+    if (latest) writeSoon();
+    if (untaken) takeSoon();
+  });
 
   createEffect(
     () => addressOf(e),
@@ -139,13 +192,31 @@ export function followAddress(
     if (event.target instanceof Element && event.target.closest("a[href], [data-selection]"))
       flush();
   };
-  addEventListener("click", leaving, true);
-  addEventListener("pagehide", flush);
-  /* the page left for another: its address was written as the press that left it landed */
-  onCleanup(() => {
-    cancel();
-    removeEventListener("click", leaving, true);
-    removeEventListener("pagehide", flush);
+  onSettled(() => {
+    addEventListener("click", leaving, true);
+    addEventListener("pagehide", flush);
+    /* A navigation begun to another page, Back above all, which no press here makes: a write coming due meanwhile
+       would land on the entry gone to. And an address the route is taking leaves the router told to keep the scroll
+       (resetScroll: false), which only a navigation it makes resets: Back, a history move, makes none, so the list
+       Back returns to was left at the editor's scroll rather than its own (a style set on a palette just opened from a
+       list is an address the route takes a moment later, which a quick Back overtook). The router scrolls that page as
+       it would any. The editor's own address is no leaving, though an edit's seed is a new path: the page keeps its
+       scroll. */
+    const leave = router.subscribe("onBeforeNavigate", event => {
+      const own = writing;
+      writing = null;
+      const to = event.toLocation.pathname;
+      if (to === event.fromLocation?.pathname || to === own) return;
+      cancel();
+      router._scroll.n = true;
+    });
+    /* the page left for another: its address was written as the press that left it landed */
+    return () => {
+      cancel();
+      leave();
+      removeEventListener("click", leaving, true);
+      removeEventListener("pagehide", flush);
+    };
   });
   return {
     /** The entry keeps what the editor holds, its address unchanged, at the next write: a Save made the page stand

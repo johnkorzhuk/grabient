@@ -16,12 +16,11 @@ const removable = (page: Page, number: number) =>
 /** Adds the list's palettes at these places to the selection, with the keyboard. */
 async function add(page: Page, ...at: number[]) {
   for (const i of at) {
-    await page
-      .locator("main article")
-      .nth(i)
-      .getByRole("button", { name: "Add to selection" })
-      .focus();
+    const card = page.locator("main article").nth(i);
+    await card.getByRole("button", { name: "Add to selection" }).focus();
     await page.keyboard.press("Enter");
+    // the press lands on the card's own component, which takes the server's card's place as the keyboard reaches it
+    await expect(card.getByRole("button", { name: "Remove from selection" })).toBeAttached();
   }
 }
 

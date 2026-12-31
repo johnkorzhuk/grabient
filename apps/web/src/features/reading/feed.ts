@@ -1,0 +1,215 @@
+import { DEFAULT_LOCALE, locale } from "@grabient/i18n";
+import { isRedirect } from "@tanstack/solid-router";
+import { createEffect, onSettled } from "solid-js";
+import { otherBuild } from "../../app/build-watch.ts";
+import { type Failed, READ_TIMEOUT, refusal, shownError } from "../../lib/query.ts";
+import { searchOf } from "../../lib/route.ts";
+import { createFeed, type FeedPage, joinNext } from "../gallery/feed.ts";
+import { type ListView, viewParams } from "../list/appearance.ts";
+import { fetchPage } from "./reading.ts";
+
+/* More of a still list: the next page's own document, read as the reader nears the end, and its cards moved into the
+   grid beneath the ones that stand. The collections past the few a document draws, on the home and on the collections'
+   lists, come as their groups' markup (server/gallery/groups.tsx). What joined stays in the page, so a page returned to
+   is as deep as it was left. A list goes on from what it holds: one that holds nothing (words that found nothing, a page
+   past a list's end, whose link leads back to its first) has no more. After a deploy nothing more can join, the next
+   pages being another build's: the list ends at its link to them, which loads the next one whole. */
+
+/* the space between groups: the feed's gap in its styles (GroupFeed.module.css) */
+const GAP = 64;
+
+/** A page that joined, and the view its cards are drawn in: none for one another build drew, which joins nothing. */
+type Joined = FeedPage & { nodes: Node[]; next: string | null; drawn?: ListView };
+
+/** Which collections stand under each other at an address: a list's in its order, the home's own where it names none. */
+function listed({ pathname, search }: { pathname: string; search: { limit?: unknown } }) {
+  const [, section, order, frame] = pathname.split("/");
+  if (section !== "collections") return {};
+  const { limit } = search;
+  return { sort: order === "rising" ? order : "popular", frame, ...(limit ? { limit } : {}) };
+}
+
+export interface StillFeed {
+  /** the press that asks for the next page, in the list's status */
+  press: (control: HTMLElement) => boolean;
+}
+
+export function createStillFeed(o: {
+  host: HTMLElement;
+  at: () => { pathname: string; search: { page?: unknown; limit?: unknown } };
+  view: () => ListView;
+  words: () => string;
+  /** what the list says of itself: more on its way, or why none came, with the press that asks again */
+  say: (now: { loading: boolean; reason: string; again: () => void }) => void;
+  /** cards joined: they take the page's view and the reader's selection */
+  joined: (nodes: readonly Node[], drawn: ListView) => void;
+}): StillFeed | null {
+  const mark = o.host.querySelector<HTMLElement>("[data-mark]");
+  /* the list the mark ends, the page's last: the home has its palettes above its collections */
+  const list = [...o.host.querySelectorAll<HTMLElement>("[data-count]")].at(-1);
+  const groups = list?.querySelector("[data-group]") ? list : null;
+  const status = mark?.nextElementSibling;
+  const link = () => status?.querySelector<HTMLAnchorElement>("a[href]") ?? null;
+  if (!mark || !list?.querySelector("article")) return null;
+  const asLink = link();
+
+  let ended = false;
+  /** The end of what this build can join: the link to the rest stays, and leads there. */
+  const end = (n: number, next: string | null): Joined => {
+    ended = true;
+    return { page: n, totalPages: n, nodes: [], next };
+  };
+  const readList = async (n: number): Promise<Joined> => {
+    const at = link()!.getAttribute("href")!;
+    const read = await fetchPage(at).catch((reason: unknown) => {
+      if (isRedirect(reason)) return null;
+      throw reason;
+    });
+    if (!read) return end(n, at);
+    const { host } = read;
+    const seen = new Set(
+      [...list.querySelectorAll<HTMLElement>("[data-own]")].map(p => p.dataset.own!.split(" ")[0])
+    );
+    const cards = [...host.querySelectorAll<HTMLElement>("[data-count] article")];
+    const nodes = cards.filter(
+      card =>
+        !seen.has(card.querySelector<HTMLElement>("[data-own]")?.dataset.own?.split(" ")[0] ?? "")
+    );
+    const more = cards.length ? host.querySelector("[data-mark] + * a[href]") : null;
+    const next = more?.getAttribute("href") ?? null;
+    return { page: n, totalPages: next ? n + 1 : n, nodes, next, drawn: read.view };
+  };
+  /* collections: the rest of the address's own page first, then page after page, as each answer says where the next
+     starts; kept on the page, which a return goes on from */
+  const drawnGroups = groups?.querySelectorAll("[data-group]").length ?? 0;
+  o.host.dataset.next ??=
+    asLink || Number(groups?.dataset.count) > drawnGroups
+      ? `${Number(o.at().search.page) || 1} ${drawnGroups}`
+      : "";
+  const drawn = Number(o.host.dataset.joined ?? 0);
+  const readGroups = async (n: number): Promise<Joined> => {
+    const [page = "1", from = "0"] = o.host.dataset.next!.split(" ");
+    const view = o.view();
+    const search = searchOf({
+      ...(o.words() ? { q: o.words() } : {}),
+      page,
+      from,
+      ...listed(o.at()),
+      ...viewParams(view),
+      ...(locale() === DEFAULT_LOCALE ? {} : { lang: locale() })
+    });
+    const response = await fetch(`/api/groups${search}`, {
+      signal: AbortSignal.timeout(READ_TIMEOUT)
+    });
+    if (!response.ok) throw refusal(response);
+    if (otherBuild(response)) return end(n, o.host.dataset.next!);
+    const markup = document.createElement("template");
+    markup.innerHTML = await response.text();
+    const next = markup.content.querySelector<HTMLElement>("[data-next]")?.dataset.next ?? "";
+    const held = new Set(
+      [...groups!.querySelectorAll<HTMLElement>("[data-group]")].map(el => el.dataset.group)
+    );
+    // collections of the pages past the address's own stand from now on, for the page that wakes (page.tsx)
+    o.host.dataset.deep = String(Number(page) - (Number(o.at().search.page) || 1));
+    const nodes = [...markup.content.querySelectorAll<HTMLElement>("[data-group]")].filter(
+      el => !held.has(el.dataset.group)
+    );
+    return { page: n, totalPages: next ? n + 1 : n, nodes, next, drawn: view };
+  };
+
+  /* The room of the page's own groups that have not come stands under the ones that have, as the server kept it: the page
+     is as tall as it will be, so a reload finds the depth it was left at, and groups come until they fill it. */
+  let room = groups?.querySelector<HTMLElement>(":scope > [data-room]") ?? null;
+  const keepRoom = (wanted = !ended) => {
+    const [first, ...more] = groups!.querySelectorAll<HTMLElement>("[data-group]");
+    const here = more.length + 1;
+    const left = wanted && o.host.dataset.next ? Number(groups!.dataset.count) - here : 0;
+    if (left <= 0 || !first) {
+      room?.remove();
+      room = null;
+      return feed.mark(mark);
+    }
+    if (!room) {
+      room = document.createElement("div");
+      room.dataset.room = "";
+      room.setAttribute("aria-hidden", "true");
+      groups!.append(room);
+    }
+    const each = more.length
+      ? (more.at(-1)!.getBoundingClientRect().bottom - first.getBoundingClientRect().top + GAP) /
+        here
+      : first.offsetHeight + GAP;
+    room.style.height = `${Math.round(left * each - GAP)}px`;
+    feed.mark(room);
+  };
+
+  const feed = createFeed<Joined>({
+    // a reader past the room, at the page's foot, is one the groups are still to come for
+    ...(groups ? { margin: "1200px 0px 1200px 0px" } : {}),
+    key: () => "still",
+    start: () => 1,
+    head: () => ({
+      page: drawn + 1,
+      totalPages: drawn + ((groups ? o.host.dataset.next : asLink) ? 2 : 1),
+      nodes: [],
+      next: null
+    }),
+    kept: () => undefined,
+    read: n =>
+      (groups ? readGroups(n) : readList(n)).catch(
+        (reason: unknown): Failed => ({
+          failed: shownError(reason, "Something went wrong. Try again.")
+        })
+      )
+  });
+  feed.mark(mark);
+  let taken = 0;
+  createEffect(feed.joined, pages => {
+    for (const page of pages.slice(taken)) {
+      if (groups && room) room.before(...page.nodes);
+      else if (groups) groups.append(...page.nodes);
+      else {
+        const cards = list.querySelectorAll("article");
+        cards[0]!.parentElement!.append(...page.nodes);
+        list.dataset.count = String(cards.length + page.nodes.length);
+        if (page.drawn) o.host.dataset.deep = String(Number(o.host.dataset.deep ?? 0) + 1);
+      }
+      const more = link();
+      if (groups) {
+        o.host.dataset.joined = String(page.page - 1);
+        o.host.dataset.next = page.next ?? "";
+        if (!page.next) more?.remove();
+      } else if (page.next) more?.setAttribute("href", page.next);
+      else more?.remove();
+    }
+    const joined = pages.slice(taken);
+    taken = pages.length;
+    if (groups && pages.length) keepRoom();
+    for (const { nodes, drawn } of joined) if (drawn) o.joined(nodes, drawn);
+  });
+  const press = () =>
+    void joinNext(() => feed.next(true), groups ? "main section[aria-label]" : "main article");
+  createEffect(
+    () => ({ loading: feed.loading(), reason: feed.reason() }),
+    ({ loading, reason }) => {
+      o.say({ loading, reason, again: press });
+      const more = link();
+      if (more) more.style.display = loading || reason ? "none" : "";
+      // why no more came stands where the ones that did end, with the way to ask again
+      if (reason && groups) keepRoom(false);
+    }
+  );
+  onSettled(() => {
+    if (!groups) return;
+    // in this order: a page a moment shorter would take the reader up with its end
+    keepRoom();
+    groups.style.setProperty("--after", "0px");
+  });
+  return {
+    press: control => {
+      if (ended || control !== link()) return false;
+      press();
+      return true;
+    }
+  };
+}

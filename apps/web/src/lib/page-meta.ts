@@ -31,11 +31,13 @@ import {
   locale,
   localizePath,
   msg,
-  splitLocale,
   t
 } from "@grabient/i18n";
 import { queryColor } from "@grabient/search/colors.ts";
 import { DEFAULT_FRAME, framePath, type RisingFrame } from "./orders.ts";
+import { GITHUB_REPO, PRODUCTION_ORIGIN } from "./rel.ts";
+
+export { GITHUB_REPO, indexedAddress, PRODUCTION_ORIGIN, relTo } from "./rel.ts";
 
 /* A page's metadata: its title, the description a search result shows under it, its canonical address, whether search
    engines index it, its share card, the same page in the other languages and its structured data. One function makes
@@ -47,8 +49,6 @@ import { DEFAULT_FRAME, framePath, type RisingFrame } from "./orders.ts";
    setOriginSource on the server, and in the browser from the canonical link the server wrote. Only production's origin
    is indexed. */
 
-/** The one origin search engines index. Staging, every Preview and local development say noindex. */
-export const PRODUCTION_ORIGIN = "https://grabient.com";
 /** A search result cuts a description past 160 characters, and Bing flags pages that share one or say under 110. */
 export const DESCRIPTION_MAX = 160;
 /** The version of everything a picture draws. A change to what any picture draws takes a new one: kept pictures are
@@ -60,8 +60,6 @@ export const CARD_SIZE = { width: 1200, height: 630 } as const;
 export const SHEET_SIZE = { width: 1200, height: 1200 } as const;
 /** The palette of the site's own card: what a share card shows when its address names none. */
 export const DEFAULT_SEED = "kS7Q8Yy5S_SChv0";
-/** Grabient's code. */
-export const GITHUB_REPO = "https://github.com/johnkorzhuk/grabient";
 
 export type Order = "popular" | "rising";
 /** The view a list's address sets. What it leaves out or says `auto` for, each palette draws in its own. */
@@ -463,43 +461,6 @@ const TRANSLATED = new Set<Page["kind"]>([
 /** Whether a page's copy in each language is indexed and names the others. */
 export const translatedPage = (page: Page) =>
   TRANSLATED.has(page.kind) && !("query" in page && page.query);
-
-/** Whether production indexes the page a link of the site's leads to, as far as its address says: what pageMeta
-    decides from a page's kind, language, order, words and page number. A collection reads in English and in
-    `languages`, the others its facts name; where those are unknown it is taken as read in every one, as most of
-    Grabient's are. What only a page's data knows, a search the vocabulary cannot read or a page past the last, the page
-    says itself. Files are no pages to index. */
-export function indexedAddress(address: string, languages?: readonly string[]): boolean {
-  const url = new URL(address, PRODUCTION_ORIGIN);
-  const { locale: language, path } = splitLocale(url.pathname);
-  if (!isPagePath(path)) return false;
-  const english = language === DEFAULT_LOCALE;
-  const words = !!url.searchParams.get("q");
-  const [first = "", second, third] = path.slice(1).split("/");
-  if (path === "/") return !words && !(Number(url.searchParams.get("page")) > 1);
-  if (first === "palettes" || first === "collections") {
-    if (second === "saved" || (third !== undefined && third !== DEFAULT_FRAME)) return false;
-    /* a search is the palettes' own, in English and in the popular order: the rest repeat it. A search by a palette
-       is none, as pageMeta says */
-    const byPalette = !!decodePalette(url.searchParams.get("q") ?? "");
-    return !words || (first === "palettes" && !second && english && !byPalette);
-  }
-  const fixed = (Object.keys(FIXED) as FixedKind[]).find(
-    kind => path === FIXED[kind].path || path.startsWith(`${FIXED[kind].path}/`)
-  );
-  if (fixed) return !("robots" in FIXED[fixed]) && (english || TRANSLATED.has(fixed));
-  if (decodePalette(first)) return english && !second;
-  /* a collection: one under an account is its owner's alone, and its Rising order is its page again */
-  if (first.startsWith("@") || second) return false;
-  return english || !languages || languages.includes(language);
-}
-/** The same for a palette's page in the reader's language, where a card's link leads: a palette is read in English
-    alone. Said of every card a list draws, without its address read again. */
-export const relToPalette = (): string | undefined =>
-  locale() === DEFAULT_LOCALE ? undefined : "nofollow";
-/** A link's rel: nofollow where production keeps the page it leads to out of the index (indexedAddress). */
-export const relTo = (href: string, languages?: readonly string[]): string | undefined =>
-  indexedAddress(href, languages) ? undefined : "nofollow";
 
 const pagedTitle = (title: string, page = 1) =>
   page > 1 ? t("{title}, page {page}", { title, page }) : title;

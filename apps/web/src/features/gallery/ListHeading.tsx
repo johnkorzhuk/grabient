@@ -8,6 +8,8 @@ import { codeFormat } from "../../lib/color-format.ts";
 import styles from "./gallery.module.css";
 
 export interface SearchedPalette {
+  /** as the list was searched by it, before the list's view (lib/palette.ts sayOwn) */
+  own: string;
   stops: readonly string[];
   style: Style;
   angle: number;
@@ -31,6 +33,7 @@ export function ListHeading(props: {
         angle={props.palette.angle}
         name={props.palette.name}
         href={props.palette.href}
+        own={props.palette.own}
       />
     ) : (
       <span dir="auto">{words}</span>

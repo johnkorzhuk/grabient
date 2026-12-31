@@ -53,12 +53,25 @@ export const useNavigating = () =>
 /** Rewrites the page's address in place without the route taking it: a value still being set (a view or a size
     being dragged), which the route takes once it rests. The router hears of every write made through the history
     object, whose methods it wraps, so this one is made with the browser's own. */
-export const rewriteQuietly = (href: string): void =>
-  History.prototype.replaceState.call(history, history.state, "", href);
+export const rewriteQuietly = (href: string, state: unknown = history.state): void =>
+  History.prototype.replaceState.call(history, state, "", href);
 
 /** Rewrites the page's address in place and has the route take it, the entry staying itself: the router keeps the
     depth a page was left at by the entry's key, which a navigation that replaces makes anew. */
 export const rewriteInPlace = (href: string): void => history.replaceState(history.state, "", href);
+
+/** Loads the page again at the address it stands at, once in RELOADS_APART_MS at most: whether it does. Not where it did
+    so a moment ago, nor where the tab keeps no note of it, since a run of them is never ruled out then. */
+export function loadAgain(): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < RELOADS_APART_MS) return false;
+    sessionStorage.setItem(RELOADED, String(Date.now()));
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}
 
 /* Solid stops for good once an error escapes every boundary: the page looks alive, nothing on it updates, and the
    window hears the error. A write that never lands says so. The page then loads whole, once, at the address it stands
@@ -74,13 +87,7 @@ function checkPulse(): void {
     queueMicrotask(() => {
       if (stopped || untrack(pulse) === beat) return;
       stopped = true;
-      try {
-        if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < RELOADS_APART_MS) return;
-        sessionStorage.setItem(RELOADED, String(Date.now()));
-      } catch {
-        return; // with no note of the last reload, a run of them is never ruled out: the next page loads whole
-      }
-      location.reload();
+      loadAgain();
     })
   );
 }

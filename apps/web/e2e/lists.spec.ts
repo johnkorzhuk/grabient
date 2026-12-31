@@ -17,6 +17,13 @@ function reported(page: Page): string[] {
   });
   return reports;
 }
+/** Has a page's own document refused as the app reads it, so the app draws the page from the API's answers, which the
+    tests stand in for: the page an account's reader is given, and anyone's whose document does not come. */
+const fromApi = (page: Page, ...paths: string[]) =>
+  page.route(
+    url => paths.includes(url.pathname),
+    route => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback())
+  );
 /** Searches from the page's own field. */
 async function search(page: Page, words: string) {
   const field = page.getByRole("searchbox");
@@ -92,7 +99,7 @@ test("a tile pressed with the mouse goes from its preview to the choice, the loo
   expect(await drawn()).toEqual(["radial-gradient", "conic-gradient"]);
 });
 
-test("a list scrolled shifts nothing: rows leave and join the window and every box stays where it stood", async ({
+test("a list scrolled shifts nothing: pages join and every box stays where it stood", async ({
   page
 }) => {
   /* what the browser itself counts as the page shifting (Cumulative Layout Shift), from the page's first frame */
@@ -117,9 +124,8 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
   });
   await page.goto("/palettes");
   await hydrated(page);
-  const feed = page.locator("[data-count]").first();
   await page.mouse.move(600, 600);
-  /* down past the rows the window lets go, then back to the top: the wheel is no press, so a shift after it counts
+  /* down past the pages that join, then back to the top: the wheel is no press, so a shift after it counts
      as a click's would not */
   await expect
     .poll(
@@ -131,14 +137,6 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
       { timeout: 20_000 }
     )
     .toBeGreaterThan(3500);
-  /* the rows above are stood in by padding, which is the grid's own, the cards' parent: on the feed around it the
-     grid's box moved a row at every swap */
-  const padded = await feed.evaluate(el => ({
-    feed: Number.parseFloat(getComputedStyle(el).paddingTop),
-    grid: Number.parseFloat(
-      getComputedStyle(el.querySelector("article")!.parentElement!).paddingTop
-    )
-  }));
   await expect
     .poll(
       async () => {
@@ -154,8 +152,6 @@ test("a list scrolled shifts nothing: rows leave and join the window and every b
     () => (window as unknown as { __shifts: { value: number; moved: string[] }[] }).__shifts
   );
   expect(shifts, JSON.stringify(shifts.slice(0, 4))).toEqual([]);
-  expect(padded.grid).toBeGreaterThan(700);
-  expect(padded.feed).toBe(0);
 });
 
 test("a document that opens on a list takes its view, which the wordmark leads home in", async ({
@@ -185,31 +181,34 @@ test("the home reached in the app leaves out the links for readers without scrip
   await expect(page.locator("main noscript")).toHaveCount(0);
 });
 
-test("the home searched reads the collections list's own page, which the list then asks for no more", async ({
+test("the home searched comes whole, and so does the collections list it leads to, each asked for once", async ({
   page
 }) => {
   const reports = reported(page);
   const asked: string[] = [];
   page.on("request", request => {
     const url = new URL(request.url());
-    if (url.pathname === "/api/collections") asked.push(url.search);
+    if (url.pathname === "/api/collections") asked.push(`list ${url.search}`);
+    if (url.pathname === "/collections") asked.push(`page ${url.search}`);
   });
   await page.goto("/");
   await hydrated(page);
   await search(page, "blue");
-  // as the list asks: the popular order, and the words read through the model
-  await expect.poll(() => asked[0]).toBe("?sort=popular&page=1&limit=24&q=blue&model=1");
   await expect(page.getByRole("heading", { name: "Trending: blue" })).toBeVisible();
+  // the home's page came whole, its collections with it
+  expect(asked).toEqual([]);
   await page.locator('main a[href="/collections?q=blue"]').click();
   await expect(page).toHaveURL(/\/collections\?q=blue$/);
   await expect(page.locator("main h1")).toBeVisible();
-  expect(asked.filter(query => query.includes("page=1&"))).toHaveLength(1);
+  await page.waitForTimeout(500);
+  expect(asked).toEqual(["page ?q=blue"]);
   expect(reports).toEqual([]);
 });
 
 test("the home shows a search cut short as its answer, and a read that fails leaves that answer standing", async ({
   page
 }) => {
+  await fromApi(page, "/");
   const reports = reported(page);
   const words = (url: URL) => (url.pathname === "/api/hot" ? url.searchParams.get("q") : null);
   // an allowance ran out: the route answers 429 with what the search found as its body
@@ -248,32 +247,31 @@ test("the home shows a search cut short as its answer, and a read that fails lea
   expect(reports).toEqual([]);
 });
 
-test("a list whose read fails keeps the cards of the list before it, beside Retry", async ({
-  page
-}) => {
+test("a list whose read fails says so beside Retry, which reads it", async ({ page }) => {
+  await fromApi(page, "/palettes/rising");
   const reports = reported(page);
+  let failing = true;
   await page.route(
     url => url.pathname === "/api/palettes" && url.searchParams.get("sort") === "rising",
-    route => route.abort()
+    route => (failing ? route.abort() : route.continue())
   );
   await page.goto("/palettes");
   await hydrated(page);
-  const feed = page.locator("[data-count]").first();
-  const first = await feed.locator("article a[href]").first().getAttribute("href");
   await page.locator('main a[href="/palettes/rising"]').click();
   await expect(page).toHaveURL(/\/palettes\/rising$/);
-  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
   await expect(page.locator("main")).toContainText("Couldn't load palettes.");
-  await expect(feed).toHaveAttribute("data-count", "24");
-  await expect(feed.locator("article a[href]").first()).toHaveAttribute("href", first ?? "");
+  await expect(page.getByRole("heading", { name: "Rising", level: 2 })).toBeVisible();
+  failing = false;
+  await retry.click();
+  await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", "24");
+  await expect(retry).toHaveCount(0);
   expect(reports).toEqual([]);
 });
 
-for (const [path, read] of [
-  ["/palettes", "/api/palettes"],
-  ["/", "/api/hot"]
-] as const) {
-  test(`${path} left until its palettes are old reads them again once, saying so while its cards stand`, async ({
+for (const path of ["/palettes", "/"])
+  test(`${path} opened with palettes read a while ago stands as it came: nothing on it is read or drawn again`, async ({
     page
   }) => {
     // the browser's clock six minutes on: what the server read is past its five minutes
@@ -282,22 +280,17 @@ for (const [path, read] of [
       Date.now = () => now() + 6 * 60_000;
     });
     const asked: string[] = [];
-    await page.route(
-      url => url.pathname === read,
-      async route => {
-        asked.push(read);
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        await route.continue();
-      }
-    );
+    page.on("request", request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) asked.push(pathname);
+    });
     await page.goto(path);
-    const line = page.locator("main p[role=status]").last();
-    await expect(line).toHaveText("Updating…");
+    await hydrated(page);
     await expect(page.locator("main article").first()).toBeVisible();
-    await expect(line).toHaveText("");
-    expect(asked).toEqual([read]);
+    await page.waitForTimeout(1500);
+    await expect(page.locator("main p[role=status]").last()).toHaveText("");
+    expect(asked).toEqual([]);
   });
-}
 
 /* With no connection, on the build a deploy serves. A list the service worker never kept opens from its shell: its own
    frame, with why it cannot be read in the list's place, until the connection returns and the list and its tags are

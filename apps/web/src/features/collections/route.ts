@@ -14,16 +14,7 @@ import { framesQuery } from "../gallery/queries.ts";
 import { drawnIn, type ListView } from "../list/appearance.ts";
 import { collectionHref, type PaletteOrder, slugWords, sortCollectionItems } from "./address.ts";
 import { inputOf } from "./client.ts";
-import {
-  COLLECTION_LIMIT,
-  frameOf,
-  intIn,
-  type ListPlace,
-  listKey,
-  listSearch,
-  pageSearch,
-  viewOf
-} from "./params.ts";
+import { type ListPlace, listKey, listSearch, pageSearch, viewOf } from "./params.ts";
 import { collectionQuery, collectionsQuery, type Found, tagsQuery } from "./queries.ts";
 import type { CollectionDocument, CollectionPage } from "./types.ts";
 
@@ -41,6 +32,8 @@ export interface Loaded extends FramedData {
   robots?: string;
   /** a search whose words were read in part for now (a crawler's, or past an allowance): no cache keeps the page */
   unkept?: boolean;
+  /** why what the page shows could not be read, in the reader's words, where it could not */
+  unread?: string;
   /** the collections a public list's page lists, which its head names: a head is drawn in the browser before its
       cache holds the page, and it must say what the server's said */
   collections?: readonly { slug: string; title: string }[];
@@ -48,23 +41,6 @@ export interface Loaded extends FramedData {
 
 /** The bar and the water read at most this many palettes. */
 const PAINTED = 8;
-
-/** A list's address as its page draws it. The Worker made the query canonical before the router read it. */
-export function listPlace(
-  order: ListPlace["order"],
-  frame: string | undefined,
-  searchStr: string
-): ListPlace {
-  const params = new URLSearchParams(searchStr);
-  return {
-    order,
-    frame: frameOf(frame),
-    query: listWords(params.get("q")),
-    page: intIn(params.get("page"), 1, 10_000) ?? 1,
-    limit: intIn(params.get("limit"), 12, COLLECTION_LIMIT) ?? COLLECTION_LIMIT,
-    view: viewOf(params)
-  };
-}
 
 /** What a list hands the frame: the first two palettes of each of its first collections, as its cards draw them. */
 export const listPaint = (items: CollectionPage["items"], view: ListView) =>
@@ -99,7 +75,7 @@ export async function loadList(
     client.ensureQueryData(tagsQuery(place.query)),
     frames
   ]);
-  if (failed(page)) return {};
+  if (failed(page)) return { unread: page.failed };
   const listed = {
     paint: listPaint(page.items, place.view),
     collections: page.items.map(c => ({ slug: c.slug, title: c.title }))
@@ -153,18 +129,30 @@ export interface CollectionLoaded extends Loaded {
     nothing from a private collection, so a browser's navigation that finds nothing loads the address whole. */
 export async function loadCollection(
   client: QueryClient,
-  at: { slug: string; order: PaletteOrder; searchStr: string; publicHref: string }
+  at: {
+    slug: string;
+    order: PaletteOrder;
+    searchStr: string;
+    publicHref: string;
+    /** the page the server drew stands and wakes: it has every palette, so it waits for the whole of the collection */
+    wakes?: boolean;
+    /** and the server drew it as a private one's, which it alone can tell from no collection at all */
+    private?: boolean;
+  }
 ): Promise<CollectionLoaded> {
   const query = collectionQuery(at.slug);
   /* a read made ahead of the press, as the pointer rests on the collection, leaves its reason alone where it failed:
      nothing to show, so the list's summary stands there as it does where nothing was read */
   const held = client.getQueryData(query.queryKey);
-  if (!isServer && !(held && "fetchedAt" in held)) {
+  if (at.private) {
+    const said: Found = { doc: null, private: true, fetchedAt: Date.now() };
+    client.setQueryData(query.queryKey, said);
+  } else if (!isServer && !at.wakes && !(held && "fetchedAt" in held)) {
     const shown = summaryOf(client, at.slug);
     if (shown) client.setQueryData(query.queryKey, shown);
   }
   const found = await client.ensureQueryData(query);
-  if (failed(found)) return {};
+  if (failed(found)) return { unread: found.failed };
   const params = new URLSearchParams(at.searchStr);
   const here = found.doc || found.private || found.own || at.slug.startsWith("@");
   /* a collection lives here: an old link's order is none of its page's */

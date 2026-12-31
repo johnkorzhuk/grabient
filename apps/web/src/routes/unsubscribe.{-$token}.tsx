@@ -7,7 +7,7 @@ import { Languages } from "../app/Frames.tsx";
 import { UNSUBSCRIBE_TOKEN } from "../features/newsletter/input.ts";
 import { UnsubscribePage } from "../features/newsletter/UnsubscribePage.tsx";
 import { NO_STORE } from "../lib/cache.ts";
-import { pageHead } from "../lib/page-meta.ts";
+import { pageHeadOf } from "../lib/head.ts";
 
 /* The newsletter's way out: /unsubscribe, or /unsubscribe/{token} from an issue. The address names an account, so the
    page is never framed, kept or named in a Referer (server/paths.ts), and its head names the page without the token.
@@ -16,7 +16,7 @@ import { pageHead } from "../lib/page-meta.ts";
 export const Route = createFileRoute("/unsubscribe/{-$token}")({
   staticData: { frame: "sheet", still: true },
   headers: () => NO_STORE,
-  head: () => pageHead({ kind: "unsubscribe" }),
+  head: pageHeadOf({ kind: "unsubscribe" }),
   server: {
     handlers: {
       POST: async ({ request, params }) => {

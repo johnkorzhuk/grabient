@@ -96,6 +96,17 @@
       visibility: hidden;
     }
   }
+  /* in the screen's own colors where it shows more than sRGB: the two paints come with the picture, and the styles
+     choose, so the server's picture is the one that stands */
+  .paint,
+  .fitted {
+    background: var(--art);
+    @media (color-gamut: p3) {
+      @supports (color: color(display-p3 1 0 0)) {
+        background: var(--art-p3);
+      }
+    }
+  }
   .paint {
     /* a palette's colors are the content: forced colors leave them as they are */
     forced-color-adjust: none;
@@ -344,6 +355,18 @@
     &::-webkit-scrollbar {
       display: none;
     }
+    /* Where both stand, the window chooses: the page until it is live, and a page being printed, whose sheets are
+       counted before it has heard how wide the paper is. */
+    @media (max-width: 900px) {
+      &:not([data-narrow]) {
+        display: none;
+      }
+    }
+    @media (min-width: 901px) {
+      &[data-narrow] {
+        display: none;
+      }
+    }
     &[data-narrow] {
       position: static;
       z-index: 1;
@@ -352,6 +375,20 @@
       overflow: visible;
       padding-bottom: 0;
       border-inline-start-width: 0;
+      /* the rows come one after another, each into the room it takes, so none moves what stands under it: a press tall
+         in the section's padding, and in an axis its plot under that (Side.tsx) */
+      --press: var(--size-control);
+      --row: calc(var(--press) + 2 * var(--space-s4));
+      --axis: calc(var(--row) + var(--space-s2) + 132px);
+      @media (pointer: coarse) {
+        --press: var(--size-touch);
+      }
+      &:not([aria-label]) {
+        min-height: calc(3 * var(--axis) + 2 * var(--row) + var(--space-s4));
+      }
+      & [data-axis] {
+        min-height: var(--axis);
+      }
     }
   }
   .rows {
@@ -397,9 +434,6 @@
     &[data-unread] {
       opacity: 0;
     }
-    [data-narrow] & {
-      display: none;
-    }
   }
   .readSwatch {
     forced-color-adjust: none;
@@ -410,42 +444,34 @@
     box-shadow: var(--color-rim);
   }
 
-  /* The editor's first screen as the boot draws it (Boot.tsx), shown while the page boots (boot.ts) and never after:
-     the same parts in the same places. Beside the page the first screen is a column the window's height under the
-     header, so the sheet's name row takes the height its name needs and the picture the rest, as the editor measures
-     them. A spacer under it scrolls the page as the editor's does, so a scrollbar that takes room is in both. */
+  /* The page until it is live (boot.ts). A browser that runs its scripts shows the first screen the server drew, which
+     the editor then takes up where it stands: each place the side may stand in is there, and the styles choose by the
+     window, as the page does once it is live. Where no script comes the page is the static one, whole. */
   .boot {
-    :root:not([data-seed-boot]) &,
+    :root:not([data-seed-boot]) & {
+      display: block;
+      & > * {
+        display: none;
+      }
+      & > :global(.palette-static) {
+        display: flex;
+      }
+    }
     :root[data-seed-boot="bare"] & {
       display: none;
-    }
-    & .paint,
-    & .fitted {
-      background: var(--art);
-      @media (color-gamut: p3) {
-        @supports (color: color(display-p3 1 0 0)) {
-          background: var(--art-p3);
-        }
-      }
     }
     & .railDock {
       display: none;
     }
+    /* the side put away, as the reader left it (boot.ts reads it): the rail takes its place */
     @media (min-width: 901px) {
-      & .first {
-        display: flex;
-        flex-direction: column;
-        height: calc(100svh - var(--head));
-        overflow: clip;
-      }
-      & .first > .stage {
-        flex: 1 0 0;
-        height: auto;
-        min-height: calc(var(--size-touch) * 5);
-      }
-      /* the side put away, as the reader left it (boot.ts reads it): the rail takes its place */
       :root[data-seed-boot="away"] & {
+        --corner-end: 0px;
+        --rail-h: var(--size-control);
         grid-template-columns: minmax(0, 1fr);
+        @media (pointer: coarse) {
+          --rail-h: var(--size-touch);
+        }
         & .side {
           display: none;
         }
@@ -454,30 +480,5 @@
         }
       }
     }
-    /* the sheet's name row alone: the rest of the sheet is under the first screen */
-    & .named {
-      flex: none;
-      min-height: 0;
-      & > * > * {
-        grid-template-rows: auto;
-      }
-    }
-    @media (max-width: 900px) {
-      & .first {
-        display: contents;
-      }
-      & .side,
-      & .named {
-        display: none;
-      }
-    }
-    @media (max-height: 560px) {
-      & .named {
-        display: none;
-      }
-    }
-  }
-  .more {
-    height: 100vh;
   }
 }

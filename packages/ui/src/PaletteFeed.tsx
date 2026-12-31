@@ -10,11 +10,15 @@ import {
 import styles from "./PaletteFeed.module.css";
 import { columnsAt, PaletteGrid } from "./PaletteGrid.tsx";
 import { StillContext } from "./still.ts";
-import { createWindow, type WindowRoom } from "./window.ts";
+import { columnBefore, createWindow, type WindowRoom } from "./window.ts";
 
 /* a row before one is measured: the picture, the gap to its line and the line; and the grid's own gap */
 const room: WindowRoom = { top: 0, width: 0 };
 const kept = { card: 300 + 12 + 32, gap: 40 };
+const measure = (grid: globalThis.Element, card: number) => {
+  kept.card = card;
+  kept.gap = Number.parseFloat(getComputedStyle(grid).rowGap) || kept.gap;
+};
 
 /** A palette list as a feed: every palette loaded so far, with only the rows near the viewport drawn (window.ts).
     Every card is one size, so the rows are measured from the first palette's card and its grid's gap, and kept, so a
@@ -37,6 +41,9 @@ export function PaletteFeed<T>(props: {
   /** the depth a return is about to restore */
   depth?: number;
 }) {
+  const before = columnBefore(room, "main [data-count]:not(:has([data-group]))");
+  const first = before?.querySelector("article");
+  if (first?.offsetHeight) measure(first.parentElement!, first.offsetHeight);
   const [card, setCard] = createSignal(kept.card);
   const [gap, setGap] = createSignal(kept.gap);
   /* the lead's cell, then a palette's each; a list with no palettes has no lead either */
@@ -79,8 +86,7 @@ export function PaletteFeed<T>(props: {
       const first = grid?.querySelector(":scope > :not([data-lead])");
       const height = first?.getBoundingClientRect().height;
       if (!grid || !height) return;
-      kept.card = height;
-      kept.gap = Number.parseFloat(getComputedStyle(grid).rowGap) || kept.gap;
+      measure(grid, height);
       setCard(kept.card);
       setGap(kept.gap);
       win.remeasure();

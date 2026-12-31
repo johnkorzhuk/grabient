@@ -49,6 +49,17 @@ export interface WindowOptions {
 
 /** The room a column is laid out in before it is measured: the server's guess, a desktop's. */
 const DEFAULT_WIDTH = 1424;
+/** The column on the page that a new one takes the place of, where none of its kind was laid out in this tab before:
+    the server's own, whose components wake. Its room is read for the new one, which a guess would have draw a desktop's
+    rows on a phone. */
+export function columnBefore(room: WindowRoom, column: string): HTMLElement | null {
+  if (isServer || room.width || isHydrating()) return null;
+  const host = document.querySelector<HTMLElement>(column);
+  if (!host?.clientWidth) return null;
+  room.top = host.getBoundingClientRect().top + scrollY;
+  room.width = host.clientWidth;
+  return host;
+}
 /** What the reader does that starts a window the page began with: a still block would not answer it. */
 const MOVES = [
   "scroll",

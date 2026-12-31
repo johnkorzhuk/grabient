@@ -1,5 +1,9 @@
 /* The ad's scene in layers, each a picture laid over the last; AdScene.tsx places and moves them. */
 @layer components {
+  /* what the scene and the eye are put in: no box of its own */
+  .over {
+    display: contents;
+  }
   .scene {
     position: absolute;
     inset: 0;

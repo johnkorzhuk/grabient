@@ -18,6 +18,9 @@ export function Thumbnail(props: {
   name: string;
   /** the palette's page, in the reader's language */
   href?: string;
+  /** the palette as the list was searched by it, said on the picture, which the page reads where it stands as the
+      server drew it */
+  own?: string;
 }) {
   const paint = () => ({ background: gradientCss(props.stops, props.style, props.angle) });
   const label = () => t("{name} palette", { name: props.name });
@@ -28,7 +31,15 @@ export function Thumbnail(props: {
       fallback={<span class={styles.thumb} style={paint()} role="img" aria-label={label()} />}
     >
       {href => (
-        <a ref={tip} class={styles.thumb} data-link="" href={href()} style={paint()}>
+        <a
+          ref={tip}
+          class={styles.thumb}
+          data-link=""
+          data-searched={props.own}
+          data-tip={props.own ? props.name : undefined}
+          href={href()}
+          style={paint()}
+        >
           <span class={hidden.text}>{label()}</span>
         </a>
       )}

@@ -2,7 +2,7 @@ import { isServer } from "@solidjs/web";
 import { type Element, For, isHydrating, NoHydration, Show, untrack } from "solid-js";
 import styles from "./GroupFeed.module.css";
 import { StillContext } from "./still.ts";
-import { createHeights, createWindow, type WindowRoom } from "./window.ts";
+import { columnBefore, createHeights, createWindow, type WindowRoom } from "./window.ts";
 
 /* the room and the heights of the groups as they last stood, so a feed returned to lays out at its depth */
 const room: WindowRoom = { top: 0, width: 0 };
@@ -26,6 +26,9 @@ export function GroupFeed<T>(props: {
   live?: number;
   depth?: number;
 }) {
+  const before = columnBefore(room, "main [data-count]:has([data-group])");
+  for (const group of before?.querySelectorAll<HTMLElement>("[data-group]") ?? [])
+    heights.set(group.dataset.group!, group.offsetHeight);
   const measured = createHeights(heights);
   const win = createWindow({
     count: () => props.items.length,

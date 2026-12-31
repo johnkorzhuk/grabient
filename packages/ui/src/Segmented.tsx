@@ -172,7 +172,10 @@ function face(o: SegmentedOption): Element {
         </span>
         <span class={styles.face}>
           <span class={styles.set}>
-            <span>{o.label}</span> <span class={styles.detail}>{o.detail}</span>
+            <span>{o.label}</span>{" "}
+            <span class={styles.detail} data-detail="">
+              {o.detail}
+            </span>
           </span>
         </span>
       </span>

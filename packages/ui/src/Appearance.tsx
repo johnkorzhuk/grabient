@@ -6,13 +6,13 @@ import { Button } from "./Button.tsx";
 import { focusLeft, pressOutside, typingIn } from "./dismiss.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
-import { whenIdle } from "./idle.ts";
 import joined from "./joined.module.css";
 import { placeMenu } from "./Menu.tsx";
 import { fingers } from "./pointer.ts";
 import { Scrub } from "./Scrub.tsx";
 import { Text } from "./Text.tsx";
 import { tooltip } from "./Tooltip.tsx";
+import { inTurn } from "./turns.ts";
 
 /* How the palette is drawn: style, steps and angle in one control. The button reads the current look over a swatch of
    it and opens a tile per style, painted with the palette at hand, then Steps and Angle. On a list route nothing is
@@ -336,7 +336,7 @@ export function Appearance(props: {
 }) {
   const [made, setMade] = createSignal(false);
   const make = () => setMade(true);
-  onSettled(() => (fingers() && !made() ? whenIdle(make) : undefined));
+  onSettled(() => (fingers() && !made() ? inTurn(make) : undefined));
   return (
     <span class={styles.control}>
       <AppearanceButton

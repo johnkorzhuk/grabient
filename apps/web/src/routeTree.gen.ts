@@ -37,6 +37,7 @@ import { Route as ApiBuildRouteImport } from './routes/api/build'
 import { Route as ApiClientErrorRouteImport } from './routes/api/client-error'
 import { Route as ApiContactRouteImport } from './routes/api/contact'
 import { Route as ApiFramesRouteImport } from './routes/api/frames'
+import { Route as ApiGroupsRouteImport } from './routes/api/groups'
 import { Route as ApiHotRouteImport } from './routes/api/hot'
 import { Route as ApiLikeCountsRouteImport } from './routes/api/like-counts'
 import { Route as ApiNewsletterRouteImport } from './routes/api/newsletter'
@@ -266,6 +267,11 @@ const ApiContactRoute = ApiContactRouteImport.update({
 const ApiFramesRoute = ApiFramesRouteImport.update({
   id: '/api/frames',
   path: '/api/frames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGroupsRoute = ApiGroupsRouteImport.update({
+  id: '/api/groups',
+  path: '/api/groups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHotRoute = ApiHotRouteImport.update({
@@ -779,6 +785,7 @@ export interface FileRoutesByFullPath {
   '/api/client-error': typeof ApiClientErrorRoute
   '/api/contact': typeof ApiContactRoute
   '/api/frames': typeof ApiFramesRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/hot': typeof ApiHotRoute
   '/api/like-counts': typeof ApiLikeCountsRoute
   '/api/newsletter': typeof ApiNewsletterRoute
@@ -898,6 +905,7 @@ export interface FileRoutesByTo {
   '/api/client-error': typeof ApiClientErrorRoute
   '/api/contact': typeof ApiContactRoute
   '/api/frames': typeof ApiFramesRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/hot': typeof ApiHotRoute
   '/api/like-counts': typeof ApiLikeCountsRoute
   '/api/newsletter': typeof ApiNewsletterRoute
@@ -1018,6 +1026,7 @@ export interface FileRoutesById {
   '/api/client-error': typeof ApiClientErrorRoute
   '/api/contact': typeof ApiContactRoute
   '/api/frames': typeof ApiFramesRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/hot': typeof ApiHotRoute
   '/api/like-counts': typeof ApiLikeCountsRoute
   '/api/newsletter': typeof ApiNewsletterRoute
@@ -1139,6 +1148,7 @@ export interface FileRouteTypes {
     | '/api/client-error'
     | '/api/contact'
     | '/api/frames'
+    | '/api/groups'
     | '/api/hot'
     | '/api/like-counts'
     | '/api/newsletter'
@@ -1258,6 +1268,7 @@ export interface FileRouteTypes {
     | '/api/client-error'
     | '/api/contact'
     | '/api/frames'
+    | '/api/groups'
     | '/api/hot'
     | '/api/like-counts'
     | '/api/newsletter'
@@ -1377,6 +1388,7 @@ export interface FileRouteTypes {
     | '/api/client-error'
     | '/api/contact'
     | '/api/frames'
+    | '/api/groups'
     | '/api/hot'
     | '/api/like-counts'
     | '/api/newsletter'
@@ -1497,6 +1509,7 @@ export interface RootRouteChildren {
   ApiClientErrorRoute: typeof ApiClientErrorRoute
   ApiContactRoute: typeof ApiContactRoute
   ApiFramesRoute: typeof ApiFramesRoute
+  ApiGroupsRoute: typeof ApiGroupsRoute
   ApiHotRoute: typeof ApiHotRoute
   ApiLikeCountsRoute: typeof ApiLikeCountsRoute
   ApiNewsletterRoute: typeof ApiNewsletterRoute
@@ -1785,6 +1798,13 @@ declare module '@tanstack/solid-router' {
       path: '/api/frames'
       fullPath: '/api/frames'
       preLoaderRoute: typeof ApiFramesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/groups': {
+      id: '/api/groups'
+      path: '/api/groups'
+      fullPath: '/api/groups'
+      preLoaderRoute: typeof ApiGroupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/hot': {
@@ -2441,6 +2461,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiClientErrorRoute: ApiClientErrorRoute,
   ApiContactRoute: ApiContactRoute,
   ApiFramesRoute: ApiFramesRoute,
+  ApiGroupsRoute: ApiGroupsRoute,
   ApiHotRoute: ApiHotRoute,
   ApiLikeCountsRoute: ApiLikeCountsRoute,
   ApiNewsletterRoute: ApiNewsletterRoute,

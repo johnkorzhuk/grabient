@@ -106,10 +106,10 @@ export function Heading(props: {
       announce(t("Saved."));
     }
   );
+  const updated = () =>
+    t("Updated {date}", { date: formatDate(props.doc.updatedAt, { dateStyle: "long" }) });
   const titleTip = tooltip(() => props.doc.description || undefined);
-  const ageTip = tooltip(() =>
-    t("Updated {date}", { date: formatDate(props.doc.updatedAt, { dateStyle: "long" }) })
-  );
+  const ageTip = tooltip(updated);
 
   return (
     <>
@@ -117,6 +117,7 @@ export function Heading(props: {
         <Text variant="title" as="h1">
           <span
             dir="auto"
+            data-tip={props.doc.description || undefined}
             ref={titleTip}
             tabindex={props.doc.description && !editing() ? 0 : undefined}
           >
@@ -197,7 +198,12 @@ export function Heading(props: {
               </>
             )}
           </Show>
-          <time datetime={new Date(props.doc.updatedAt).toISOString()} ref={ageTip} tabindex={0}>
+          <time
+            datetime={new Date(props.doc.updatedAt).toISOString()}
+            data-tip={updated()}
+            ref={ageTip}
+            tabindex={0}
+          >
             <Text variant="ui">{relativeAge(props.doc.updatedAt, props.now)}</Text>
           </time>
           <Text variant="ui">·</Text>

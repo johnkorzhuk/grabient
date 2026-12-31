@@ -137,7 +137,8 @@
     line-height: var(--font-lh-none);
     white-space: nowrap;
     pointer-events: none;
-    [data-read] > & {
+    [data-read] > &,
+    [data-read] > .fit > & {
       font-weight: var(--font-bold);
     }
     &[data-vertical] {
@@ -164,10 +165,11 @@
     transition: left var(--motion-fast) var(--motion-ease);
   }
 
-  /* The still strip, drawn before any script runs. Its rows and labels follow layoutStops by the styles alone. Its
-     font size is its count of stops in pixels, so 56em is 56px a stop: a long run stands in two rows where the strip
-     is 640px or more and under 56px a stop, on a page wide enough for the tall strip. Each label is set in a box as
-     wide as the narrowest chip, so its size and its turn are the narrowest chip's, as the strip's own are. */
+  /* The page's own strip, drawn before any script runs and never drawn again. Its rows and labels follow layoutStops
+     by the styles alone. Its font size is its count of stops in pixels, so 56em is 56px a stop: a long run stands in
+     two rows where the strip is 640px or more and under 56px a stop, on a page wide enough for the tall strip. Each
+     label is set in a box as wide as the narrowest chip, so its size and its turn are the narrowest chip's, as the
+     strip's own are. */
   .still {
     /* layoutStops' own numbers: a hex at most 13px and at least 10px, what a hex across a chip leaves along it and
        what an upright one leaves across it, and the pixel a size is rounded down to */
@@ -185,7 +187,6 @@
     }
     & .chip {
       background: var(--hex);
-      cursor: default;
       /* set as a press's text is, which the strip's chips are */
       text-rendering: auto;
       @media (color-gamut: p3) {
@@ -208,6 +209,10 @@
       --h: var(--size-strip-two);
       display: none;
     }
+  }
+  /* once the page is live the strip stands in the rows its width says, and no other is there to choose */
+  .still[data-measured] .variant {
+    display: flex;
   }
   /* the chip's own box where it is the narrowest, so its hex stands where the strip's does to the pixel */
   .fit {
@@ -254,6 +259,17 @@
       .still .label {
         display: none;
       }
+    }
+  }
+
+  /* once the strip is measured its hexes stand at the size it says, and none measures itself again */
+  .still[data-sized] {
+    container-type: normal;
+    & .fit {
+      container-type: normal;
+    }
+    & .label {
+      font-size: var(--sw);
     }
   }
 }

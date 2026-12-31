@@ -49,6 +49,11 @@ export async function readAnswer<S extends v.GenericSchema>(
   throw new Error(typeof error === "string" ? t(error) : "");
 }
 
+/** Why the server refused an answer that is no JSON (a page, a part of one), as its JSON says it: too many asks for now.
+    Any other refusal says nothing a reader can read. */
+export const refusal = (response: Response): Error =>
+  new Error(response.status === 429 ? t("Too many requests. Try again later.") : "");
+
 /** What a page shows for a failed read or write: the server's own words, or for a request that never reached the
     server, or the browser's own refusal, the page's fallback in the reader's language, not the browser's English. */
 export const shownError = (reason: unknown, fallback: string): string =>

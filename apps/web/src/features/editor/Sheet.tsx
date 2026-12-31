@@ -5,10 +5,13 @@ import { DEFAULT_SIZE } from "@grabient/engine/view.ts";
 import { locale, localHref, msg, t } from "@grabient/i18n";
 import { CollectionGroup, CollectionGroupPlaceholder } from "@grabient/ui/CollectionGroup.tsx";
 import { type Format, FormatStrip, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
+import { printing } from "@grabient/ui/live.ts";
 import { PaletteCard } from "@grabient/ui/PaletteCard.tsx";
-import { PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
+import { PaletteCardPlaceholder } from "@grabient/ui/PalettePlaceholder.tsx";
+import { SheetFigures, SheetLine, SheetList, SheetWords } from "@grabient/ui/PaletteSheetParts.tsx";
 import { Segmented } from "@grabient/ui/Segmented.tsx";
 import { SolidPane } from "@grabient/ui/SolidPane.tsx";
+import { inTurn } from "@grabient/ui/turns.ts";
 import { useQueryClient } from "@tanstack/solid-query";
 import { useRouter } from "@tanstack/solid-router";
 import {
@@ -16,6 +19,7 @@ import {
   createMemo,
   createSignal,
   type Element,
+  flush,
   Loading,
   lazy,
   onSettled,
@@ -23,7 +27,6 @@ import {
   untrack
 } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
-import { engaged } from "../../app/engaged.ts";
 import { SiteFooter } from "../../app/Frames.tsx";
 import { toast } from "../../app/toast.ts";
 import { DEFAULT_FRAME, framePath, nextFrame, type RisingFrame } from "../../lib/orders.ts";
@@ -49,28 +52,19 @@ import { roomNote, selected, toggle } from "../selection/selection.ts";
 import { openedFrom, seedAddress } from "./address.ts";
 import { codeSources } from "./code.ts";
 import type { PaletteEditor } from "./editor.ts";
-import {
-  copyContrast,
-  copyFormat,
-  copyLink,
-  NO_IMAGE_CLIPBOARD,
-  STRIP_COPY,
-  STRIP_FILES,
-  saveContrast,
-  saveFormat,
-  type Taken
-} from "./formats.ts";
-import { paletteName } from "./name.ts";
+import { copyContrast, copyFormat, copyLink, saveContrast, saveFormat } from "./formats.ts";
+import { brought } from "./late.ts";
 import { askFacts, type PaletteData } from "./page.ts";
 import type { Rest } from "./rest.ts";
 import { type Similar, similarQuery } from "./similar.ts";
+import { NO_IMAGE_CLIPBOARD, STRIP_COPY, STRIP_FILES, type Taken } from "./taken.ts";
 
-/* The editor's sheet: the palette's name, the collections that hold it, which of its colors read on which and on the
-   reader's own text colors, its path through the color solid, the palette as text, and the palettes like it. All but
-   the last two are read from the palette, in the browser, and the reader's own collections from the account's copy.
-   The palettes like it, and the public collections the answer names, are asked for only while the sheet has a good
-   part of the window and the palette has rested: a palette opened and edited on the first screen asks the server
-   nothing however many edits it takes. */
+/* The editor's sheet past its name's row, which the page draws with its first screen (Editor.tsx): the collections that
+   hold the palette, which of its colors read on which and on the reader's own text colors, its path through the color
+   solid, the palette as text, and the palettes like it. All but the last two are read from the palette, in the browser,
+   and the reader's own collections from the account's copy. The palettes like it, and the public collections the answer
+   names, are asked for only while the sheet has a good part of the window and the palette has rested: a palette opened
+   and edited on the first screen asks the server nothing however many edits it takes. */
 
 /* Rising's frames as its press says them: short after its name, in full to a reader who listens. The lists' row says
    the same (the design system's ListNav), which is a component and would bring its styles with it. */
@@ -81,8 +75,12 @@ const FRAMES: Readonly<Record<RisingFrame, { short: string; name: string }>> = {
 };
 /* how many cards the palettes like this one take: the ad's first, then the palettes' */
 const SHOWN = 12;
+/* the palettes' places while an answer is on its way to a page as tall as its reader left it */
+const PLACES: readonly null[] = Array.from({ length: SHOWN - 1 }, () => null);
 /* how long another palette or view stands before the page says how it is drawn */
 const DESCRIBE_MS = 250;
+/* how long a turn spends on their cards: one at least, more where the device draws them faster */
+const CARDS_MS = 6;
 /* the sheet has the window's lower two fifths: the reader has left the first screen for it */
 const LOWER = 0.4;
 const CONTRAST: Format[] = ["svg", "png"];
@@ -96,7 +94,7 @@ type Holding = typeof import("./Collect.tsx").ownHolding;
 type OwnWords = typeof import("./Collect.tsx").ownWords;
 /* a signed-out reader who selects nothing loads none of the account's collections */
 const AddToCollection = lazy(() =>
-  import("./Collect.tsx").then(m => ({ default: m.AddToCollection }))
+  brought(() => import("./Collect.tsx").then(m => ({ default: m.AddToCollection })))
 );
 
 /** The reader's own text colors for the contrast grid, kept in this browser, written once they rest. */
@@ -151,36 +149,57 @@ const copied = (work: Promise<void>): Promise<boolean> =>
 const sheetName = (seed: string, view: { style: Parameters<typeof seedName>[1]; steps: number }) =>
   seedName(seed, view.style, view.steps, { t, locale: locale() }) || t("Palette");
 
-export function Sheet(props: {
+/* the sheet's parts in the order they come, each in a turn of its own */
+const PARTS = ["head", "code", "contrast", "solid", "list"] as const;
+type SheetPart = (typeof PARTS)[number];
+
+/** The sheet's parts for its frame's slots, and the name the reader's own words give the palette. */
+export function createSheet(props: {
   editor: PaletteEditor;
+  /** the frame they stand in, once it is in the page */
+  sheet: () => HTMLElement;
+  /** every part at once, not in turns */
+  whole: boolean;
+  /** the page is on its way back to where its reader left it (return.ts): nothing waits, so it is as tall at once */
+  returning: () => boolean;
   rest: Rest;
   facts: () => PaletteData["facts"];
   /** Rising's frames as the server told this document, where it drew the page */
   frames: PaletteData["frames"];
-  heading: () => string | undefined;
+  /** the palette's name as the page shows it (name.ts) */
+  name: () => string;
   opened: () => string;
   taken: () => Taken;
   used: (action: "copy" | "download", format: string) => void;
-  actions: Element;
   /** the way into the selection, at the end of the row of palettes like this one */
-  selection: Element;
-  resting: boolean;
-  clear: boolean;
-  onBand: (height: number) => void;
+  selection: () => Element;
+  clear: () => boolean;
+  /** a person has reached for the page (app/engaged.ts), before this code came or since */
+  engaged: () => boolean;
 }) {
-  const e = untrack(() => props.editor);
-  const rest = untrack(() => props.rest);
+  const e = props.editor;
+  const { rest, engaged } = props;
   const queries = useQueryClient();
   const router = useRouter();
-  let sheet!: HTMLElement;
   const [inks, setInks] = createInks();
   const view = () => ({ style: e.style(), steps: e.steps(), angle: e.angle() });
-  /* the figures under the sheet's head come a task after it: neither is on the first screen, and a phone answers
-     between the two */
-  const [figured, setFigured] = createSignal(false);
+  const [come, setCome] = createSignal(props.whole ? PARTS.length : 0);
+  createEffect(
+    () => [come(), props.returning() || printing()] as const,
+    ([count, now]) => {
+      if (count === PARTS.length) return;
+      if (!now) return inTurn(() => setCome(count + 1));
+      setCome(PARTS.length);
+    }
+  );
+  const has = (part: SheetPart) => come() > PARTS.indexOf(part);
+  /* a phone's sheet has no code (its styles' own width): none is made there */
+  const small = matchMedia("(max-width: 800px)");
+  const [coded, setCoded] = createSignal(!small.matches);
   onSettled(() => {
-    const timer = setTimeout(() => setFigured(true), 0);
-    return () => clearTimeout(timer);
+    const follow = () => setCoded(!small.matches);
+    small.addEventListener("change", follow);
+    return () => small.removeEventListener("change", follow);
   });
 
   /* the palettes like this one: the answer read last, or one the browser keeps, so a palette an undo or Back returns
@@ -191,7 +210,7 @@ export function Sheet(props: {
       entries => setInView(entries[entries.length - 1].isIntersecting),
       { rootMargin: `0px 0px -${LOWER * 100}% 0px` }
     );
-    seen.observe(sheet);
+    seen.observe(props.sheet());
     return () => seen.disconnect();
   });
   const [answered, setAnswered] = createSignal<{ seed: string; answer: Similar } | null>(null);
@@ -215,7 +234,7 @@ export function Sheet(props: {
       rest.is(seed);
       const timer = setTimeout(() => {
         /* a palette opened from a card here lands on its first screen before the observer says the sheet left */
-        if (sheet.getBoundingClientRect().top > innerHeight * (1 - LOWER)) return;
+        if (props.sheet().getBoundingClientRect().top > innerHeight * (1 - LOWER)) return;
         rest.asked(seed);
         queries.fetchQuery(options).then(
           got => setAnswered({ seed, answer: got }),
@@ -350,7 +369,7 @@ export function Sheet(props: {
     const list = sort() === "rising" ? framePath("/palettes/rising", frame()) : "/palettes";
     return `${list}?${query}`;
   };
-  const title = () => called()?.title ?? paletteName(e, props.heading(), props.facts());
+  const title = () => called()?.title ?? props.name();
   /* Under a name of other words (a written title, the reader's own), what its colors call the palette in the reader's
      language, said again for another palette or view once it has stood a moment, so no frame of an edit spends on it.
      The sentence a search reads of it, its colors as hex and what the editor makes of them, is the page's description
@@ -363,6 +382,10 @@ export function Sheet(props: {
   createEffect(
     () => [e.seed(), e.style(), e.steps(), e.angle(), title()] as const,
     () => {
+      if (untrack(props.returning)) {
+        setDescribed(untrack(said));
+        return;
+      }
       const timer = setTimeout(() => setDescribed(untrack(said)), DESCRIBE_MS);
       return () => clearTimeout(timer);
     }
@@ -378,6 +401,37 @@ export function Sheet(props: {
     }
   );
 
+  /* The cards of an answer come a few in a turn, each into the place kept for it, and another answer's, or another
+     order's, take theirs the same way: a dozen at once hold a phone's press for a good part of a second, and an answer
+     often lands with the reader's first press, or with the one after an edit. On the way back to a page they are there
+     at once, or their places are. */
+  const [laid, setLaid] = createSignal<readonly (Item | null)[] | null>(
+    untrack(() => (props.whole ? like() : null))
+  );
+  const layMore = () => {
+    const next = untrack(like);
+    const was = untrack(laid);
+    if (!next) return;
+    const until = performance.now() + CARDS_MS;
+    const now = next.map((_, i) => was?.[i] ?? null);
+    setLaid(now);
+    for (const [i, item] of next.entries()) {
+      if (now[i] === item) continue;
+      now[i] = item;
+      setLaid([...now]);
+      flush();
+      if (performance.now() >= until) break;
+    }
+    if (next.some((item, i) => now[i] !== item)) inTurn(layMore, untrack(inView));
+  };
+  createEffect(
+    () => ({ next: like(), coming: failed() !== e.seed(), print: printing() }),
+    ({ next, coming, print }) => {
+      const back = untrack(props.returning);
+      if (next && !back && !print) return inTurn(layMore, untrack(inView));
+      setLaid(next ?? (back && coming ? PLACES : null));
+    }
+  );
   /* the clock the cards' ages are told against */
   const now = Date.now();
   /** One of the palettes like this one, as a list's card: liked, selected, collected, taken and opened from here. */
@@ -490,121 +544,140 @@ export function Sheet(props: {
       />
     );
   };
-  return (
-    <PaletteSheet
-      ref={el => {
-        sheet = el;
-      }}
-      title={title()}
-      colorName={described()}
-      description={called()?.description}
-      credit={creditWords(creditOf(e.seed()))}
-      onBand={props.onBand}
-      clear={props.clear}
-      resting={props.resting}
-      actions={props.actions}
-      selection={props.selection}
-      collections={collections()}
-      order={
-        <Segmented
-          aria-label={t("Order")}
-          value={sort()}
-          options={[
-            { value: "popular", label: t("Popular", { $context: "order" }) },
-            {
-              value: "rising",
-              label: rising(),
-              /* its name starts with the words it shows, then says the frame in full */
-              ...(offered().length > 1
-                ? {
-                    detail: short(frame()),
-                    forms: offered().map(short),
-                    name: `${rising()} ${short(frame())}, ${t(FRAMES[frame()].name)}`
-                  }
-                : {})
-            }
-          ]}
-          onChange={pickOrder}
-        />
-      }
-      sources={codeSources(
-        e.palette(),
-        view(),
-        e.seed(),
-        () => ({ facts: props.facts(), opened: props.opened() === e.seed() }),
-        rest
-      )}
-      onCopy={(id, _text, spelling) =>
-        props.used("copy", spelling ? `code:${id}:${spelling}` : `code:${id}`)
-      }
-      colors={figured() ? e.stops() : []}
-      contrastCopies={
-        <FormatStrip
-          size="sm"
-          variant="paper"
-          copy={CONTRAST}
-          download={CONTRAST}
-          onCopy={f =>
-            copied(copyContrast(f, props.taken(), inks())).then(done => {
-              if (done) props.used("copy", `contrast:${f}`);
-              return done;
-            })
+  return {
+    title,
+    /** the collections that hold the palette, and who brought it */
+    line: () => (
+      <Show when={has("head")}>
+        <SheetLine collections={collections()} credit={creditWords(creditOf(e.seed()))} />
+      </Show>
+    ),
+    words: () => (
+      <Show when={has("head")}>
+        <SheetWords colorName={described()} description={called()?.description} />
+      </Show>
+    ),
+    figures: () => (
+      <Show when={has("code")}>
+        <SheetFigures
+          sources={
+            coded()
+              ? codeSources(
+                  e.palette(),
+                  view(),
+                  e.seed(),
+                  () => ({ facts: props.facts(), opened: props.opened() === e.seed() }),
+                  rest
+                )
+              : null
           }
-          onDownload={f =>
-            void saveContrast(f, props.taken(), inks()).then(
-              () => props.used("download", `contrast:${f}`),
-              () => toast(t("Couldn't download the file."))
+          onCopy={(id, _text, spelling) =>
+            props.used("copy", spelling ? `code:${id}:${spelling}` : `code:${id}`)
+          }
+          colors={has("contrast") ? e.stops() : []}
+          contrastCopies={
+            <FormatStrip
+              size="sm"
+              variant="paper"
+              copy={CONTRAST}
+              download={CONTRAST}
+              onCopy={f =>
+                copied(copyContrast(f, props.taken(), inks())).then(done => {
+                  if (done) props.used("copy", `contrast:${f}`);
+                  return done;
+                })
+              }
+              onDownload={f =>
+                void saveContrast(f, props.taken(), inks()).then(
+                  () => props.used("download", `contrast:${f}`),
+                  () => toast(t("Couldn't download the file."))
+                )
+              }
+            />
+          }
+          inks={inks()}
+          onInks={setInks}
+          solid={
+            has("solid") && (
+              <SolidPane
+                palette={e.shownPalette()}
+                wide={e.wide()}
+                steps={e.steps()}
+                stepped={e.style().endsWith("Swatches")}
+                selection={e.held()}
+                onSelect={e.pick}
+                onSweep={e.sweep}
+                onRestore={e.restore}
+                onHover={e.setReading}
+                seed={e.seed()}
+                style={e.style()}
+                angle={e.angle()}
+                onTake={(action, f) => props.used(action, `space:${f}`)}
+              />
             )
           }
         />
-      }
-      inks={inks()}
-      onInks={setInks}
-      solid={
-        figured() && (
-          <SolidPane
-            palette={e.shownPalette()}
-            wide={e.wide()}
-            steps={e.steps()}
-            stepped={e.style().endsWith("Swatches")}
-            selection={e.held()}
-            onSelect={e.pick}
-            onSweep={e.sweep}
-            onRestore={e.restore}
-            onHover={e.setReading}
-            seed={e.seed()}
-            style={e.style()}
-            angle={e.angle()}
-            onTake={(action, f) => props.used(action, `space:${f}`)}
-          />
-        )
-      }
-      foot={<SiteFooter floats />}
-    >
-      <Show
-        when={like()}
-        fallback={
-          <Show when={inView() && failed() !== e.seed()}>
-            <CollectionGroupPlaceholder count={SHOWN} />
-          </Show>
-        }
-      >
-        {list => (
-          <Show when={list().length}>
-            <CollectionGroup
-              title={t("Similar palettes")}
-              href={unreachable(likeHref()) ? undefined : localHref(likeHref())}
-              rel={relTo(localHref(likeHref()))}
-              palettes={list()}
-              card={card}
-              lead={() => <ListAd place="editor" />}
-              whole
-            />
-          </Show>
-        )}
       </Show>
-    </PaletteSheet>
-  );
+    ),
+    list: () => (
+      <Show when={has("list")}>
+        <SheetList
+          order={
+            <Segmented
+              aria-label={t("Order")}
+              value={sort()}
+              options={[
+                { value: "popular", label: t("Popular", { $context: "order" }) },
+                {
+                  value: "rising",
+                  label: rising(),
+                  /* its name starts with the words it shows, then says the frame in full */
+                  ...(offered().length > 1
+                    ? {
+                        detail: short(frame()),
+                        forms: offered().map(short),
+                        name: `${rising()} ${short(frame())}, ${t(FRAMES[frame()].name)}`
+                      }
+                    : {})
+                }
+              ]}
+              onChange={pickOrder}
+            />
+          }
+          selection={props.selection()}
+          foot={<SiteFooter floats />}
+          clear={props.clear()}
+        >
+          <Show
+            when={laid()}
+            fallback={
+              <Show when={inView() && failed() !== e.seed()}>
+                <CollectionGroupPlaceholder count={SHOWN} />
+              </Show>
+            }
+          >
+            {list => (
+              <Show when={list().length}>
+                <CollectionGroup
+                  title={t("Similar palettes")}
+                  href={unreachable(likeHref()) ? undefined : localHref(likeHref())}
+                  rel={relTo(localHref(likeHref()))}
+                  palettes={list()}
+                  card={(item, i) => (
+                    <Show when={item()} fallback={<PaletteCardPlaceholder />}>
+                      {palette => card(palette, i)}
+                    </Show>
+                  )}
+                  lead={() => <ListAd place="editor" />}
+                  whole
+                />
+              </Show>
+            )}
+          </Show>
+        </SheetList>
+      </Show>
+    )
+  };
 }
 
 /** A palette of the answer as it was saved. */

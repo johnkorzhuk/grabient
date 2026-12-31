@@ -139,6 +139,7 @@ export function SearchField(props: {
               ref={[el => (image = el), tooltip(() => t("Search by image"))]}
               class={styles.press}
               data-idle={filled() ? "" : undefined}
+              data-tip={t("Search by image")}
               aria-label={t("Search by image")}
               aria-hidden={filled() ? "true" : undefined}
               tabindex={filled() ? -1 : 0}

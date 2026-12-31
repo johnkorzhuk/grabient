@@ -16,6 +16,7 @@ import {
 import { t } from "@grabient/i18n";
 import type { PickMode } from "@grabient/ui/Keyframes.tsx";
 import { keyPress } from "@grabient/ui/keys.ts";
+import { createLive } from "@grabient/ui/live.ts";
 import { isServer } from "@solidjs/web";
 import { createMemo, createSignal, onCleanup, onSettled, untrack } from "solid-js";
 import { toast } from "../../app/toast.ts";
@@ -27,7 +28,7 @@ import {
   undo as undoPage,
   walkEdits
 } from "../../app/undo.ts";
-import { type ListView, rememberedView, rememberView } from "../list/appearance.ts";
+import { type ListView, rememberedNow, rememberView } from "../list/appearance.ts";
 import { type Locks, type Opened, SEED_SHAPE, type SeedPage } from "./address.ts";
 import { createEdits, type EditsSnapshot } from "./edits.ts";
 import * as ops from "./ops.ts";
@@ -44,17 +45,22 @@ export interface Paint {
   hex: string;
   paint?: string;
 }
+/** A stop of the picture and the strip: its Display-P3 color on every screen, since their styles choose, so what the
+    server drew without knowing the screen is what stands. */
+export interface StopPaint extends Paint {
+  p3: string;
+}
 /** What a press under the pointer would write, painted before it is: a palette, a style, or both. */
 interface Peek {
   palette?: Palette;
   style?: Style;
 }
 
-const stopsOf = (P: Palette, steps: number, wide: boolean): Paint[] =>
-  sampleStops(P, ops.clampSteps(steps, P.anchors.length)).map(s => ({
-    hex: s.hex,
-    ...(wide ? { paint: toCssP3(lchToP3(...s.lch)) } : {})
-  }));
+const stopsOf = (P: Palette, steps: number, wide: boolean): StopPaint[] =>
+  sampleStops(P, ops.clampSteps(steps, P.anchors.length)).map(s => {
+    const p3 = toCssP3(lchToP3(...s.lch));
+    return { hex: s.hex, p3, ...(wide ? { paint: p3 } : {}) };
+  });
 /** One color per keyframe, at its place: a near gray's at its own tint's hue, whatever hue it carries. */
 const keyframesOf = (P: Palette, wide: boolean): Paint[] =>
   P.anchors.map(a => {
@@ -78,11 +84,66 @@ const partsOf = (value: string) => {
 function createWide() {
   const query = isServer ? null : matchMedia("(color-gamut: p3)");
   const able = () => !!query?.matches && CSS.supports("color", "color(display-p3 1 0 0)");
+  const live = createLive();
   const [wide, setWide] = createSignal(able());
   const follow = () => setWide(able());
   query?.addEventListener("change", follow);
   onCleanup(() => query?.removeEventListener("change", follow));
-  return wide;
+  return () => live() && wide();
+}
+
+/** The palette's state as the editor's parts read it. The editor's own, or a part's own copy of it (trail.ts). */
+export interface EditorState {
+  palette: () => Palette;
+  /** the palette as its address spells it */
+  seed: () => string;
+  steps: () => number;
+  style: () => Style;
+  angle: () => number;
+  /** the view the page opened with, and which of its parts the reader has set since */
+  opened: () => Opened;
+  locks: () => Locks;
+  held: () => number[];
+  /** where along the palette a plot or the color solid is being read, for the strip to lift that stop */
+  reading: () => number | null;
+  stops: () => StopPaint[];
+  keyframes: () => Paint[];
+  shownPalette: () => Palette;
+  shownStyle: () => Style;
+  shownStops: () => StopPaint[];
+  shownKeyframes: () => Paint[];
+}
+
+/** What the parts read of a state: the numbers the fields say, and what the presses can do and would. */
+export function readersOf(at: EditorState) {
+  const K = () => at.palette().anchors.length;
+  const span = () => ops.travelSpan(at.held(), K());
+  const partial = () => ops.isPartial(at.held(), K());
+  return {
+    ...at,
+    K,
+    lead: () => at.held()[0] ?? -1,
+    whole: () => ops.isWhole(at.held(), K()),
+    partial,
+    multi: () => at.held().length > 1,
+    heldMean: (axis: "l" | "c") => ops.heldMean(at.palette(), at.held(), axis),
+    lightnessEnds: () => ops.lightnessEnds(at.palette()),
+    chromaPeak: () => ops.chromaPeak(at.palette()),
+    hueStart: () => ops.hueStart(at.palette()),
+    travel: () => ops.travel(at.palette()),
+    travelRange: () => ops.travelRange(at.palette()),
+    travelSpan: span,
+    spanTravel: () => ops.spanTravelOf(at.palette(), span()),
+    spanTravelRange: () => ops.spanTravelRange(at.palette(), span()),
+    straightenSpan: () => ops.straightenSpan(at.held(), K()),
+    canStraighten: () => ops.canStraighten(at.palette(), at.held()),
+    straightened: () => ops.straightened(at.palette(), at.held()),
+    canReverse: () => ops.canReverse(at.held()),
+    reversed: () => ops.reversed(at.palette(), at.held()),
+    inverted: () => ops.inverted(at.palette(), at.held()),
+    locked: (k: Lock) => ops.keptLocks(at.locks(), partial()).includes(k),
+    canRandom: () => ops.canRandom(at.locks(), partial())
+  };
 }
 
 export function createPaletteEditor(
@@ -113,9 +174,6 @@ export function createPaletteEditor(
   /* where it landed before the last pick, for a hold given back (restore) */
   let fromBefore = 0;
   const held = createMemo(() => ops.heldIn(holdRaw(), K()));
-  const lead = () => held()[0] ?? -1;
-  const whole = () => ops.isWhole(held(), K());
-  const partial = () => ops.isPartial(held(), K());
 
   const [peek, setPeek] = createSignal<Peek | null>(null);
   /* where along the palette a plot or the color solid is being read, for the strip to lift that stop */
@@ -125,6 +183,8 @@ export function createPaletteEditor(
   /* what a copy or a download takes: the palette as it is, never one a press under the pointer shows */
   const stopsTaken = () => sampleStops(palette(), ops.clampSteps(steps(), K()));
   const keyframes = createMemo(() => keyframesOf(palette(), wide()));
+  /* memos, which tell only of a change: a preview of a style, and its end, leave the palette shown as it is, so what
+     draws the palette draws nothing */
   const shownPalette = createMemo(() => peek()?.palette ?? palette());
   const shownStyle = createMemo(() => peek()?.style ?? style());
   const shownStops = createMemo(() => {
@@ -138,6 +198,8 @@ export function createPaletteEditor(
 
   /* the pointers down now: a gesture one makes waits for its release */
   const pointers = new Set<number>();
+  /* the same, followed: what a drag changes every frame and nobody reads until it ends (the address) waits for it */
+  const [pressing, setPressing] = createSignal(false);
   /* the undo's own reads are plain; this makes what shows them follow. The editor's own cleanup writes it too, where it
      ends a gesture still under way */
   const [version, setVersion] = createSignal(0, { ownedWrite: true });
@@ -196,10 +258,12 @@ export function createPaletteEditor(
       if (taken) edits.revert();
       else edits.close();
       taken = false;
+      setPressing(pointers.size > 0);
     };
     const down = (e: PointerEvent) => {
       if (!pointers.size) end();
       pointers.add(e.pointerId);
+      setPressing(true);
     };
     const lift = (e: PointerEvent) => {
       if (pointers.delete(e.pointerId) && !pointers.size) ending = setTimeout(end, 0);
@@ -272,7 +336,7 @@ export function createPaletteEditor(
     setOpened(o => ({ ...o, set: { ...o.set, [part]: true } }));
   };
   const remember = (patch: Partial<ListView>) => {
-    if (!own) rememberView({ ...rememberedView(), ...patch });
+    if (!own) rememberView({ ...rememberedNow(), ...patch });
   };
   /* when a press last turned the palette into another at once (Random, Reverse, Invert, an undo or a redo), for the
      page to say what it became */
@@ -293,34 +357,35 @@ export function createPaletteEditor(
     setSelecting(page.selection);
   };
 
-  return {
+  const state = readersOf({
     palette,
     seed,
-    K,
     steps,
     style,
     angle,
-    size,
-    locks,
-    selecting,
     opened,
-    openedSeed,
-    setOpenedSeed,
-    wide,
+    locks,
     held,
-    lead,
-    whole,
-    partial,
-    multi: () => held().length > 1,
     reading,
-    setReading,
     stops,
-    stopsTaken,
     keyframes,
     shownPalette,
     shownStyle,
     shownStops,
-    shownKeyframes,
+    shownKeyframes
+  });
+
+  return {
+    ...state,
+    size,
+    selecting,
+    openedSeed,
+    setOpenedSeed,
+    wide,
+    setReading,
+    /** a pointer is down: a press, or a drag under way */
+    pressing,
+    stopsTaken,
     setPeek: (P: Palette | null) => setPeek(P ? { palette: P } : null),
     peekStyle: (s: Style | null) => setPeek(s ? { style: s } : null),
     clearPeek: () => setPeek(null),
@@ -339,35 +404,26 @@ export function createPaletteEditor(
     nudge(i: number, axis: Axis, v: number, start = now()) {
       write(ops.nudgedTo(start, nowHeld(), i, axis, v));
     },
-    heldMean: (axis: "l" | "c") => ops.heldMean(palette(), held(), axis),
     setHeldMean(axis: "l" | "c", v: number) {
       write(ops.setHeldMean(now(), nowHeld(), axis, v));
     },
     /** a keyframe held alone as a hex: typed, a step of its own; picked, part of the picker's gesture */
     setHex(hex: string, alone = true): boolean {
-      const i = lead();
+      const i = state.lead();
       const next = i >= 0 ? hexKeyframe(now(), i, hex) : null;
       if (!next) return false;
       write(next, alone);
       return true;
     },
-    lightnessEnds: () => ops.lightnessEnds(palette()),
     setLightnessEnds: (a: number, b: number) => write(ops.withLightnessEnds(now(), a, b)),
     shiftLightness: (by: number) => {
       const next = ops.lightnessShifted(now(), by);
       if (next !== now()) write(next);
     },
-    chromaPeak: () => ops.chromaPeak(palette()),
     setChromaPeak: (v: number) => write(shapes.chroma(now(), v), false, true),
-    hueStart: () => ops.hueStart(palette()),
     setHueStart: (wheel: number) => write(ops.hueRotated(now(), wheel)),
     setHeldHue: (wheel: number) => write(ops.heldHueTo(now(), nowHeld(), wheel)),
-    travel: () => ops.travel(palette()),
-    travelRange: () => ops.travelRange(palette()),
     setTravel: (v: number) => write(shapes.travel(now(), v), false, true),
-    travelSpan: () => ops.travelSpan(held(), K()),
-    spanTravel: () => ops.spanTravelOf(palette(), ops.travelSpan(held(), K())),
-    spanTravelRange: () => ops.spanTravelRange(palette(), ops.travelSpan(held(), K())),
     setSpanTravel: (v: number) =>
       write(ops.withSpanTravel(now(), ops.travelSpan(nowHeld(), untrack(K)), v)),
 
@@ -386,26 +442,18 @@ export function createPaletteEditor(
       write(next.palette, true);
       setHold(next.held);
     },
-    straightenSpan: () => ops.straightenSpan(held(), K()),
-    canStraighten: () => ops.canStraighten(palette(), held()),
-    straightened: () => ops.straightened(palette(), held()),
     straighten() {
       if (!ops.canStraighten(now(), nowHeld())) return;
       write(ops.straightened(now(), nowHeld()), true);
       if (!own) toast(t("Lightness straightened."));
     },
-    canReverse: () => ops.canReverse(held()),
-    reversed: () => ops.reversed(palette(), held()),
     reverse: turning(() => {
       if (!ops.canReverse(nowHeld())) return;
       write(ops.reversed(now(), nowHeld()), true);
     }),
-    inverted: () => ops.inverted(palette(), held()),
     invert: turning(() => write(ops.inverted(now(), nowHeld()), true)),
-    locked: (k: Lock) => ops.keptLocks(locks(), partial()).includes(k),
     toggleLock: (k: Lock) =>
       setLocks(l => ops.toggledLocks(l, ops.isPartial(nowHeld(), untrack(K)), k)),
-    canRandom: () => ops.canRandom(locks(), partial()),
     /** Random keeps the keyframe count. A partial hold keeps its keyframes held for the next roll; a new palette lets
         them go, since the keyframes held are not the ones now on screen. */
     random: turning(() => {
@@ -560,7 +608,7 @@ function openedOf(page: SeedPage, kept: unknown): Opened {
       };
   /* What the tab remembered as the page opened. A part a card handed over as set came from the tab's own memory, so
      letting it go here leaves the tab with no choice of it. */
-  const tab = untrack(rememberedView);
+  const tab = rememberedNow();
   const chosen = {
     style: choice(k?.chosen?.style, isStyle) ?? (base.set.style ? "auto" : tab.style),
     steps: choice(k?.chosen?.steps, isSteps) ?? (base.set.steps ? "auto" : tab.steps),

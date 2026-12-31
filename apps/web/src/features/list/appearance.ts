@@ -61,6 +61,9 @@ export function readListView(search: Readonly<Record<string, unknown>>): ListVie
   };
 }
 
+/** The parameters a list's view is read from, in the order its address writes them. */
+export const VIEW_PARAMS: readonly string[] = ["style", "steps", "angle", "size"];
+
 /** A view as a list's search params, ready to merge over the address's: auto is no param. */
 export function viewParams(view: Partial<ListView>): Record<string, string | number | undefined> {
   const out: Record<string, string | number | undefined> = {};
@@ -123,6 +126,9 @@ let opened: ListView | null = null;
 
 /** The reader's view, as this tab remembers it. */
 export const rememberedView = remembered;
+/** The same, plain: for a component that takes up what the server drew, which Solid would draw anew where it read a
+    signal written since. */
+export const rememberedNow = (): ListView => kept;
 
 /** Reads the tab's memory once the page is live. A document that opened on a list takes that list's view over the
     one kept, As saved included: its address is what the reader sees. */

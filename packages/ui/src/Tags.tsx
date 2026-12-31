@@ -6,6 +6,7 @@ import { t } from "./i18n.ts";
 import { reducedMotion } from "./motion.ts";
 import styles from "./Tags.module.css";
 import { Text } from "./Text.tsx";
+import { FADE, flipOf, tagEdges } from "./tag-edges.ts";
 
 /* The row of searches under the search field, each a small press of words. At rest a tag wears no color; under the
    pointer or keyboard focus its colors arrive beneath it as coins (Coins.tsx). The coins are not in the server's
@@ -30,8 +31,7 @@ export interface Tag {
   disabled?: boolean;
 }
 
-/** the scroll over which an edge's fade arrives, the quiet that ends a wheel gesture, and a glide's pace */
-const FADE = 64;
+/** the quiet that ends a wheel gesture, and a glide's pace */
 const GESTURE = 250;
 const GLIDE = 90;
 /** the widths of the blocks that stand in for tags on their way */
@@ -60,7 +60,7 @@ export function Tags<T extends Tag>(props: {
   const room = () => Math.max(0, host.scrollWidth - host.clientWidth);
   /* How far the row has moved from its start, 0 to the room. A right-to-left row starts at its right edge and its
      scrollLeft runs down from 0, so `flip` turns one into the other; a drag and the fades keep to scrollLeft. */
-  let flip = 1;
+  let flip: 1 | -1 = 1;
   const offset = () => host.scrollLeft * flip;
   const setOffset = (to: number) => {
     host.scrollLeft = to * flip;
@@ -220,14 +220,10 @@ export function Tags<T extends Tag>(props: {
 
   /* what the edges show: the fades are drawn left and right, by what is out of sight past each */
   const measure = () => {
-    const max = room();
-    const along = Math.min(max, Math.max(0, offset()));
-    const left = flip === 1 ? along : max - along;
-    host.style.setProperty("--l", String(Math.min(1, left / FADE)));
-    host.style.setProperty("--r", String(Math.min(1, (max - left) / FADE)));
-    setScrolls(max > 0);
-    setBefore(along > 4);
-    setAfter(max - along > 4);
+    const edges = tagEdges(host, flip);
+    setScrolls(edges.scrolls);
+    setBefore(edges.before);
+    setAfter(edges.after);
   };
   const page = (direction: 1 | -1) =>
     glide((aim ?? offset()) + direction * Math.max(160, host.clientWidth * 0.7));
@@ -287,7 +283,7 @@ export function Tags<T extends Tag>(props: {
   };
 
   onSettled(() => {
-    flip = getComputedStyle(host).direction === "rtl" ? -1 : 1;
+    flip = flipOf(host);
     const sizes = new ResizeObserver(measure);
     sizes.observe(host);
     sizes.observe(row);
@@ -348,7 +344,7 @@ export function Tags<T extends Tag>(props: {
   );
 
   return (
-    <div class={styles.wrap}>
+    <div class={styles.wrap} data-tags="">
       <div
         ref={host}
         class={styles.host}
@@ -367,7 +363,7 @@ export function Tags<T extends Tag>(props: {
       >
         <div ref={row} class={styles.row} data-scrolls={scrolls() ? "" : undefined}>
           <Show when={props.lead}>
-            <span class={styles.lead}>
+            <span class={styles.lead} data-lead-word="">
               <Text variant="small" as="span">
                 {props.lead}
               </Text>
@@ -384,6 +380,7 @@ export function Tags<T extends Tag>(props: {
             {(tag, index) => (
               <span
                 class={[styles.tag, coinHost]}
+                data-colors={tag().colors?.join(" ") ?? ""}
                 data-quiet={tag().disabled ? "" : undefined}
                 data-open={props.open === index || props.state ? "" : undefined}
               >

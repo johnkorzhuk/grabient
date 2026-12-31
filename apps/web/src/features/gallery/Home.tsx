@@ -38,12 +38,13 @@ import { AppPage } from "../../app/Frames.tsx";
 import { useNavigating } from "../../app/navigation.ts";
 import { OfflineList } from "../../app/OfflineList.tsx";
 import { heading, relTo } from "../../lib/page-meta.ts";
+import { sayPaint } from "../../lib/palette.ts";
 import { account, isAdmin, sessionReady } from "../account/session.ts";
 import { ownerLabel } from "../collections/drawing.ts";
 import { createFit } from "../collections/fit.ts";
 import { collectionGone, paletteGone } from "../collections/overlay.ts";
 import type { CollectionPage, CollectionSummary } from "../collections/types.ts";
-import { AppearanceContext, inView } from "../list/appearance.ts";
+import { AppearanceContext, AS_SAVED, inView } from "../list/appearance.ts";
 import { adLead } from "../list/ListAd.tsx";
 import { createSearchFit } from "../search/fit.ts";
 import { createPicture } from "../search/picture.ts";
@@ -60,7 +61,7 @@ import { ListHeading } from "./ListHeading.tsx";
 import { Made } from "./Made.tsx";
 import { readerOrder, recallOrder } from "./order.ts";
 import { createGalleryPage, GalleryContext } from "./page.tsx";
-import { type Failed, failed, homeCollectionsQuery, homeHeadQuery } from "./queries.ts";
+import { asksReader, type Failed, failed, homeCollectionsQuery, homeHeadQuery } from "./queries.ts";
 import { HOT_PALETTES, SEARCH_PALETTES } from "./schema.ts";
 import { sortSearch } from "./sort.ts";
 import { metaPage, searchedName, searchedTitle } from "./titles.ts";
@@ -305,7 +306,13 @@ export function Home(props: { params: ListParams }) {
     <GalleryContext value={page}>
       <AppPage feed floats bare={page.chosen.open()}>
         {/* the page stays mounted and out of sight under the export screen, so Close returns to the same depth */}
-        <main id="main" class={styles.page} hidden={page.chosen.open()}>
+        <main
+          id="main"
+          class={styles.page}
+          data-wake={asksReader(head.data) || asksReader(first.data) ? "" : undefined}
+          data-paint={words() ? sayPaint(homePaint(palettes(), groups(), AS_SAVED)) : undefined}
+          hidden={page.chosen.open()}
+        >
           <Find
             surface="home"
             placeholder={t("Search palettes and collections")}
@@ -492,7 +499,7 @@ export function Home(props: { params: ListParams }) {
               )}
             </NoHydration>
           </div>
-          <div class={styles.mark} ref={feed.mark} aria-hidden="true" />
+          <div class={styles.mark} ref={feed.mark} data-mark="" aria-hidden="true" />
           <div class={styles.status}>
             <Status
               error={!!headError() || !!firstError() || !!feed.reason() || !!page.line()?.error}

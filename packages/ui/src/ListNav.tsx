@@ -1,11 +1,12 @@
 import { Show } from "solid-js";
+import { ALL_FRAMES, type Frame, frameWords } from "./frames.ts";
 import { msg, t } from "./i18n.ts";
 import styles from "./ListNav.module.css";
 import { Segmented } from "./Segmented.tsx";
 
 export type Section = "palettes" | "collections";
 export type Order = "popular" | "rising" | "saved";
-export type Frame = "1w" | "3m" | "1y";
+export type { Frame } from "./frames.ts";
 
 const SECTIONS: readonly { value: Section; label: string }[] = [
   { value: "palettes", label: msg("Palettes") },
@@ -16,11 +17,6 @@ const ORDERS: readonly { value: Order; label: string }[] = [
   { value: "rising", label: msg("Rising", "order") },
   { value: "saved", label: msg("Saved", "order") }
 ];
-const FRAMES: Readonly<Record<Frame, { short: string; name: string }>> = {
-  "1w": { short: msg("1w", "frame"), name: msg("Rising, 1 week") },
-  "3m": { short: msg("3m", "frame"), name: msg("Rising, 3 months") },
-  "1y": { short: msg("1y", "frame"), name: msg("Rising, 1 year") }
-};
 
 /** The lists' row: the section (Palettes or Collections), then the order (Popular, Rising, Saved). The home shows the
     sections alone with neither chosen, and keeps the order's room so its cards stand where a list's do. Given
@@ -61,14 +57,13 @@ export function ListNav(props: {
       };
     });
   const frames = () =>
-    (Object.keys(FRAMES) as Frame[])
-      .filter(f => !props.frames || props.frames.includes(f) || f === props.frame)
-      .map(f => t(FRAMES[f].short, { $context: "frame" }));
+    ALL_FRAMES.filter(f => !props.frames || props.frames.includes(f) || f === props.frame).map(
+      f => frameWords(f).short
+    );
   const orders = () =>
     ORDERS.map(o => {
-      const frame = o.value === "rising" && props.frame ? FRAMES[props.frame] : null;
+      const frame = o.value === "rising" && props.frame ? frameWords(props.frame) : null;
       const label = t(o.label, { $context: "order" });
-      const detail = frame && t(frame.short, { $context: "frame" });
       const href = props.orderHref?.(o.value);
       return {
         value: o.value,
@@ -76,8 +71,8 @@ export function ListNav(props: {
         href,
         rel: href ? props.rel?.(href) : undefined,
         disabled: !!props.disabled?.(o.value),
-        ...(frame && detail
-          ? { detail, forms: frames(), name: `${label} ${detail}, ${t(frame.name)}` }
+        ...(frame
+          ? { detail: frame.short, forms: frames(), name: `${label} ${frame.short}, ${frame.name}` }
           : {})
       };
     });

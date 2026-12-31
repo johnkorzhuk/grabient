@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, NoHydration, Show } from "solid-js";
 import { announce } from "./announce.ts";
 import { createDone } from "./done.ts";
 import styles from "./FormatStrip.module.css";
@@ -198,30 +198,33 @@ export function FormatStrip(props: FormatStripProps) {
       role="group"
       aria-label={t(GROUP[mode()])}
     >
-      <For each={layers()} keyed={false}>
-        {layer => (
-          <span class={styles.row} data-unseen="" aria-hidden="true">
-            <Show when={turns()}>
-              <span class={styles.chip} data-mode="">
-                <Icon name="copy" size={glyph()} />
-              </span>
-            </Show>
-            <For each={layer()} keyed={false}>
-              {place => (
-                <span class={styles.chip}>
-                  <Icon name={ICON[place()[0]]} size={glyph()} />
-                  {name(place()[0], place())}
+      {/* nothing in them is pressed or changes, so a page that takes up what the server drew leaves them as they are */}
+      <NoHydration>
+        <For each={layers()} keyed={false}>
+          {layer => (
+            <span class={styles.row} data-unseen="" aria-hidden="true">
+              <Show when={turns()}>
+                <span class={styles.chip} data-mode="">
+                  <Icon name="copy" size={glyph()} />
                 </span>
-              )}
-            </For>
-            <Show when={swatched()}>
-              <span class={styles.chip} data-square="">
-                <Icon name="swatches" size={glyph()} />
-              </span>
-            </Show>
-          </span>
-        )}
-      </For>
+              </Show>
+              <For each={layer()} keyed={false}>
+                {place => (
+                  <span class={styles.chip}>
+                    <Icon name={ICON[place()[0]]} size={glyph()} />
+                    {name(place()[0], place())}
+                  </span>
+                )}
+              </For>
+              <Show when={swatched()}>
+                <span class={styles.chip} data-square="">
+                  <Icon name="swatches" size={glyph()} />
+                </span>
+              </Show>
+            </span>
+          )}
+        </For>
+      </NoHydration>
       <span class={styles.row}>
         <Show when={turns()}>
           <button

@@ -133,20 +133,30 @@ describe("the sheet's panes", () => {
 describe("the sheet", () => {
   test("the sheet is a section named by its title, with its collections, figures, code and list in place", async () => {
     const { PaletteSheet } = await import("../src/PaletteSheet.tsx");
+    const { SheetFigures, SheetLine, SheetList } = await import("../src/PaletteSheetParts.tsx");
     const html = renderToString(() => (
       <PaletteSheet
         title="Gold, coral and lilac"
         actions={<button type="button">like</button>}
         resting
-        collections={[
-          { title: "Sunset gradients", href: "/c/sunset", colors: ["#ff0000"] },
-          { title: "Kept offline" }
-        ]}
-        sources={[{ id: "seed", label: "Seed", text: () => "kSeed" }]}
-        colors={hexes.map(hex => ({ hex }))}
-        order={<span>order</span>}
+        line={
+          <SheetLine
+            collections={[
+              { title: "Sunset gradients", href: "/c/sunset", colors: ["#ff0000"] },
+              { title: "Kept offline" }
+            ]}
+          />
+        }
+        figures={
+          <SheetFigures
+            sources={[{ id: "seed", label: "Seed", text: () => "kSeed" }]}
+            colors={hexes.map(hex => ({ hex }))}
+          />
+        }
       >
-        <p>similar</p>
+        <SheetList order={<span>order</span>}>
+          <p>similar</p>
+        </SheetList>
       </PaletteSheet>
     ));
     expect(html).toMatch(

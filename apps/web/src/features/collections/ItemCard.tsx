@@ -4,9 +4,9 @@ import { FormatStrip, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
 import { PaletteCard } from "@grabient/ui/PaletteCard.tsx";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
-import { relTo, relToPalette } from "../../lib/page-meta.ts";
-import { type Drawn, hexesOf } from "../../lib/palette.ts";
+import { type Drawn, hexesOf, sayOwn } from "../../lib/palette.ts";
 import { shownError } from "../../lib/query.ts";
+import { relTo, relToPalette } from "../../lib/rel.ts";
 import { likeCount, liked, noteCounts, readLikeCounts, toggleLike } from "../account/likes.ts";
 import { askFacts } from "../editor/page.ts";
 import { askCredit, creditName, creditOf } from "../gallery/credit.ts";
@@ -36,7 +36,7 @@ export function ItemCard(props: {
   likes: number;
   readAt: number;
   /** the collection the card is in, which an admin's like is told and its palette's page names it by */
-  collection: string;
+  collection?: string;
   /** the page, and where on it the card stands, read at a press */
   place: () => UsePlace;
   at: () => UseAt;
@@ -72,12 +72,13 @@ export function ItemCard(props: {
     const { style, steps, angle } = shown();
     toggleLike(seed(), !liked(seed()), {
       view: { style, steps, angle },
-      collectionId: props.collection
+      ...(props.collection ? { collectionId: props.collection } : {})
     }).catch((reason: unknown) => props.note(shownError(reason, msg("Couldn't save.")), true));
   };
   return (
     <PaletteCard
       seed={seed()}
+      own={sayOwn(props.own)}
       name={props.words?.title ?? nameOf(shown())}
       stops={hexesOf(picture())}
       style={picture().style}
@@ -104,7 +105,7 @@ export function ItemCard(props: {
         askCredit(seed());
       }}
       onOpen={() => {
-        rememberOpening(seed(), props.collection);
+        if (props.collection) rememberOpening(seed(), props.collection);
         useOpened(props.place(), shown(), props.at());
       }}
       collect={<CollectPress collect={collect} />}

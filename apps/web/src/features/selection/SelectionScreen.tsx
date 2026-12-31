@@ -314,14 +314,17 @@ export function createSelectionScreen(page: {
   shell?.paint(() => (open() ? selection() : null));
   shell?.keys(() => [{ key: "Escape", label: msg("Close selection"), run: close, when: open }]);
 
-  const previews = createMemo(() =>
-    selection().map(item => ({
-      id: item.id,
-      name: nameOf(item),
-      stops: hexesOf(item),
-      style: item.style,
-      angle: item.angle
-    }))
+  /* made once the screen draws them, never as a press adds one to the selection: each is named by its colors */
+  const previews = createMemo(
+    () =>
+      selection().map(item => ({
+        id: item.id,
+        name: nameOf(item),
+        stops: hexesOf(item),
+        style: item.style,
+        angle: item.angle
+      })),
+    { lazy: true }
   );
   const copy = (format: Format) =>
     copySelection(selection(), settings(), format, auto()).then(
@@ -378,10 +381,18 @@ export function createSelectionScreen(page: {
     /** Selection alone, once something is in it, where a page stands it among presses of its own */
     press,
     /** the end of the page's row of lists: Selection, once something is in it */
-    button: () => <span class={styles.end}>{press()}</span>,
+    button: () => (
+      <span class={styles.end} data-selected="end">
+        {press()}
+      </span>
+    ),
     /** a phone's: the same, floating at the foot of the screen */
     float: () => (
-      <span class={styles.float} data-floor={selection().length && !open() ? "" : undefined}>
+      <span
+        class={styles.float}
+        data-selected="float"
+        data-floor={selection().length && !open() ? "" : undefined}
+      >
         {press()}
       </span>
     ),

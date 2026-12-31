@@ -1,5 +1,7 @@
 import { DEFAULT_LOCALE, isLocale, type Locale, localizePath } from "@grabient/i18n";
+import { groupsList } from "../features/collections/params.ts";
 import { homePage } from "../features/gallery/address.ts";
+import { readListView, viewParams } from "../features/list/appearance.ts";
 import { BUILD } from "../lib/build.ts";
 import { BROWSER_ONLY } from "../lib/links.ts";
 import { listWords } from "../lib/words.ts";
@@ -61,6 +63,32 @@ const RULES: readonly KeyRule[] = [
               ...(isLocale(lang) && lang !== DEFAULT_LOCALE ? { lang } : {})
             })
       });
+    }
+  },
+  // a page's groups as markup, the home's or a list's in its order: its words, its page, where in it they start, the view and the language they are drawn in
+  {
+    match: path => path === "/api/groups",
+    query: params => {
+      const asked = params.get("q") ?? "";
+      const q = listWords(asked);
+      const lang = params.get("lang");
+      const list = groupsList(params);
+      const kept = new URLSearchParams({
+        ...(q ? { q } : asked.trim() ? { refused: "1" } : {}),
+        page: String(list?.page ?? homePage(params)),
+        from: String(Math.max(0, Number.parseInt(params.get("from") ?? "0", 10) || 0)),
+        ...(isLocale(lang) && lang !== DEFAULT_LOCALE ? { lang } : {})
+      });
+      if (list) {
+        kept.set("sort", list.sort);
+        kept.set("limit", String(list.limit));
+        if (list.frame) kept.set("frame", list.frame);
+      }
+      for (const [name, value] of Object.entries(
+        viewParams(readListView(Object.fromEntries(params)))
+      ))
+        if (value !== undefined) kept.set(name, String(value));
+      return kept;
     }
   },
   { match: path => path === "/api/frames", query: none },

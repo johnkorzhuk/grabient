@@ -34,7 +34,7 @@ export const liked = (seed: string): boolean => heartOn(seed);
 
 // a count is asked for again this long after it was read, and a liked palette's after this, since another device of
 // the account may have liked it since the page read it
-const COUNT_FRESH_MS = 300_000;
+export const COUNT_FRESH_MS = 300_000;
 const LIKED_RECOUNT_MS = 10_000;
 const COUNTS_KEPT = 2048;
 const COUNTS_ASKED = 96;

@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "@solidjs/web";
 import { describe, expect, test } from "vitest";
-import { eased, glide, irisPixel, irisToward, momentOf } from "./AdScene.tsx";
+import { eased, momentOf } from "./AdScene.tsx";
+import { glide, irisPixel, irisToward } from "./ad-eye.ts";
 import { adHref, ListAd } from "./ListAd.tsx";
 import { PARTS } from "./pixeleye/boxes.ts";
 

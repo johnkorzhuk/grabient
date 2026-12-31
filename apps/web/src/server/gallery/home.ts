@@ -1,7 +1,7 @@
 import { waitUntil } from "cloudflare:workers";
 import type { Env } from "@grabient/server/env.ts";
 import { flagOff } from "@grabient/server/flags/flags.ts";
-import { COLLECTION_LIMIT } from "../../features/collections/params.ts";
+import { COLLECTION_LIMIT, type CollectionListParams } from "../../features/collections/params.ts";
 import type { CollectionPage } from "../../features/collections/types.ts";
 import { HOT_PALETTES, type HomeHead, SEARCH_PALETTES } from "../../features/gallery/schema.ts";
 import { sortSearch } from "../../features/gallery/sort.ts";
@@ -69,6 +69,16 @@ export async function homeCollections(
     { sort: words ? "popular" : "hot", query: words, page, limit: COLLECTION_LIMIT },
     { model: !!words, request, ctx: { waitUntil }, lang }
   );
+}
+
+/** A page of the public collections as their list shows it, in a language. */
+export async function listedCollections(
+  env: Env,
+  request: Request,
+  list: CollectionListParams,
+  lang: TranslatedLocale | null
+): Promise<CollectionPage> {
+  return publicCollections(env, list, { model: !!list.query, request, ctx: { waitUntil }, lang });
 }
 
 /** The Rising frames an admin has left on: the week's always, three months and a year by their flags. */

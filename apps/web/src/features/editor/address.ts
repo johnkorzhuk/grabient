@@ -3,7 +3,7 @@
    The Worker answers any other spelling with a 301 to `seedAddress` (server/canonical.ts), and the editor rewrites its
    entry in place as the palette changes. */
 import { decodePalette, encodePalette, type Palette } from "@grabient/engine";
-import { LOCKS, type Lock } from "@grabient/engine/edits.ts";
+import { LOCKS, type Lock } from "@grabient/engine/locks.ts";
 import {
   type ParamReader,
   parseView,

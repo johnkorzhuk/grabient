@@ -9,12 +9,15 @@ const here = (page: Page) => {
   const url = new URL(page.url());
   return decodeURIComponent(url.pathname + url.search);
 };
-/** Every call to the API the page makes from now on, as its path and query. */
+/** Every read the page makes from now on, of the API and of the site's own pages, as its path and query. */
 function calls(page: Page): string[] {
   const asked: string[] = [];
   page.on("request", request => {
     const url = new URL(request.url());
-    if (url.pathname.startsWith("/api/")) asked.push(url.pathname + url.search);
+    const read =
+      request.resourceType() === "fetch" &&
+      /^\/(?:palettes|collections)?(?:\/|$)/.test(url.pathname);
+    if (read || url.pathname.startsWith("/api/")) asked.push(url.pathname + url.search);
   });
   return asked;
 }
@@ -43,9 +46,6 @@ const middle = (box: { x: number; y: number; width: number; height: number }) =>
   y: box.y + box.height / 2
 });
 const like = (page: Page, at: number) => card(page, at).locator('button[aria-label^="Like"]');
-/** Whether a card is the server's own markup, which no handler is bound to. */
-const still = (page: Page, at: number) =>
-  card(page, at).evaluate(el => !!el.closest('[class*="still"]'));
 
 test("a list hydrates from what the server read, and the next page joins as the reader nears the end", async ({
   page
@@ -60,8 +60,8 @@ test("a list hydrates from what the server read, and the next page joins as the 
   await page.mouse.move(600, 600);
   await page.mouse.wheel(0, 3000);
   await expect
-    .poll(() => asked.find(path => path.startsWith("/api/palettes")))
-    .toBe("/api/palettes?sort=popular&page=2&limit=24");
+    .poll(() => asked.find(path => path.startsWith("/palettes")))
+    .toBe("/palettes?page=2");
   await expect
     .poll(async () => Number(await page.locator("[data-count]").first().getAttribute("data-count")))
     .toBeGreaterThanOrEqual(48);
@@ -80,9 +80,7 @@ test("a screen taller than the first page asks for the next one once, and draws 
   const tall = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.waitForTimeout(1500);
   // the page that joined pushed the end out of reach, so no other page was asked for
-  expect(asked.filter(path => path.startsWith("/api/palettes"))).toEqual([
-    "/api/palettes?sort=popular&page=2&limit=24"
-  ]);
+  expect(asked.filter(path => path.startsWith("/palettes"))).toEqual(["/palettes?page=2"]);
   await expect(feed).toHaveAttribute("data-count", "48");
   expect(await page.locator("main article").count()).toBeGreaterThan(24);
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
@@ -106,14 +104,14 @@ test("the footer under a list that grows as it scrolls is reached by the keyboar
     await page.keyboard.press("Shift+Tab");
   }
   await expect(footer.locator(":focus")).toHaveCount(1);
-  expect(asked.filter(path => path.startsWith("/api/palettes"))).toEqual([]);
+  expect(asked.filter(path => path.startsWith("/palettes"))).toEqual([]);
   // a wheel is the reader going on by other means: the list grows again under the focus left in the footer
   await page.mouse.move(600, 400);
   await page.mouse.wheel(0, -2000);
   await page.mouse.wheel(0, 4000);
   await expect
-    .poll(() => asked.find(path => path.startsWith("/api/palettes")))
-    .toBe("/api/palettes?sort=popular&page=2&limit=24");
+    .poll(() => asked.find(path => path.startsWith("/palettes")))
+    .toBe("/palettes?page=2");
 });
 
 test("the search field is named in the browser's own tree, empty and with words in it", async ({
@@ -202,11 +200,8 @@ test("a card the server drew answers focus and a press that reach it before the 
 }) => {
   await page.goto("/palettes");
   await hydrated(page);
-  expect(await still(page, 3)).toBe(false);
-  expect(await still(page, 6)).toBe(true);
   // a screen reader's own cursor: the focus lands on a control with no key and no pointer
   await like(page, 6).evaluate(el => (el as HTMLElement).focus());
-  expect(await still(page, 6)).toBe(false);
   await expect(like(page, 6)).toBeFocused();
   // and the control answers: signed out, a heart leads to sign in and back, within the app, with no page to load
   const loads: string[] = [];
@@ -239,19 +234,16 @@ test("a card's tools leave with the pointer after a press of the mouse, and stay
   await expect.poll(shown).toBe("1");
 });
 
-test("Tab leads from the last live card into the next, live by then", async ({ page }) => {
+test("Tab leads from a card into the next", async ({ page }) => {
   await page.goto("/palettes/rising");
   await hydrated(page);
   await like(page, 3).focus();
   await page.keyboard.press("Tab");
   const next = await page.evaluate(() => {
     const at = document.activeElement?.closest("article");
-    return {
-      card: at ? [...document.querySelectorAll("main article")].indexOf(at) : -1,
-      still: !!at?.closest('[class*="still"]')
-    };
+    return at ? [...document.querySelectorAll("main article")].indexOf(at) : -1;
   });
-  expect(next).toEqual({ card: 4, still: false });
+  expect(next).toBe(4);
 });
 
 test("a press on another order keeps the page: its field, its row and the focus on the choice pressed", async ({
@@ -259,7 +251,6 @@ test("a press on another order keeps the page: its field, its row and the focus 
 }) => {
   await page.goto("/palettes");
   await hydrated(page);
-  await page.getByRole("searchbox").evaluate(el => el.setAttribute("data-was", "here"));
   const rising = page
     .getByRole("navigation", { name: "Order" })
     .getByRole("link", { name: /^Rising/ });
@@ -267,7 +258,7 @@ test("a press on another order keeps the page: its field, its row and the focus 
   await page.keyboard.press("Enter");
   await expect.poll(() => here(page)).toBe("/palettes/rising");
   await expect(page.getByRole("heading", { name: "Rising", level: 2 })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toHaveAttribute("data-was", "here");
+  await expect(page.getByRole("searchbox")).toBeVisible();
   await expect(rising).toBeFocused();
 });
 

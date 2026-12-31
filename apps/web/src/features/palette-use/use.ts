@@ -143,8 +143,17 @@ function whenPresent(run: () => void) {
   held = [...held.slice(-9), run];
 }
 
+/* the collection the server's own page was counted for, as the page's components are about to take its place */
+let counted = "";
+/** A collection's page as the server drew it, counted already, wakes: its components count it no second time. */
+export const seenStill = (slug: string): void => {
+  counted = slug;
+};
 /** A public collection's page, seen. */
 export function useCollectionSeen(slug: string): void {
   if (isServer) return;
+  const again = counted === slug;
+  counted = "";
+  if (again) return;
   whenPresent(() => send({ action: "view", surface: "collection", collection: slug, items: [] }));
 }

@@ -46,6 +46,17 @@ The route's loader fills the cache and returns nothing, so the data is sent once
 component reads `useQuery(() => listQuery(search()))` under a `<Loading>`. The server renders from the direct read,
 hydration fetches nothing, and a later navigation, or a hover's preload, GETs the API route, which the edge caches.
 
+The home, the palette lists and their searches, and the collections are the server's to draw (`src/features/reading/`).
+The browser keeps each of these pages as its document has it, on the first load and on every move inside the site, and
+answers what a reader does there without drawing it again; a card's own component takes the card's place once it is
+reached. A page's own components load in the browser only where all of it has to be alive, as an account's is, and then
+read as above. What the server read for such a page is in its document once, as the page itself.
+
+A palette's page is the editor (`src/features/editor/`). The server draws its first screen, which the browser takes up
+where it stands, and the static page for crawlers and readers without JavaScript before it. The side's rows, the sheet
+and what makes the copies and files are code of their own, each asked for once the first screen is live (`page.ts`,
+`late.ts`).
+
 A page that does not exist throws `notFound()`; the root route alone has a not-found component. A page route with one of
 its own would turn a render error into an empty 200.
 

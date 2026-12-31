@@ -21,10 +21,12 @@ import {
   Show
 } from "solid-js";
 import { type PickMode, pickModeOf } from "./Keyframes.tsx";
+import { onPaper } from "./live.ts";
 import { watchSize } from "./measure.ts";
 import styles from "./Plot.module.css";
 import { SLOP } from "./press.ts";
 import { size } from "./tokens.ts";
+import { inTurn } from "./turns.ts";
 
 /* One axis of a palette as a plot that is its own control: ink on paper, and under the line of an amount (lightness,
    chroma) a wash of color that thins toward the floor. A keyframe's dot is a thumb in its own color that drags up and
@@ -148,15 +150,10 @@ export function Plot(props: PlotProps) {
     `path("${line(data().samples.map(s => [x(s.t), yOf(outOf(s)) - PAD]))}L${x(1).toFixed(1)},${inner()}L0,${inner()}Z")`;
   /* Each pixel is the color as the curve draws it, found with less search since it is drawn again at every move of a
      drag. Under chroma a column shares a lightness and a hue, so the most chroma the screen shows there is found once;
-     under lightness each pixel's own most is found in 12 steps, well under a step of 8 bits. One image, kept. It is
-     drawn at once, and at most once more in the same frame, with the last palette: a key held down asks for a palette
-     faster than the screen shows them, and the ones between are never seen. */
+     under lightness each pixel's own most is found in 12 steps, well under a step of 8 bits. One image, kept. The
+     first is drawn with the plot; each after it follows the frame that shows the change, in a turn of its own, so a
+     press or a drag never waits for it, and the palettes between two turns are never drawn. */
   let image: ImageData | undefined;
-  let frame = 0;
-  let next: readonly [Axis, Palette, number] | null = null;
-  onCleanup(() => {
-    if (frame) cancelAnimationFrame(frame);
-  });
   const paintWash = ([axis, P, cTop]: readonly [Axis, Palette, number]) => {
     if (wash.width !== COLS) wash.width = COLS;
     if (wash.height !== ROWS) wash.height = ROWS;
@@ -182,24 +179,23 @@ export function Plot(props: PlotProps) {
     }
     ctx.putImageData(image, 0, 0);
   };
-  const later = () => {
-    frame = 0;
-    if (next) paintWash(next);
-    next = null;
+  let wanted: Parameters<typeof paintWash>[0] | null = null;
+  const washAgain = () => {
+    if (wanted) paintWash(wanted);
   };
   createEffect(
     () => (amount() ? ([props.axis, props.palette, scale().cTop] as const) : null),
     now => {
-      if (!now) return;
-      if (frame) {
-        next = now;
-        return;
-      }
-      paintWash(now);
-      frame = requestAnimationFrame(later);
+      const first = !wanted;
+      wanted = now;
+      if (first) washAgain();
+      else inTurn(washAgain, true);
     }
   );
-  onCleanup(() => clearTimeout(resting));
+  onCleanup(() => {
+    wanted = null;
+    clearTimeout(resting);
+  });
   const held = (i: number) => props.selection.includes(i);
   const whole = () => props.selection.length === 0;
   const shown = (i: number) => props.axis !== "h" || !!data().anchors[i]?.chromatic;
@@ -569,8 +565,12 @@ export function Plot(props: PlotProps) {
       if (p.late || (p.mode === "one" && p.wasHeld)) props.onPick(p.i, p.late ? p.mode : "one");
     }
   };
+  const measure = () => setWidth(host.clientWidth || 480);
+  createEffect(onPaper, (on, was) => {
+    if (on || was) measure();
+  });
   onSettled(() => {
-    const stop = watchSize(host, () => setWidth(host.clientWidth || 480));
+    const stop = watchSize(host, measure);
     /* A finger with hold of a dot drags it. The page keeps every other touch, one not yet seen to mean a dot with them,
        and two fingers, which it may zoom with if the first has not moved yet. A browser asks until it scrolls, which is
        later than a finger is judged. */

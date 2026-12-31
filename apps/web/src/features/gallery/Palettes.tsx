@@ -37,13 +37,13 @@ import { useNavigating } from "../../app/navigation.ts";
 import { OfflineList } from "../../app/OfflineList.tsx";
 import { DEFAULT_FRAME, nextFrame, type RisingFrame } from "../../lib/orders.ts";
 import { heading, relTo } from "../../lib/page-meta.ts";
-import { hexesOf } from "../../lib/palette.ts";
+import { hexesOf, sayPaint } from "../../lib/palette.ts";
 import { account, isAdmin, loginHref, sessionReady } from "../account/session.ts";
 import { onAccountChange } from "../account/state.ts";
 import { ownerLabel } from "../collections/drawing.ts";
 import { paletteGone } from "../collections/overlay.ts";
 import { collectionsQuery } from "../collections/queries.ts";
-import { AppearanceContext, inView } from "../list/appearance.ts";
+import { AppearanceContext, AS_SAVED, inView } from "../list/appearance.ts";
 import { adLead } from "../list/ListAd.tsx";
 import { createSearchFit } from "../search/fit.ts";
 import { PictureSampler } from "../search/PictureSampler.tsx";
@@ -61,7 +61,7 @@ import { ListHeading } from "./ListHeading.tsx";
 import { Made } from "./Made.tsx";
 import { readerOrder, rememberOrder } from "./order.ts";
 import { createGalleryPage, GalleryContext } from "./page.tsx";
-import { type Failed, failed, framesQuery } from "./queries.ts";
+import { asksReader, type Failed, failed, framesQuery } from "./queries.ts";
 import type { PaletteItem } from "./schema.ts";
 import { sortSearch } from "./sort.ts";
 import { keptPage, type ListSource, type Page, pageView, readPage } from "./sources.ts";
@@ -407,7 +407,13 @@ export function Palettes(props: { place: ListPlace }) {
     <GalleryContext value={page}>
       <AppPage feed floats bare={page.chosen.open()}>
         {/* the page stays mounted and out of sight under the export screen, so Close returns to the same depth */}
-        <main id="main" class={styles.page} hidden={page.chosen.open()}>
+        <main
+          id="main"
+          class={styles.page}
+          data-wake={asksReader(head()) ? "" : undefined}
+          data-paint={made().length ? sayPaint(paintOf(items(), AS_SAVED)) : undefined}
+          hidden={page.chosen.open()}
+        >
           <Find
             surface="palettes"
             placeholder={t("Search palettes")}
@@ -587,7 +593,7 @@ export function Palettes(props: { place: ListPlace }) {
                   />
                 </Show>
               </Loading>
-              <div class={styles.mark} ref={feed.mark} aria-hidden="true" />
+              <div class={styles.mark} ref={feed.mark} data-mark="" aria-hidden="true" />
               <div class={styles.status}>
                 <Status error={!!headError() || !!feed.reason() || !!page.line()?.error}>
                   {message() || said()}

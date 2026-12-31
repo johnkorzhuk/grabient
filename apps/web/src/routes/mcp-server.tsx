@@ -5,12 +5,13 @@ import { footerLinks, navLinks, siteFacts } from "../app/site.ts";
 import { isAdmin } from "../features/account/session.ts";
 import { McpServerPage } from "../features/connect/McpServer.tsx";
 import { PAGE } from "../lib/cache.ts";
-import { pageHead, siteOrigin } from "../lib/page-meta.ts";
+import { pageHeadOf } from "../lib/head.ts";
+import { siteOrigin } from "../lib/page-meta.ts";
 
 export const Route = createFileRoute("/mcp-server")({
   staticData: { frame: "brand", still: true },
   headers: () => PAGE,
-  head: () => pageHead({ kind: "mcp" }),
+  head: pageHeadOf({ kind: "mcp" }),
   component: McpServer
 });
 

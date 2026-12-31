@@ -87,6 +87,7 @@ export function CollectionGroup<T>(props: {
               class={styles.title}
               href={props.href}
               rel={props.rel}
+              data-tip={words()}
               ref={tooltip(words)}
               onPointerEnter={() => props.onIntent?.()}
               onFocus={() => props.onIntent?.()}

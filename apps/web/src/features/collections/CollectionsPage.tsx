@@ -40,13 +40,14 @@ import { OfflineList } from "../../app/OfflineList.tsx";
 import { ShellContext } from "../../app/shell.ts";
 import { DEFAULT_FRAME, framePath, nextFrame, type Order } from "../../lib/orders.ts";
 import { heading, relTo } from "../../lib/page-meta.ts";
-import { hexesOf } from "../../lib/palette.ts";
+import { hexesOf, sayPaint } from "../../lib/palette.ts";
 import { type Failed, failed } from "../../lib/query.ts";
 import { account, isAdmin, loginHref, sessionReady } from "../account/session.ts";
 import { minuteOf, relativeAge } from "../gallery/drawing.ts";
 import { createFeed, inPlace, joinNext } from "../gallery/feed.ts";
 import { ListHeading } from "../gallery/ListHeading.tsx";
-import { framesQuery } from "../gallery/queries.ts";
+import { asksReader, framesQuery } from "../gallery/queries.ts";
+import { AS_SAVED } from "../list/appearance.ts";
 import { adLead } from "../list/ListAd.tsx";
 import { searchedHere } from "../search/count.ts";
 import { PictureSampler } from "../search/PictureSampler.tsx";
@@ -255,6 +256,8 @@ export function CollectionsPage(props: {
   });
   /* after the selection's own, so this one stands: the selection while its screen is shown, else the page's palettes */
   shell.paint(() => (sel.open() ? selection() : listPaint(items(), place().view)));
+  /* what the frame paints, said in the page's markup: its first collections, more than the page draws */
+  const painted = () => (mine() ? undefined : sayPaint(listPaint(items(), AS_SAVED)));
   /* the list a collection opened from here leads back to */
   createEffect(place, rememberList);
 
@@ -425,6 +428,8 @@ export function CollectionsPage(props: {
       <main
         id="main"
         class={list.column}
+        data-wake={!mine() && asksReader(publicList.data) ? "" : undefined}
+        data-paint={painted()}
         hidden={sel.open()}
         aria-busy={navigating() ? "true" : "false"}
       >
@@ -518,7 +523,7 @@ export function CollectionsPage(props: {
                   )}
                 />
               </Show>
-              <div class={styles.mark} ref={feed.mark} aria-hidden="true" />
+              <div class={styles.mark} ref={feed.mark} data-mark="" aria-hidden="true" />
               <div class={styles.status}>
                 <Status error={!!headError() || !!feed.reason() || !!fieldError()}>
                   {message()}

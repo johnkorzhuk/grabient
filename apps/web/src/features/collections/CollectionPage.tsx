@@ -675,12 +675,16 @@ export function CollectionPage(props: {
       <main
         id="main"
         class={list.column}
+        /* the server's page of a private collection says it is one, which no public read tells the browser */
+        data-wake={
+          doc() && !readFailed() ? undefined : data()?.private && !readFailed() ? "private" : ""
+        }
         hidden={sel.open()}
         aria-busy={(provisional() && !readFailed()) || unknown() ? "true" : "false"}
       >
         {/* the lists' band above the row: the way back where their search stands, the tags where theirs stand */}
         <div class={list.find}>
-          <div class={styles.back}>
+          <div class={styles.back} data-back="">
             <Button size="sm" href={localHref(back())} disabled={unreachable(back())}>
               <Icon name="back" size={13} /> {t("Collections")}
             </Button>
@@ -848,7 +852,7 @@ export function CollectionPage(props: {
                             view={props.view}
                             age={relativeAge(item().createdAt, now())}
                             likes={item().likes}
-                            readAt={readAt()}
+                            readAt={data()?.countsAt ?? readAt()}
                             collection={current().slug}
                             place={place}
                             at={() => ({

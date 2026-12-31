@@ -3,9 +3,12 @@
    in its canonical form (codec.ts); the hue edits keep each step within the seed's ±540° themselves. */
 import { canonical } from "./codec.ts";
 import { sampleLCH } from "./curve.ts";
+import { LOCKS, type Lock } from "./locks.ts";
 import { clamp, clamp01, lerp, shortTurn } from "./math.ts";
 import { type Anchor, C_MAX, DH_MAX, DH_STEP, K_MAX, K_MIN, type Palette } from "./palette.ts";
 import { randomPalette } from "./random.ts";
+
+export { LOCKS, type Lock } from "./locks.ts";
 
 const mapAnchors = (P: Palette, fn: (a: Anchor, i: number) => Anchor): Palette => ({
   anchors: P.anchors.map(fn)
@@ -292,9 +295,6 @@ export function removeKeyframes(
   };
 }
 
-/** What Random can keep of a keyframe. */
-export type Lock = "l" | "c" | "h";
-export const LOCKS: readonly Lock[] = ["l", "c", "h"];
 /** Whether a roll would change nothing: every keyframe kept whole. A partial hold never is, since the rest are drawn. */
 export const lockedWhole = (locks: readonly Lock[], partial: boolean) =>
   !partial && LOCKS.every(k => locks.includes(k));

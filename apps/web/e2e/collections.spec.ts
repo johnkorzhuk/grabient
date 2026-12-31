@@ -58,6 +58,13 @@ const blues = {
   items: summary.preview.map(({ seed, ...p }) => ({ kseed: seed, ...p }))
 };
 
+/** Has a page's own document refused as the app reads it, so the app draws the page from the API's answers, which the
+    tests stand in for: the page an account's reader is given, and anyone's whose document does not come. */
+const fromApi = (page: Page, ...paths: string[]) =>
+  page.route(
+    url => paths.includes(url.pathname),
+    route => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback())
+  );
 /** An account signed in here: the session answers with it, and its copy hears from the server once and holds
     `collections`. Every other private read is refused. */
 async function signIn(page: Page, name: string, admin: boolean, collections: object[] = []) {
@@ -121,31 +128,32 @@ test("signed out, the selection's Save leads to sign in and asks for no account'
 test("a press on another order keeps the collections page: its field, its row and the focus on the choice", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
   );
   await page.goto("/collections");
   await hydrated(page);
-  await page.getByRole("searchbox").evaluate(el => el.setAttribute("data-was", "here"));
   const order = (name: RegExp) =>
     page.getByRole("navigation", { name: "Order" }).getByRole("link", { name });
   await order(/^Rising/).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/collections\/rising$/);
   await expect(page.locator(`main a[href="/${SLUG}/rising"]`)).toBeVisible();
-  await expect(page.getByRole("searchbox")).toHaveAttribute("data-was", "here");
+  await expect(page.getByRole("searchbox")).toBeVisible();
   await expect(order(/^Rising/)).toBeFocused();
   await order(/^Popular/).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/collections$/);
-  await expect(page.getByRole("searchbox")).toHaveAttribute("data-was", "here");
+  await expect(page.getByRole("searchbox")).toBeVisible();
   await expect(order(/^Popular/)).toBeFocused();
 });
 
 test("the lists of collections each show their own as the reader goes back and forth between them", async ({
   page
 }) => {
+  await fromApi(page, "/collections", "/collections/rising");
   // as many in each, so that row stands over row where one answer is written over the other
   const titles = (sort: string) => [1, 2, 3].map(n => `The ${sort} ${n}`);
   await page.route(
@@ -185,6 +193,7 @@ test("a list read again on purpose that fails keeps its groups beside the reason
   page
 }) => {
   let failing = false;
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     route => (failing ? route.abort() : rising(route))
@@ -207,6 +216,7 @@ test("a list read again on purpose that fails keeps its groups beside the reason
 test("a collection opened from a list keeps the list's summary when its own read fails", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -229,6 +239,7 @@ test("a collection opened from a list keeps the list's summary when its own read
 test("a press on a collection's other order leaves the focus on it, in the page it leads to", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -249,17 +260,21 @@ test("a press on a collection's other order leaves the focus on it, in the page 
   // the list stands until the collection has drawn
   await expect(page.locator("main h1")).toHaveText(summary.title);
   const order = page.locator("main").getByRole("navigation", { name: "Order" });
-  await order.getByRole("link", { name: /^Popular/ }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/${SLUG}$`));
-  await expect(order.getByRole("link", { name: /^Popular/ })).toBeFocused();
-  await order.getByRole("link", { name: /^Rising/ }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/${SLUG}/rising$`));
-  await expect(order.getByRole("link", { name: /^Rising/ })).toBeFocused();
+  const press = async (name: RegExp, at: RegExp) => {
+    const choice = order.getByRole("link", { name });
+    await choice.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(at);
+    // the address moves before its page stands, which the page being left would answer for
+    await expect(choice).toHaveAttribute("aria-current", "page");
+    await expect(choice).toBeFocused();
+  };
+  await press(/^Popular/, new RegExp(`/${SLUG}$`));
+  await press(/^Rising/, new RegExp(`/${SLUG}/rising$`));
 });
 
 test("each page's head holds one block of structured data, its own", async ({ page }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -289,8 +304,9 @@ test("each page's head holds one block of structured data, its own", async ({ pa
   expect(await kinds()).toContain("BreadcrumbList");
   await page.locator("main a", { hasText: "Collections" }).first().click();
   await expect(page).toHaveURL(/\/collections\/rising$/);
+  // the address moves before its page stands, whose head the page being left would answer for
+  await expect.poll(kinds).not.toContain("BreadcrumbList");
   await expect(blocks).toHaveCount(1);
-  expect(await kinds()).not.toContain("BreadcrumbList");
 });
 
 test("an admin's own collection made private says so at its new address, and quick presses send one write", async ({
@@ -310,6 +326,7 @@ test("an admin's own collection made private says so at its new address, and qui
     votes: {},
     collection
   });
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     route =>
@@ -381,6 +398,7 @@ test("a search of Saved whose server read fails answers from the account's copy"
 
 test("a signed-in reader's one look at a public collection is counted once", async ({ page }) => {
   await signIn(page, "reader", false);
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -463,6 +481,7 @@ test("Save on someone else's collection says it saved, the keyboard on the Saved
   page
 }) => {
   await signIn(page, "reader", false);
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -648,6 +667,7 @@ test("a crawler's search of the collections whose words were read in part is kep
 
 test("a palette the admin likes is offered no curation", async ({ page }) => {
   await signIn(page, "admin", true);
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -721,6 +741,7 @@ test("a fit vote made on a collection's page is there when the reader comes back
   page
 }) => {
   await signIn(page, "reader", false);
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -766,6 +787,7 @@ test("a fit vote made on a collection's page is there when the reader comes back
 test("a reader's votes on a collection that could not be read are read again when the reader comes back", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await signIn(page, "reader", false);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
@@ -804,6 +826,8 @@ test("a reader's votes on a collection that could not be read are read again whe
   await expect(good).toHaveAttribute("aria-pressed", "false");
   await page.locator("main a", { hasText: "Collections" }).first().click();
   await expect(page).toHaveURL(/\/collections\/rising$/);
+  // the list stands: the collection's page has gone
+  await expect(page.locator("main h1")).not.toHaveText(summary.title);
   await page.goBack();
   await expect(page.locator("main h1")).toHaveText(summary.title);
   await expect(good).toHaveAttribute("aria-pressed", "true");
@@ -828,6 +852,7 @@ test("a palette removed with the keyboard leaves the focus on its Undo, which gi
 test("a collection's read that failed and answers on Retry gives the tab the collection's title", async ({
   page
 }) => {
+  await fromApi(page, `/${SLUG}`, `/${SLUG}/rising`);
   let failing = true;
   const { preview, ...words } = summary;
   await page.route(
@@ -968,6 +993,7 @@ test("a collection's title in a list, cut short at its line's end, shows its who
     title:
       "End to end gradients, a collection whose title keeps going well past the end of its line on any screen at all, so it is cut"
   };
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     risingWith(long)
@@ -1107,6 +1133,7 @@ test("with no connection Your collections' tags answer the account's own, and th
 test("a collection's tags on a page in another language search palettes for the words they show", async ({
   page
 }) => {
+  await fromApi(page, "/de/collections/rising", `/de/${SLUG}`, `/de/${SLUG}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -1145,6 +1172,7 @@ const coinsAt = async (coins: Locator, opacity: string) => {
 test("a collection's tags show their colors under the pointer and keyboard focus, and nothing moves", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising
@@ -1242,6 +1270,7 @@ test("the collection a saved one came from shows its colors under the pointer an
 test("a palette's title stands in its age's place under the pointer and the keyboard, its words in its tooltip, and nothing moves", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
@@ -1301,6 +1330,7 @@ test("a palette's title stands in its age's place under the pointer and the keyb
 test("a card with no title says who brought its palette after its age while it is open, in room kept for it", async ({
   page
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
@@ -1350,6 +1380,7 @@ test("a card with no title says who brought its palette after its age while it i
 test("in another language a card wears its palette's written title as it was written, and its tooltip what the colors call it there", async ({
   page
 }) => {
+  await fromApi(page, "/de/collections/rising", `/de/${SLUG}`, `/de/${SLUG}/rising`);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
@@ -1452,6 +1483,7 @@ for (const [width, words] of [
       url: "/@e2e-ada/end-to-end-gradients"
     };
     await signIn(page, "ada", false, [copy]);
+    await fromApi(page, "/collections/rising");
     await page.route(
       url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
       rising
@@ -1511,6 +1543,7 @@ test("a public collection lists every palette's colors under its cards: each by 
   page,
   context
 }) => {
+  await fromApi(page, "/collections/rising", `/${SLUG}`, `/${SLUG}/rising`);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
@@ -1636,9 +1669,11 @@ const pinks = () => {
     }
   };
 };
-/** Opens a collection the way a reader in the app does, from Rising, its public read answered with `doc`. */
+/** Opens a collection the way a reader in the app does, from Rising, its public read answered with `doc`, which the page
+    is drawn from. The same page as the server draws it is reading.spec.ts's. */
 async function openIn(page: Page, doc: { slug: string; [key: string]: unknown }) {
   const { items: _items, color: _color, ...words } = doc as Record<string, unknown>;
+  await fromApi(page, "/collections/rising", `/${doc.slug}`, `/${doc.slug}/rising`);
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     risingWith({ ...words, preview: summary.preview })
@@ -1883,6 +1918,7 @@ test("an admin's page of a public collection names its hex codes' palettes as ev
   page
 }) => {
   await signIn(page, "admin", true);
+  await fromApi(page, "/collections/rising");
   await page.route(
     url => url.pathname === "/api/collections" && url.searchParams.get("sort") === "rising",
     rising

@@ -1,4 +1,4 @@
-import { type APIResponse, expect, type Page, type Response, test } from "@playwright/test";
+import { type APIResponse, expect, type Page, test } from "@playwright/test";
 
 /* A tag on a page in another language as a reader presses it: it searches the words it shows, so the field, the heading
    and the tab's title read in the page's language, and it finds the palettes its English finds. The tags say the
@@ -13,13 +13,10 @@ const at = (page: Page) => {
   return [url.pathname, url.searchParams.get("q")];
 };
 const title = async (page: Page) => (await page.title()).toLowerCase();
-/** the search's answer for these words, once the page asks for it */
+/** the search's answer for these words, as the site answers any program */
 const answer = (page: Page, words: string) =>
-  page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname === "/api/search.json" && url.searchParams.get("query") === words;
-  });
-const seeds = async (response: Response | APIResponse) =>
+  page.request.get(`/api/search.json?${new URLSearchParams({ query: words, limit: "96" })}`);
+const seeds = async (response: APIResponse) =>
   ((await response.json()) as { items: { kseed: string }[] }).items.map(item => item.kseed);
 /** The palettes the list shows, by the address each card opens. A card asleep has that link alone; one awake has the
     magnifier's search for palettes like it beside it, and which cards are awake is the list window's own affair. */

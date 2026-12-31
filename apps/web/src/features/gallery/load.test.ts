@@ -23,6 +23,8 @@ vi.mock("./sources.ts", () => ({
   keptPage: () => page
 }));
 vi.mock("./queries.ts", () => ({
+  PUBLIC_TTL: 300_000,
+  RISING_TTL: 60_000,
   failed: () => false,
   framesQuery: () => ({ queryKey: ["frames"], queryFn: () => ["1w"] }),
   homeHeadQuery: () => ({ queryKey: ["head"], queryFn: () => ({ palettes: items, tier: "free" }) }),

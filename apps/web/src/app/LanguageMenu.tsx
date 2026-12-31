@@ -3,7 +3,7 @@ import { focusLeft } from "@grabient/ui/dismiss.ts";
 import { Flag } from "@grabient/ui/Flag.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
-import { relTo } from "../lib/page-meta.ts";
+import { relTo } from "../lib/rel.ts";
 import styles from "./LanguageMenu.module.css";
 import { chooseLanguage } from "./language.ts";
 
@@ -68,6 +68,7 @@ export function LanguageMenu(props: {
     <div
       ref={host}
       class={styles.host}
+      data-languages=""
       onFocusOut={e => {
         if (open() && focusLeft(e, host)) close();
       }}

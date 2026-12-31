@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import type { ParamReader } from "@grabient/engine/view.ts";
 import { DEFAULT_LOCALE, locale } from "@grabient/i18n";
+import { isServer } from "@solidjs/web";
 import { createIsomorphicFn } from "@tanstack/solid-start";
-import { createStore, lazy } from "solid-js";
+import { createStore } from "solid-js";
 import { DEFAULT_FRAME, type RisingFrame } from "../../lib/orders.ts";
 import { heading, headOf, type PageMeta, pageMeta } from "../../lib/page-meta.ts";
 import { getJson } from "../../lib/query.ts";
@@ -10,7 +11,7 @@ import { paletteFacts } from "../../server/editor/facts.ts";
 import { framesOffered } from "../../server/gallery/home.ts";
 import { isSeed, readSeedPage, type SeedPage } from "./address.ts";
 import { PaletteFacts } from "./facts.ts";
-import { metaPage, STATIC_CSS } from "./StaticPalette.tsx";
+import { metaPage, STATIC_CSS } from "./static-page.ts";
 
 /* A palette's page as its route reads it. The server reads what only the database knows of the palette, once, for the
    page it renders (its title, the static page crawlers read, its Markdown), and which of Rising's frames are on. A
@@ -55,9 +56,10 @@ function know(seed: string, facts: Promise<PaletteFacts | null>) {
 }
 /** What the server said of a palette this tab asked about, once its answer has come: reactive. */
 export const factsOf = (seed: string): PaletteFacts | undefined => settled[seed];
-/** The editor hands in the data it opened with: the server's facts, where the document came with them. */
+/** The editor hands in the data it opened with: the server's facts, where the document came with them. The browser's
+    alone: the server draws for many tabs. */
 export function keepFacts(data: PaletteData) {
-  if (data.facts) know(data.page.seed, Promise.resolve(data.facts));
+  if (data.facts && !isServer) know(data.page.seed, Promise.resolve(data.facts));
 }
 /** In the browser, asks the server what it knows of a palette a press may open, in the page's language: as the
     pointer, the focus or a tap reaches its card, so the answer is in by the press, and else as its page opens. Never
@@ -136,14 +138,50 @@ export const paletteTitle = (page: SeedPage, facts: PaletteFacts | null): string
 /** A window this wide or less has no room for a side: the controls follow the strip, under the first screen. */
 export const NARROW = 900;
 
-/** The sheet, under the first screen. */
-export const Sheet = lazy(() => import("./Sheet.tsx").then(m => ({ default: m.Sheet })));
-
-/** The editor's code, asked for as soon as a palette's page starts. Beside the page the sheet's name shows under the
-    picture and sizes it, so there the sheet's code comes with the editor's, and the first screen is whole from its
-    first frame. */
-export const loadEditor = () =>
-  Promise.all([
-    import("./Editor.tsx"),
-    matchMedia(`(min-width: ${NARROW + 1}px)`).matches ? Sheet.preload() : null
-  ]).then(([editor]) => editor);
+/** A part of the page with code of its own: `now` is the code where the browser has it, `load` asks for it. */
+export interface Part<T> {
+  now: () => T | undefined;
+  load: () => Promise<T>;
+}
+function part<T>(bring: () => Promise<T>): Part<T> {
+  let code: T | undefined;
+  let coming: Promise<T> | undefined;
+  return {
+    now: () => code,
+    load() {
+      coming ??= bring().then(
+        came => {
+          code = came;
+          return came;
+        },
+        (reason: unknown) => {
+          // asked for again the next time
+          coming = undefined;
+          throw reason;
+        }
+      );
+      return coming;
+    }
+  };
+}
+/* the server draws none of them, so its build carries none */
+const inBrowser = (): never => {
+  throw new Error("The editor's parts are the browser's.");
+};
+/** The side's rows and the rail: the editing parts. */
+export const SidePart = part(
+  createIsomorphicFn()
+    .server(inBrowser)
+    .client(() => import("./Side.tsx"))
+);
+/** The sheet past its name's row. */
+export const SheetPart = part(
+  createIsomorphicFn()
+    .server(inBrowser)
+    .client(() => import("./Sheet.tsx"))
+);
+const wide = () => !isServer && matchMedia(`(min-width: ${NARROW + 1}px)`).matches;
+/** The parts' code, asked for ahead where the reader is to see them on the first screen: beside the page the side is
+    part of it. Code that does not come is the part's own to say. */
+export const loadParts = () =>
+  Promise.all(wide() ? [SidePart.load(), SheetPart.load()] : []).catch(() => {});

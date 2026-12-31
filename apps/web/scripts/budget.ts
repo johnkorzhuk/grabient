@@ -22,13 +22,16 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      from 284.5 KB to 287.4; a choice drawn before the route takes it, the menu made ahead of its press and the bar's
      tween played as one picture to 288.3; one copy of the serializer for Solid and Start, the newer one, to 292.4; and
      Start's client without what calls a server function, of which the site has none (vite.config.ts), to 278.0 */
-  "/": { route: "src/routes/index.tsx", budget: 278.4 },
-  /* the same, as "/", took it from 288.1 to 281.2 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 281.6 },
+  /* the lists and the collections as the server draws them, each page its own document (features/reading/, the same
+     day): what a page starts with is the frame and what answers on it as it stands, and its components, what names a
+     palette and the editor's own come as a reader reaches for them. It took this one from 278.0 to 188.9 */
+  "/": { route: "src/routes/index.tsx", budget: 190.5 },
+  /* the same, as "/", took it from 288.1 to 281.2, and its page as the server draws it to 188.9 */
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 190.5 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.48 KB of the start every page shares, took it from 282.47 KB to 284.95 */
-  /* the changes of 30 Dec 2026, as "/", took it from 285.4 to 278.3 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 278.7 },
+  /* the changes of 30 Dec 2026, as "/", took it from 285.4 to 278.3, and its page as the server draws it to 188.9 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 190.5 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.49 KB of the start every page shares, took it from 278.76 KB to 281.25 */
   /* the lower part of its page made anew (28 Dec 2026, John: "feels sloppily done ... perhaps we should add a toggle here
@@ -37,26 +40,42 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      (features/collections/Foot.tsx, Colors.tsx, strips.ts) took it from 281.80 KB to 282.45. The shades' and matching
      colors' math left it, being the server's now (server/collections/color.ts), and what draws a list anew loads once
      the page is idle (strips-draw.ts) */
-  /* the changes of 30 Dec 2026, as "/", took it from 282.5 to 275.9 */
-  "a collection": { route: "src/routes/$id/index.tsx", budget: 276.3 },
-  /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
-     beside the page or once the first screen stands on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026),
-     2.48 KB of the start every page shares, took it from 349.53 KB to 352.01; the collection's page, whose code this
-     page shares, asking for the count of the palettes on screen (features/palette-use/seen.ts, 28 Dec 2026) took it
-     past 352.5 by 0.1 */
+  /* the changes of 30 Dec 2026, as "/", took it from 282.5 to 275.9, and its page as the server draws it to 189.3: its
+     own code is no more a part of its start */
+  "a collection": { route: "src/routes/$id/index.tsx", budget: 191 },
+  /* the first screen, which the server draws and the browser takes up in place, and nothing that follows it (30 Dec 2026:
+     features/editor/Editor.tsx) */
   "a palette": {
     route: "src/routes/$id/index.tsx",
-    also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
-    /* and that page's lower part made anew, as "a collection" (28 Dec 2026), from 352.60 to 353.35 */
-    /* the changes of 30 Dec 2026, as "/", took it to 345.0 */
-    /* a plot's dot taken by a finger that rests on it, and passed by one that scrolls (ui/Plot.tsx, 31 Dec 2026), took
-       it to 345.6 */
-    budget: 346.1
+    also: ["src/features/editor/Editor.tsx"],
+    budget: 267.5
   },
-  /* the changes of 30 Dec 2026, as "/", took it from 221.8 to 218.5 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 218.9 },
-  /* the same took it from 245.1 to 240.7, and its plots' dots under a finger to 241.3 on 31 Dec 2026 */
-  "/about": { route: "src/routes/about.tsx", budget: 241.8 }
+  /* and once it stands, each in its turn: the side's rows and the rail, the sheet, and what makes the copies and the
+     files. All of it was counted with the page while it started with all of it: the editor's code was asked for as the
+     page started, while the static page held its place, and its sheet's with it beside the page or once the first screen
+     stood on a phone; the slow-press report (app/slow-press.ts, 6 Dec 2026), 2.48 KB of the start every page shares,
+     took it from 349.53 KB to 352.01; the collection's page, whose code this page shares, asking for the count of the
+     palettes on screen (features/palette-use/seen.ts, 28 Dec 2026) took it past 352.5 by 0.1 */
+  "a palette, its parts in": {
+    route: "src/routes/$id/index.tsx",
+    also: [
+      "src/features/editor/Editor.tsx",
+      "src/features/editor/Side.tsx",
+      "src/features/editor/Sheet.tsx",
+      "src/features/editor/formats.ts"
+    ],
+    /* and that page's lower part made anew, as "a collection" (28 Dec 2026), from 352.60 to 353.35 */
+    /* the changes of 30 Dec 2026, as "/", took it to 345.0, and the lists' own code out of its start, each part a chunk
+       of its own, to 336.4 */
+    /* a plot's dot taken by a finger that rests on it, and passed by one that scrolls (ui/Plot.tsx, 31 Dec 2026), took
+       it to 338.4 */
+    budget: 338.7
+  },
+  /* the changes of 30 Dec 2026, as "/", took it from 221.8 to 218.5, and what names a palette, the pages' heads and the
+     lists' own code out of every page's start to 193.8 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 195.5 },
+  /* the same took it from 245.1 to 240.7 and 247.1, and its plots' dots under a finger to 248.8 on 31 Dec 2026 */
+  "/about": { route: "src/routes/about.tsx", budget: 249.1 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -78,9 +97,11 @@ const BUDGETS = {
   // palette (server/i18n.ts, seo/legacy.ts), which took its start from 745 KiB to 232 on 24 Oct 2026. The versions of
   // Solid, the router and Start of 30 Dec 2026 took its start from 240.1 to 269.7, a second copy of the serializer that
   // writes a page's data among it; what a page takes ready-made and the reads that share a trip (server/drawn/,
-  // collections/page.ts) to 273.3; and one copy of the serializer to 267.8
+  // collections/page.ts) to 273.3; and one copy of the serializer to 267.8. The collections that join a page as markup
+  // are kept at the edge by the view they are drawn in, which the cache's keys read (cache-keys.ts,
+  // features/list/appearance.ts): 1.5 KiB, to 269.3
   worker: 1360,
-  workerStart: 268.2,
+  workerStart: 269.7,
   // what Google's guides of Oct to Dec 2026 ask of every page took the first request from 164.9 KiB to 165.05 on
   // 4 Dec 2026: the tag Search puts on a link from its AI features (googsrc) read as a campaign's and kept with the
   // visit, a palette nobody published told apart for the index, and a search that found nothing answered 404
@@ -93,8 +114,9 @@ const BUDGETS = {
   // the strips of a collection's colors as the server writes them (features/collections/strips-draw.ts, 28 Dec 2026) and
   // the page's lower part, Foot.tsx and Colors.tsx, took it from 165.71 to 166.14
   // the versions of 30 Dec 2026 took it to 164.1, and a collection's page read in one trip (server/collections/page.ts),
-  // a still card's own markup (ui/PaletteCard.still.ts) and a choice drawn before the route takes it to 166.8
-  firstRequest: 167
+  // a still card's own markup (ui/PaletteCard.still.ts) and a choice drawn before the route takes it to 166.8; the lists'
+  // and the palette's components, which load with the first page of theirs and no longer with the router, took it to 154.9
+  firstRequest: 155.3
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

@@ -116,13 +116,12 @@ test("a list that Back returns to takes the view chosen since it was left", asyn
   await page.getByRole("button", { name: /^Appearance/ }).click();
   await page.getByRole("button", { name: "Radial", exact: true }).click();
   await expect(page).toHaveURL(/\/palettes\/rising\?style=radialGradient$/);
+  // the tab remembers it once the page has it, a moment after the address: the wordmark leads home in it
+  const home = page.locator("header a[data-home]");
+  await expect(home).toHaveAttribute("href", "/?style=radialGradient");
   await page.goBack();
   await expect(page).toHaveURL(/\/palettes\?style=radialGradient$/);
-  // the tab still remembers it: the wordmark leads home in it
-  await expect(page.locator("header a[data-home]")).toHaveAttribute(
-    "href",
-    "/?style=radialGradient"
-  );
+  await expect(home).toHaveAttribute("href", "/?style=radialGradient");
   await page.goForward();
   await expect(page).toHaveURL(/\/palettes\/rising\?style=radialGradient$/);
 });
@@ -267,11 +266,19 @@ test("a palette opened from Saved lands styled, and Back returns to Saved", asyn
   expect(reports).toEqual([]);
 });
 
+/** Has a page's own document refused as the app reads it, so the app draws the page from the API's answers, which the
+    tests stand in for: the page an account's reader is given, and anyone's whose document does not come. */
+const fromApi = (page: Page, ...paths: string[]) =>
+  page.route(
+    url => paths.includes(url.pathname),
+    route => (route.request().resourceType() === "fetch" ? route.abort() : route.fallback())
+  );
 test("a collection opened from a list by its title, and a palette from the collection, each land styled and Back returns to each", async ({
   page
 }) => {
   const reports = reported(page);
   const slug = "e2e-gradients";
+  await fromApi(page, "/collections/rising", `/${slug}`, `/${slug}/rising`);
   const preview = [{ seed: "kS7CQ31Do6asvY-", style: "linearGradient", steps: 7, angle: 90 }];
   const words = {
     slug,

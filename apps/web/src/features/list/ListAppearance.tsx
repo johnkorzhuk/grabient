@@ -2,9 +2,17 @@ import { gradientCss } from "@grabient/engine/css.ts";
 import { STEPS_MIN, type Style } from "@grabient/engine/view.ts";
 import { t } from "@grabient/i18n";
 import { APPEARANCE_OPTIONS, Appearance, styleLabel } from "@grabient/ui/Appearance.tsx";
-import { afterDrawn } from "@grabient/ui/drawn.ts";
+import { inTurn } from "@grabient/ui/turns.ts";
 import { useLocation, useRouter, useSearch } from "@tanstack/solid-router";
-import { createEffect, createMemo, createSignal, onCleanup, untrack, useContext } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onSettled,
+  untrack,
+  useContext
+} from "solid-js";
 import { rewriteInPlace, rewriteQuietly } from "../../app/navigation.ts";
 import { RESTING } from "../../app/water.ts";
 import { hexesOf } from "../../lib/palette.ts";
@@ -111,7 +119,7 @@ export function ListAppearance() {
     look.setPeek(null);
     draw(next);
     stop();
-    callOff = afterDrawn(settle);
+    callOff = inTurn(settle, true);
   };
   const change = (next: ViewDraft) => {
     draw(next);
@@ -136,6 +144,14 @@ export function ListAppearance() {
     else rememberView(own);
   });
   onCleanup(drop);
+  /* a press that comes before the route has a choice finds it settled, so a link leads on from the page as it is now */
+  onSettled(() => {
+    const first = (e: Event) => {
+      if (callOff && !(e.target as Element).closest("#appearance-menu")) settle();
+    };
+    document.addEventListener("click", first, true);
+    return () => document.removeEventListener("click", first, true);
+  });
 
   const chosen = () => {
     const v = shown();

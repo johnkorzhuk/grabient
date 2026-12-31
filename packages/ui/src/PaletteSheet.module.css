@@ -16,6 +16,10 @@
     padding-inline: var(--size-gutter);
     border-top: var(--size-hairline) solid var(--color-edge);
     container: sheet / inline-size;
+    /* on paper it is as tall as what it holds */
+    @media print {
+      min-height: 0;
+    }
   }
   /* the sheet's two grounds run to its edges, over its own gutters */
   .bleed {
@@ -243,6 +247,15 @@
     margin-top: var(--space-s10);
     [data-footed] > & {
       padding-bottom: var(--space-s8);
+    }
+    /* a card's place has a card's height whatever stands in it. Safari's engine lays a page out once without what is new
+       inside a container the styles measure, and then with it: a place empty for that layout left the page short of
+       its card, and took a reader near its end up by as much */
+    & [data-whole] {
+      min-height: calc(var(--size-card) + var(--space-s3) + var(--size-control));
+      @media (pointer: coarse) {
+        min-height: calc(var(--size-card) + var(--space-s3) + var(--size-touch));
+      }
     }
   }
   .row {

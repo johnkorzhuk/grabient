@@ -5,9 +5,9 @@ import { PaletteCard } from "@grabient/ui/PaletteCard.tsx";
 import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, type Element, onSettled, untrack, useContext } from "solid-js";
 import { signInUnavailable, unreachable } from "../../app/connection.ts";
-import { relTo, relToPalette } from "../../lib/page-meta.ts";
-import { hexesOf } from "../../lib/palette.ts";
+import { hexesOf, sayOwn } from "../../lib/palette.ts";
 import { shownError } from "../../lib/query.ts";
+import { relTo, relToPalette } from "../../lib/rel.ts";
 import { likeCount, liked, toggleLike } from "../account/likes.ts";
 import { rememberOpening } from "../collections/navigation.ts";
 import { askFacts } from "../editor/page.ts";
@@ -72,6 +72,7 @@ export function GalleryCard(props: {
   return (
     <PaletteCard
       seed={seed()}
+      own={sayOwn(ownOf(props.item))}
       name={props.words?.title ?? nameOf(shown())}
       stops={hexesOf(picture())}
       style={picture().style}

@@ -98,6 +98,23 @@ export interface ListPlace {
   view: ListView;
 }
 
+/** A list's address as its page draws it. The Worker made the query canonical before the router read it. */
+export function listPlace(
+  order: ListPlace["order"],
+  frame: string | undefined,
+  searchStr: string
+): ListPlace {
+  const params = new URLSearchParams(searchStr);
+  return {
+    order,
+    frame: frameOf(frame),
+    query: listWords(params.get("q")),
+    page: intIn(params.get("page"), 1, 10_000) ?? 1,
+    limit: intIn(params.get("limit"), 12, COLLECTION_LIMIT) ?? COLLECTION_LIMIT,
+    view: viewOf(params)
+  };
+}
+
 /** A list's path in its order and frame. */
 export const listPath = (order: Order, frame: RisingFrame = DEFAULT_FRAME): string =>
   order === "saved"
@@ -132,6 +149,11 @@ export function collectionParams(
     page: intIn(params.get("page"), 1, 10_000) ?? 1,
     limit: intIn(params.get("limit"), 12, maxLimit) ?? COLLECTION_LIMIT
   };
+}
+/** The list whose groups /api/groups is asked for: Popular or Rising by `sort`; none for the home's own. */
+export function groupsList(params: URLSearchParams): CollectionListParams | null {
+  const list = collectionParams(params);
+  return list.sort === "popular" || list.sort === "rising" ? list : null;
 }
 export const ownParams = (params: URLSearchParams) =>
   collectionParams(params, OWN_COLLECTION_LIMIT);

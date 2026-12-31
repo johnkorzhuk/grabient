@@ -48,8 +48,12 @@ export function getRouter() {
         ? defaultStringifySearch(search)
         : defaultStringifySearch(search).replace(/=(?=&|$)/g, ""),
     defaultPreload: "intent",
-    // Query decides whether a preloaded page's data is still fresh
+    /* The router keeps no page it has left, nor one read ahead of a press: each route is asked again as it is entered,
+       and answers from the stores that know what is fresh, the query cache for data and the pages this tab keeps
+       (features/reading/reading.ts) */
     defaultPreloadStaleTime: 0,
+    defaultGcTime: 0,
+    defaultPreloadGcTime: 0,
     scrollRestoration: () => isServer || !readerScrolled(),
     defaultErrorComponent: ErrorPage,
     Wrap: props => <QueryClientProvider client={queryClient}>{props.children}</QueryClientProvider>

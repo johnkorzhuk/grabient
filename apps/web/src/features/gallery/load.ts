@@ -11,7 +11,9 @@ import {
   failed,
   framesQuery,
   homeCollectionsQuery,
-  homeHeadQuery
+  homeHeadQuery,
+  PUBLIC_TTL,
+  RISING_TTL
 } from "./queries.ts";
 import { keptPage, pageQuery } from "./sources.ts";
 
@@ -28,17 +30,21 @@ export interface Loaded extends FramedData {
   robots?: string;
   /** the status a page that renders answers with, when it is no 200 */
   status?: number;
+  /** why what the page shows could not be read, in the reader's words, where it could not */
+  unread?: string;
   /** the palettes the page lists, at the addresses their cards link, for its structured data */
   palettes?: string[];
 }
 
-/* How long a list's page (and the home) is kept at each data center's edge: half an hour, Rising ten minutes. The
-   data under it stays fresher (server/gallery/cache.ts `listTtl`), and the app reads that data as a reader moves
-   through the site; the page is what a browser or a program gets when it asks for the address itself. On 24 Oct 2026
-   scrapers asked for the lists in every language from home connections everywhere, so most data centers drew each
-   page anew at about 130 ms of CPU; kept five minutes (Rising one), nine in ten of their pages were drawn again. */
-const PUBLIC_EDGE = 1800;
-const RISING_EDGE = 600;
+/* How long a list's page (and the home) is kept at each data center's edge: as long as the data it was drawn from stays
+   fresh in a browser (queries.ts). A reader who moves through the site is sent these pages as they are and nothing on
+   them reads the list again (features/reading/), so one kept longer would show them older likes and an older order than
+   the app did while it read the lists itself (John, 4 Nov 2026: "just make the time the server gets the new data the same
+   moment when the client gets the data"). From 24 Oct 2026 pages were kept half an hour (Rising ten minutes) against
+   scrapers' renders; the edge's bot checks since stop most of those, and drawn this often the lists cost about 16,000
+   more renders a day, as counted on 3 and 4 Nov: under $1.30 a month. */
+const PUBLIC_EDGE = PUBLIC_TTL / 1000;
+const RISING_EDGE = RISING_TTL / 1000;
 const left = (fetchedAt: number, ttl: number) =>
   Math.max(0, Math.min(ttl, Math.floor((fetchedAt + ttl * 1000 - Date.now()) / 1000)));
 
@@ -69,7 +75,8 @@ export async function loadPalettes(
     fieldTags(client, place.params.words, false)
   ]);
   const page = keptPage(client, source, place.params.page);
-  if (failed(data as object) || !page) return { edge: 0, status: (data as Failed).status };
+  if (failed(data as object) || !page)
+    return { edge: 0, status: (data as Failed).status, unread: (data as Failed).failed };
   const paint = paintOf(page.items, place.params);
   if (place.params.page > Math.max(1, page.totalPages)) {
     return { edge: 0, robots: "noindex,follow", status: 404 };
@@ -83,7 +90,8 @@ export async function loadPalettes(
   if (place.params.words && !page.items.length) {
     return { edge: 0, robots: "noindex,follow", status: 404 };
   }
-  const ttl = place.order === "rising" ? RISING_EDGE : PUBLIC_EDGE;
+  // a search's answer stays fresh as long in every order (searchQuery)
+  const ttl = place.order === "rising" && !place.params.words ? RISING_EDGE : PUBLIC_EDGE;
   /* words the search cannot read as what they mean are no page of their own for an index */
   const unread = !!place.params.words && !page.indexable;
   return {
@@ -106,7 +114,8 @@ export async function loadHome(client: QueryClient, params: ListParams): Promise
     reads[1](),
     fieldTags(client, params.words, true)
   ]);
-  if (failed(answered) || failed(collections)) return { edge: 0 };
+  if (failed(answered)) return { edge: 0, unread: answered.failed };
+  if (failed(collections)) return { edge: 0, unread: collections.failed };
   const paint = homePaint(answered.palettes, collections.items, params);
   if (answered.limited || answered.tier === "unavailable") {
     return { edge: 0, robots: "noindex,follow", status: answered.limited ? 429 : 503, paint };

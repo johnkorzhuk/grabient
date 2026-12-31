@@ -37,6 +37,9 @@
   .svg {
     position: relative;
     display: block;
+    /* drawn once before its width is read: wider than a phone's window then, it would widen the page, and the page's end
+       would move under a reader who stands at it */
+    max-width: 100%;
     overflow: visible;
     cursor: crosshair;
   }

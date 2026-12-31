@@ -72,6 +72,15 @@ export interface Found {
       each */
   languages?: readonly string[];
   fetchedAt: number;
+  /** when its like counts were read, where a cache kept the answer since */
+  countsAt?: number;
+}
+
+/* An answer a cache kept is as old as it says: a like made since stands over its counts. */
+function readAt(response: Response): number {
+  const sent = Date.parse(response.headers.get("Date") ?? "");
+  const kept = Number(response.headers.get("Age") ?? 0) * 1000;
+  return Number.isFinite(sent - kept) ? Math.min(Date.now(), sent - kept) : Date.now();
 }
 
 const readCollection = createIsomorphicFn()
@@ -99,7 +108,8 @@ const readCollection = createIsomorphicFn()
         if (!response?.ok) throw new Error();
         return {
           doc: v.parse(CollectionDocumentSchema, await response.json()),
-          fetchedAt: Date.now()
+          fetchedAt: Date.now(),
+          countsAt: readAt(response)
         };
       },
       signal,

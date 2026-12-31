@@ -17,6 +17,7 @@ import type { SiteFacts } from "../app/site.ts";
 import { iconLinks } from "../app/tab-icon.ts";
 import { NO_STORE } from "../lib/cache.ts";
 import { colorFormatScript } from "../lib/color-format.ts";
+import { firstHead, type Head, headsMoving } from "../lib/head.ts";
 import { pageHead, siteOrigin } from "../lib/page-meta.ts";
 import { agentSearchTags } from "../server/seo/agent-search.ts";
 import { readSite } from "../server/site/facts.ts";
@@ -56,6 +57,16 @@ const agentTags = createIsomorphicFn()
 const colorFormat = createIsomorphicFn()
   .server(() => [{ children: colorFormatScript }])
   .client((): { children: string }[] => []);
+/* The head of an address no page answers. The browser keeps the one its document came with while it stands there: the
+   router may write such an address its own way as it starts, a comma or a space in it, and ask for its head again. One
+   that is lost as the reader moves loads whole (app/navigation.ts). */
+let lostAt: string | null = null;
+const lostHead = createIsomorphicFn()
+  .server((at: string) => pageHead({ kind: OLD_ID.test(at) ? "legacy" : "notfound", path: at }))
+  .client((at: string): Head => {
+    if (!headsMoving()) lostAt = at;
+    return at === lostAt ? firstHead() : { meta: [], links: [] };
+  });
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // a deploy happened since this page loaded: the next page loads whole, with the build that serves it
@@ -75,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     /* an address no page answers is named as it came, an old grabient.com id as a palette not found */
     const at = isServer ? (loaderData?.drawn ?? "/") : delocalizePath(location.pathname).path;
     const lost = matches.some(m => m.status === "notFound" || m._notFound)
-      ? pageHead({ kind: OLD_ID.test(at) ? "legacy" : "notfound", path: at })
+      ? lostHead(at)
       : { meta: [], links: [] };
     return {
       meta: [

@@ -1,9 +1,8 @@
 import { type ContrastMeasures, contrastPicture, contrastSvg } from "@grabient/engine/contrast.ts";
 import { cssBlock } from "@grabient/engine/css.ts";
-import type { Stop } from "@grabient/engine/curve.ts";
 import { artworkSvg } from "@grabient/engine/svg.ts";
 import { isSwatchFormat, swatchFile } from "@grabient/engine/swatches.ts";
-import { type Size, type SizeChoice, type Style, sizeParam } from "@grabient/engine/view.ts";
+import { sizeParam } from "@grabient/engine/view.ts";
 import { downloadFile } from "@grabient/ui/copy.ts";
 import type { Format } from "@grabient/ui/FormatStrip.tsx";
 import { svgToPngBlob } from "@grabient/ui/figure.ts";
@@ -17,31 +16,12 @@ import {
   writeText
 } from "../../lib/files.ts";
 import { seedAddress } from "./address.ts";
+import { NO_IMAGE_CLIPBOARD, type Taken } from "./taken.ts";
 
 /* What the editor's strips hand over: a palette copied, saved as a file, or as the address of the file the site serves
    for it. A copy and a download of one format hold the same palette; CSS alone differs, since a copy is the
    declaration to paste into a rule and a download is the file the site serves, which works on its own. Every CSS spells
    its colors as the reader chose in Settings. */
-
-/* A strip's formats over a picture: Copy hands over the address, the CSS and the pictures, Download saves the files the
-   site serves (the Markdown in the address's place), and Copy link copies those files' addresses. A format keeps its
-   place as the mode turns, so only the first chip changes. */
-export const STRIP_COPY: readonly Format[] = ["url", "css", "svg", "png"];
-export const STRIP_FILES: readonly Format[] = ["md", "css", "svg", "png"];
-
-/** The palette as it is taken: its view, its stops, and the pixels a picture of it is made at. */
-export interface Taken {
-  seed: string;
-  style: Style;
-  steps: number;
-  angle: number;
-  size: SizeChoice | null;
-  pixels: Size;
-  stops: readonly Stop[];
-}
-
-/** The reason a copy of a picture fails where the browser has no image clipboard. */
-export const NO_IMAGE_CLIPBOARD = "no image clipboard";
 
 const origin = () => location.origin;
 const view = (p: Taken) => ({ style: p.style, steps: p.steps, angle: p.angle });
