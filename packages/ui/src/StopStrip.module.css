@@ -253,9 +253,17 @@
       }
     }
   }
-  /* a phone's row of 52px has no room for an upright hex: under 53.17px a chip, none */
+  /* a phone's row of 52px has no room for an upright hex: one across stands at the least size with 4px each side of it,
+     and under 51.17px a chip there is none */
   @media (max-width: 900px) {
-    @container chip (width < 53.1667px) {
+    .still .label {
+      font-size: clamp(
+        var(--fit-least),
+        round(down, (100cqw - var(--fit-along)) * 12 / 51.8, var(--px)),
+        var(--fit-most)
+      );
+    }
+    @container chip (width < 51.1667px) {
       .still .label {
         display: none;
       }

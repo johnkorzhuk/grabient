@@ -71,7 +71,9 @@ export function layoutStops(
   const run = 7 * 7.4;
   const fit = (along: number, across: number) =>
     Math.min(13, Math.floor((12 * (along - 10)) / run), Math.floor((across - 8) / 1.1));
-  const across = fit(narrow, rowHeight);
+  /* a hex too wide for its chip by that much stands on a phone's row all the same with 4px each side of it, at the least
+     size there is: seven colors on a screen of 360px, one phone in seven, showed no code at all */
+  const across = Math.max(fit(narrow, rowHeight), short && narrow >= (run * 10) / 12 + 8 ? 10 : 0);
   const upright = fit(rowHeight, narrow);
   const vertical = upright >= 10 && (across < 10 || upright > across * 1.25);
   const size = vertical ? upright : across;
