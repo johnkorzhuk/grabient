@@ -30,9 +30,11 @@ export const createQueryClient = () =>
 
 /** A read a page waits on ends as a failure after this long: a browser's fetch has no end of its own. */
 export const READ_TIMEOUT = 15_000;
-/* when the reads made now end as failures, where a reader has waited for one before them */
+/* when the reads made now end as failures, where a reader has waited for one before them, and the least each has: the
+   page's own code may have been slow to come between the two */
 let end = 0;
-const readLimit = () => AbortSignal.timeout(end ? Math.max(end - Date.now(), 1000) : READ_TIMEOUT);
+const LEAST = 5000;
+const readLimit = () => AbortSignal.timeout(end ? Math.max(end - Date.now(), LEAST) : READ_TIMEOUT);
 
 /** Makes the reads of a page whose document was asked for at `since` and did not come: they end when it would have, so a
     reader whose connection stands still is told as soon as by one read. */

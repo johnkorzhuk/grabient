@@ -614,28 +614,35 @@ function Page(props: PageProps) {
   });
   const stageEditor = trail(e, () => !docked());
   /* What stood in for the page while it started is nobody's: no part drew it here, so it is taken out by hand, with the
-     room its script measured, which the page now says of itself. The static page's links stay, out of sight, until the
-     sheet has its own: they lead on for what reads the page as its scripts left it and never comes near the sheet. */
+     room its script measured, which the page now says of itself. The links of the static page stay, out of sight, until
+     the sheet has its own: they lead on for what reads the page as its scripts left it and never comes near the sheet.
+     They are held from before the page is taken up, since a build's page lets go of all that is not its own by then. */
+  let links: globalThis.Element[] = [];
+  let spare: HTMLElement | undefined;
   createEffect(
     () => [props.live(), !!parts()] as const,
     ([on, whole]) => {
       if (!on) return;
       page.style.removeProperty("--dock-h");
-      for (const old of page.querySelectorAll<HTMLElement>(
-        ":scope > script, :scope > .palette-static"
-      )) {
-        const links = whole ? [] : old.querySelectorAll("[data-links]");
-        if (!links.length) old.remove();
-        else {
-          old.style.display = "none";
-          old.replaceChildren(...links);
-        }
+      for (const old of page.querySelectorAll(":scope > script, :scope > .palette-static"))
+        old.remove();
+      if (whole) {
+        spare?.remove();
+        links = [];
+      } else if (links.length && !spare) {
+        spare = document.createElement("div");
+        spare.hidden = true;
+        spare.append(...links);
+        page.append(spare);
       }
     }
   );
   return (
     <main
-      ref={page}
+      ref={el => {
+        page = el;
+        links = [...el.querySelectorAll(":scope > .palette-static > [data-links]")];
+      }}
       id="main"
       class={[styles.page, { [styles.boot]: unsure() }]}
       hidden={props.chosen.open()}
