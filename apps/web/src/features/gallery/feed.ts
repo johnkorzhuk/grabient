@@ -126,7 +126,13 @@ export function createFeed<P extends FeedPage>(o: {
   onSettled(() => {
     watcher = new IntersectionObserver(
       entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
+        /* Safari's engine may judge a page that has just come by the depth of the one before it, and say its end is near
+           beside numbers that are right: they decide */
+        const near = entries.some(
+          ({ isIntersecting, boundingClientRect, rootBounds }) =>
+            isIntersecting && (!rootBounds || boundingClientRect.top <= rootBounds.bottom)
+        );
+        if (!near) return;
         held = past();
         if (held) return;
         void next().then(joined => {

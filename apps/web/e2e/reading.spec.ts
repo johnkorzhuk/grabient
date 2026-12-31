@@ -291,6 +291,38 @@ test("a list pressed after five minutes is read again, and Back finds the one th
   expect(asked.pages).toEqual(["/palettes"]);
 });
 
+test("a list whose end an engine calls near, while its own numbers have it far, reads no page more", async ({
+  page
+}) => {
+  // Safari's engine says so of a page that has just come, going by the depth of the one before it
+  await page.addInitScript(() => {
+    const near = (entry: IntersectionObserverEntry) =>
+      new Proxy(entry, {
+        get: (at, name) => (name === "isIntersecting" ? true : Reflect.get(at, name))
+      });
+    window.IntersectionObserver = class extends IntersectionObserver {
+      constructor(seen: IntersectionObserverCallback, how?: IntersectionObserverInit) {
+        super(
+          (entries, self) =>
+            seen(
+              entries.map(entry => (entry.target.matches("[data-mark]") ? near(entry) : entry)),
+              self
+            ),
+          how
+        );
+      }
+    };
+  });
+  await page.goto("/palettes");
+  await hydrated(page);
+  const asked = reads(page);
+  await page.waitForTimeout(800);
+  expect(asked.pages).toEqual([]);
+  await page.evaluate(() => scrollTo(0, 3500));
+  await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", "48");
+  expect(asked.pages).toEqual(["/palettes?page=2"]);
+});
+
 test("pages read ahead take the place of none a reader can go back to, and a pointer that passes a link reads nothing", async ({
   page
 }) => {
