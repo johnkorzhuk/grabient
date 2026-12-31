@@ -21,7 +21,7 @@ import {
 import { offline } from "../../app/connection.ts";
 import { takeEarly } from "../../app/early.ts";
 import { firstHead, type Head } from "../../lib/head.ts";
-import { failed } from "../../lib/query.ts";
+import { failed, readSince } from "../../lib/query.ts";
 import { askedSearch, searchOf } from "../../lib/route.ts";
 import { account } from "../account/session.ts";
 import type { CollectionLoaded } from "../collections/route.ts";
@@ -137,7 +137,9 @@ export const loadReading =
   async (at: At): Promise<Read> => {
     const { location } = at;
     const asked = location.search as Record<string, unknown>;
+    let since = 0;
     if ((!account() || offline()) && !pictured(asked)) {
+      const now = Date.now();
       try {
         const [path = "", search = ""] = location.publicHref.split(/(?=\?)/);
         // in the address's own order: the Worker leads a browser from any other order to it
@@ -156,10 +158,12 @@ export const loadReading =
           };
       } catch (reason) {
         if (isRedirect(reason)) throw reason;
+        since = now;
       }
     }
     const page = await live();
-    return { ...(await page.load(at)), live: page };
+    const read = () => page.load(at);
+    return { ...(await (since ? readSince(since, read) : read())), live: page };
   };
 
 /** A reading page's head in the browser: its document's own. */

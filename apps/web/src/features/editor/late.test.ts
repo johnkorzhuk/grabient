@@ -83,10 +83,37 @@ test("code that failed once is asked for again when the site answers, its script
   await vi.advanceTimersByTimeAsync(5000);
   expect(bring).toHaveBeenCalledTimes(1);
   answers.add(SHEET);
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(8000);
   expect(await settled(code)).toBe("came");
   expect(bring).toHaveBeenCalledTimes(2);
   expect(codeLost()).toBe(false);
+});
+
+test("a script that never comes though the site answers is asked for ever more seldom, and alone", async () => {
+  const OTHER = "/assets/Editor.js";
+  vi.stubGlobal("document", { querySelectorAll: () => [{ href: OTHER }, { href: SHEET }] });
+  answers = new Set(["/api/build", OTHER]);
+  const { brought, codeLost } = await load();
+  void brought(failing(9));
+  await vi.advanceTimersByTimeAsync(10 * 60_000);
+  const times = (address: string) => asked.filter(one => one === address).length;
+  expect(times(OTHER)).toBe(1);
+  // 2, 4, 8, 16 and 32 seconds apart, then a minute
+  expect(times(SHEET)).toBe(14);
+  expect(times("/api/build")).toBe(times(SHEET));
+  expect(codeLost()).toBe(false);
+});
+
+test("a site that does not answer is asked whether it does, and for nothing else", async () => {
+  answers = new Set([SHEET]);
+  const { brought } = await load();
+  const code = brought(failing(1));
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(new Set(asked)).toEqual(new Set(["/api/build"]));
+  answers.add("/api/build");
+  // as soon as it does the script is asked for: no wait has grown
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await settled(code)).toBe("came");
 });
 
 test("nothing is asked for while the connection is known to be gone", async () => {

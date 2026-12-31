@@ -30,6 +30,20 @@ export const createQueryClient = () =>
 
 /** A read a page waits on ends as a failure after this long: a browser's fetch has no end of its own. */
 export const READ_TIMEOUT = 15_000;
+/* when the reads made now end as failures, where a reader has waited for one before them */
+let end = 0;
+const readLimit = () => AbortSignal.timeout(end ? Math.max(end - Date.now(), 1000) : READ_TIMEOUT);
+
+/** Makes the reads of a page whose document was asked for at `since` and did not come: they end when it would have, so a
+    reader whose connection stands still is told as soon as by one read. */
+export async function readSince<T>(since: number, read: () => Promise<T>): Promise<T> {
+  end = since + READ_TIMEOUT;
+  try {
+    return await read();
+  } finally {
+    end = 0;
+  }
+}
 
 /** A public read whose refusals are answers too: a search an allowance cut short (429) or one without its files (503)
     is sent as the route's body, which the page shows. Anything else fails with the server's words, translated, or with
@@ -40,7 +54,7 @@ export async function readAnswer<S extends v.GenericSchema>(
   signal: AbortSignal
 ): Promise<v.InferOutput<S>> {
   const response = await fetch(path, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(READ_TIMEOUT)])
+    signal: AbortSignal.any([signal, readLimit()])
   });
   const body: unknown = await response.json().catch(() => null);
   const answer = v.safeParse(schema, body);
@@ -115,7 +129,7 @@ export async function getJson<S extends v.GenericSchema>(
   schema: S,
   signal?: AbortSignal
 ): Promise<v.InferOutput<S>> {
-  const timeout = AbortSignal.timeout(READ_TIMEOUT);
+  const timeout = readLimit();
   const response = await fetch(path, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout
   });

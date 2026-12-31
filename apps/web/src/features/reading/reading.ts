@@ -101,6 +101,9 @@ const KEPT = 12;
 const FRESH_MS = 5 * 60_000;
 const RISING = /^\/(?:palettes|collections)\/rising(?:[/?]|$)/;
 const RISING_FRESH_MS = 10_000;
+/* A page a press waits for is let go of about halfway to where a read ends as a failure: its data is asked for in its
+   place then (page.tsx), and a connection that stood still for the one often brings the other. */
+const PAGE_TIMEOUT = 8000;
 interface Kept {
   /** its address without the view its cards are drawn in, which the page takes on as it stands */
   place: string;
@@ -184,7 +187,7 @@ export function readPage(o: {
     here.find(one => !!one.page && one.page === standing) ??
     here.findLast(answers);
   if (found) return keep(found, entry);
-  const one: Kept = { place, entries: new Set(), reading: fetchPage(o.address) };
+  const one: Kept = { place, entries: new Set(), reading: fetchPage(o.address, PAGE_TIMEOUT) };
   one.reading.then(
     page => {
       one.page = page;
@@ -217,10 +220,10 @@ async function devStyles(page: Document): Promise<void> {
 
 /** Reads the page at an address. One another build drew wears the classes of that build's stylesheet, so it cannot stand
     in this tab: it loads whole. */
-export async function fetchPage(address: string): Promise<Reading> {
+export async function fetchPage(address: string, limit = READ_TIMEOUT): Promise<Reading> {
   const response = await fetch(address, {
     headers: { Accept: "text/html" },
-    signal: AbortSignal.timeout(READ_TIMEOUT)
+    signal: AbortSignal.timeout(limit)
   });
   if (otherBuild(response)) throw redirect({ href: address, reloadDocument: true });
   if (response.redirected) {

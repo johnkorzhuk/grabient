@@ -7,8 +7,10 @@ import { offline } from "../../app/connection.ts";
    long as the document lives and ask nobody again (Chrome 152 and, for what a script imports, Safari's engine; Chrome
    156 and Firefox ask, Dec 2026): the page then loads again, at its own address, which holds every edit (Editor.tsx). */
 
-/* how long between two asks whether the site answers */
+/* how long between two asks whether the site answers, and the most it grows to for a file that does not come though the
+   site does: one that something between the reader and the site keeps back may never */
 const PROBE_MS = 2000;
+const PROBE_MOST_MS = 60_000;
 
 const [codeLost, setCodeLost] = createSignal(false);
 
@@ -23,16 +25,22 @@ export const codeNear = (): boolean => !offline() || !!navigator.serviceWorker?.
    engine, which would take one that failed for this document as failed for the next one too, has let that go. */
 async function answered(): Promise<void> {
   const named = document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]');
-  const asked = () =>
-    Promise.all([
-      fetch("/api/build", { cache: "no-store" }),
-      ...[...named].map(link => fetch(link.href))
-    ]).then(
+  let missing = [...named].map(link => link.href);
+  const site = () =>
+    fetch("/api/build", { cache: "no-store" }).then(
       () => true,
       () => false
     );
-  while (untrack(offline) || !(await asked()))
-    await new Promise(done => setTimeout(done, PROBE_MS));
+  for (let wait = PROBE_MS; ; ) {
+    const answers = !untrack(offline) && (await site());
+    if (answers) {
+      const came = await Promise.allSettled(missing.map(address => fetch(address)));
+      missing = missing.filter((_, i) => came[i]!.status === "rejected");
+      if (!missing.length) return;
+    }
+    await new Promise(done => setTimeout(done, wait));
+    if (answers) wait = Math.min(wait * 2, PROBE_MOST_MS);
+  }
 }
 
 /** Code that is waited for, however long it takes to come: it never fails. */

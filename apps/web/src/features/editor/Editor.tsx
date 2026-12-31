@@ -613,14 +613,26 @@ function Page(props: PageProps) {
       : null;
   });
   const stageEditor = trail(e, () => !docked());
-  /* what stood in for the page while it started is nobody's: no part drew it here, so it is taken out by hand, with the
-     room its script measured, which the page now says of itself */
-  createEffect(props.live, on => {
-    if (!on) return;
-    for (const old of page.querySelectorAll(":scope > script, :scope > .palette-static"))
-      old.remove();
-    page.style.removeProperty("--dock-h");
-  });
+  /* What stood in for the page while it started is nobody's: no part drew it here, so it is taken out by hand, with the
+     room its script measured, which the page now says of itself. The static page's links stay, out of sight, until the
+     sheet has its own: they lead on for what reads the page as its scripts left it and never comes near the sheet. */
+  createEffect(
+    () => [props.live(), !!parts()] as const,
+    ([on, whole]) => {
+      if (!on) return;
+      page.style.removeProperty("--dock-h");
+      for (const old of page.querySelectorAll<HTMLElement>(
+        ":scope > script, :scope > .palette-static"
+      )) {
+        const links = whole ? [] : old.querySelectorAll("[data-links]");
+        if (!links.length) old.remove();
+        else {
+          old.style.display = "none";
+          old.replaceChildren(...links);
+        }
+      }
+    }
+  );
   return (
     <main
       ref={page}
