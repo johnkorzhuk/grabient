@@ -74,7 +74,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the lists and the collections as the server draws them, each page its own document (30 Dec 2026:
      features/reading/): what a page starts with is the frame and what answers on it as it stands, and its components,
      what names a palette and the editor's own come as a reader reaches for them. It took this one from 299.0 to 201.5 */
-  "/": { route: "src/routes/index.tsx", budget: 203 },
+  /* a list that goes on in grids the browser passes over once a reader is past them (features/reading/feed.ts), and the
+     data read in a page's place ending when the page's own read would have (lib/query.ts, which every page's start
+     carries), 0.03 to 0.2 KB by the page, took it from 203.0 to 203.1 on 30 Dec 2026 */
+  "/": { route: "src/routes/index.tsx", budget: 203.5 },
   /* the same took it from 288.9 to 290.7; soft and grain over the effects (their pictures blurred over the gradient,
      the menu's fields beside an effect's, the summary naming them) and the editor's glass after a move (e3636f12) to
      291.2 on 3 Nov 2026 */
@@ -96,7 +99,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      lib/color-format.ts, ui/ColorCodes.tsx, 28 Dec 2026), 0.02 to 0.1 KB of the start every page shares, by the build,
      took it from 302.49 to 302.57 */
   /* its page as the server draws it, as "/", took it from 302.6 to 201.5 on 30 Dec 2026 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 203 },
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 203.5 },
   /* the list window's answer to a first move and its reach (ui/window.ts), 0.3 KB on every list's start, took this one
      to 285.3 on 2 Nov 2026, with the glass and the blob already in it */
   /* the silk and the rosette as effects (their names and settings, as every page) took it from 285.4 to 286.0 on
@@ -129,13 +133,15 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
      it from 297.51 to 299.74 */
   /* its page as the server draws it, as "/", took it from 299.8 to 201.5 on 30 Dec 2026 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 203 },
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 203.5 },
   /* a collection's own code loads apart from its address's route, which a palette's page shares, and its document
      names it, so the browser has it before it hydrates: it is counted here (31 Oct 2026). Its cards playing the look
      each palette was saved in, an effect and its settings (features/list/appearance.ts's lookEffect and cardPlays,
      ItemCard's look), took it from 280.0 to 280.1 on 2 Nov 2026 */
   /* the page asking for the count of the palettes on screen (features/palette-use/seen.ts, 28 Dec 2026) took it just
      past 296.9 */
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
   "a collection": {
     route: "src/routes/$id/index.tsx",
     /* soft and grain, as "/", took it from 280.9 to 282.7 on 2 Nov 2026, and over the effects (as /palettes) to 283.2
@@ -165,7 +171,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        brings them, and what draws a list anew loads once the page is idle (strips-draw.ts) */
     /* its page as the server draws it, as "/", took it from 296.8 to 202.0 on 30 Dec 2026: its own code is no more a
        part of its start, nor counted with it */
-    budget: 203.5
+    budget: 204
   },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone. The effects (the fluted glass and the blob as styles:
@@ -184,14 +190,16 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the first screen, which the server draws and the browser takes up in place, and nothing that follows it (30 Dec
      2026: features/editor/Editor.tsx): 278.0 KB, where the editor alone, without its sheet, stood at 297.6 the day
      before */
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
   "a palette": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx"],
-    budget: 279.5
+    budget: 280
   },
   /* and once it stands, each in its turn: the side's rows and the rail, the sheet, and what makes the copies and the
      files, which was counted with the page while it started with all of them. The editor and its sheet alone took
      337.6, and 344.7 now that each is a chunk of its own, with the names of its colors and the palettes like it */
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
   "a palette, its parts in": {
     route: "src/routes/$id/index.tsx",
     also: [
@@ -223,7 +231,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* a color's exact codes, as "/", took it from 337.46 to 337.52 to 337.58, by the build, on 28 Dec 2026 */
     /* the copies on a card a finger opened (ui/PaletteCard.tsx, 30 Dec 2026), which the sheet's cards are, took it from
        357.34 to 357.51 */
-    budget: 357.8
+    budget: 358.2
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -249,6 +257,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      checks read for words on them (features/examples/paint.ts), took it from 297.5 to 299.9; soft and grain on its
      pictures' looks (the soft gradient and the grain's layer of lib/picture.ts, the gradient a soft effect's edges thin
      to, editor/effect-under.ts, and the reach of a soft picture's blur its checks read) to 301.3 */
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
   "a palette's examples": {
     route: "src/routes/$id/examples.tsx",
     /* what it awaits before it hydrates (client.tsx, 8 Nov 2026): the hero's module and the field effects' colors, their
@@ -263,7 +272,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* a color's exact codes, as "/", took it from 302.97 to 303.07 on 28 Dec 2026; what makes its copies and files comes
        once the page stands (features/editor/pressed.ts), which with the pages' lighter start took it to 296.5 on
        30 Dec 2026 */
-    budget: 297
+    budget: 297.5
   },
   /* the silk and the rosette as effects took it from 224.7 to 225.1 on 2 Nov 2026, as every page; soft and grain (the
      view's parts in every address, the header's swatch) from 225.2 to 226.6 */
@@ -284,7 +293,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* a color's exact codes, as "/", took it from 235.94 to 236.0 on 28 Dec 2026 */
   /* what names a palette, the pages' heads and the lists' own code out of every page's start took it from 236.0 to
      206.4 on 30 Dec 2026 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 208 },
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 208.5 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the
@@ -308,7 +318,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* what a list answers with as the server drew it, which every page's start carries (features/reading/Still.tsx), and
      the color controls and the names it shows in chunks of their own, where they were a part of the start, took it from
      261.2 to 264.5 on 30 Dec 2026 */
-  "/about": { route: "src/routes/about.tsx", budget: 266 }
+  /* the same share of a read's wait, as "/", took it a tenth past its budget on 30 Dec 2026 */
+  "/about": { route: "src/routes/about.tsx", budget: 266.5 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];

@@ -22,7 +22,7 @@ import { sentFrame } from "../../app/build-watch.ts";
 import { offline } from "../../app/connection.ts";
 import { takeEarly } from "../../app/early.ts";
 import { firstHead, type Head } from "../../lib/head.ts";
-import { failed } from "../../lib/query.ts";
+import { failed, readSince } from "../../lib/query.ts";
 import { askedSearch, searchOf } from "../../lib/route.ts";
 import { account } from "../account/session.ts";
 import type { CollectionLoaded } from "../collections/route.ts";
@@ -154,7 +154,9 @@ export const loadReading =
   async (at: At): Promise<Read> => {
     const { location } = at;
     const asked = location.search as Record<string, unknown>;
+    let since = 0;
     if ((!account() || offline()) && !pictured(asked) && !refused()) {
+      const now = Date.now();
       try {
         const [path = "", search = ""] = location.publicHref.split(/(?=\?)/);
         // in the address's own order: the Worker leads a browser from any other order to it
@@ -180,10 +182,12 @@ export const loadReading =
         }
       } catch (reason) {
         if (isRedirect(reason)) throw reason;
+        since = now;
       }
     }
     const page = await live();
-    const read = await page.load(at);
+    const load = () => page.load(at);
+    const read = await (since ? readSince(since, load) : load());
     await readyAgain(location);
     return { ...read, live: page };
   };

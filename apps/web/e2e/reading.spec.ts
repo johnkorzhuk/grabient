@@ -418,6 +418,29 @@ test("after a deploy a move loads its page whole, and a list ends at its link to
   await expect(page.locator("main article")).toHaveCount(24);
 });
 
+test("collections that no more can join, the build that answers having no such address, end at the link to the next page", async ({
+  page
+}) => {
+  await page.goto("/collections");
+  await hydrated(page);
+  await page.route(
+    url => url.pathname === "/api/groups",
+    route =>
+      route.fulfill({
+        status: 404,
+        headers: { "Server-Timing": 'build;desc="another"' },
+        body: "Not Found"
+      })
+  );
+  const groups = await page.locator("main [data-group]").count();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('main a[href="/collections?page=2"]')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(page.locator("main [data-group]")).toHaveCount(groups);
+});
+
 test("the built site moves within the page, and its next pages join it", {
   tag: "@served"
 }, async ({ page }) => {
@@ -453,6 +476,45 @@ test("a press whose code does not come says so, and the page stands with its lin
     .locator('a[aria-label^="Edit "]')
     .evaluate(el => (el as HTMLElement).click());
   await expect(page).toHaveURL(new RegExp(`/${seed}`));
+});
+
+test("what a press could not do is said until one can, and no longer", async ({ page }) => {
+  let gone = true;
+  await page.route(/reading\/cards/, route => (gone ? route.abort() : route.continue()));
+  await page.goto("/palettes");
+  await hydrated(page);
+  await card(page, 1)
+    .getByRole("button", { name: "Add to selection", includeHidden: true })
+    .evaluate(el => (el as HTMLElement).click());
+  const line = page.locator("main p[role=status]").last();
+  await expect(line).toHaveText("Something went wrong. Try again.");
+  gone = false;
+  const languages = page.locator("footer [data-languages]");
+  await languages.getByRole("button").first().click();
+  await expect(languages.getByRole("link", { name: /Deutsch/ })).toBeVisible();
+  await expect(line).toHaveText("");
+});
+
+test("a list the server never answers for is said to have failed as soon as one read would be, though it is asked for twice", async ({
+  page
+}) => {
+  test.setTimeout(60_000);
+  await page.goto("/palettes");
+  await hydrated(page);
+  const asked: [string, number][] = [];
+  let pressed = 0;
+  await page.route(
+    url => url.pathname === "/palettes/rising" || url.pathname === "/api/palettes",
+    route => void asked.push([new URL(route.request().url()).pathname, Date.now() - pressed])
+  );
+  pressed = Date.now();
+  await page.locator('main nav a[href="/palettes/rising"]').click();
+  await expect(page.getByText("Couldn't load palettes.")).toBeVisible({ timeout: 20_000 });
+  expect(Date.now() - pressed).toBeLessThan(18_000);
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // the second time well before the first would have ended as a failure
+  expect(asked.slice(0, 2).map(([path]) => path)).toEqual(["/palettes/rising", "/api/palettes"]);
+  expect(asked[1]![1]).toBeLessThan(12_000);
 });
 
 test("a page that joins repeats no palette and stands in the page's view, its links with it", async ({

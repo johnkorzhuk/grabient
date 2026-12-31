@@ -132,13 +132,22 @@ export function Still(props: {
   const main = host.querySelector("main")!;
   const said = main.querySelector<HTMLElement>("p[aria-live]");
   const line = createLine(said, page);
-  const say = (message: string, error?: boolean) => line("press", message, error);
+  /* whether the line says that code did not come, which stands until some does */
+  let failing = false;
+  const say = (message: string, error?: boolean) => {
+    failing = false;
+    line("press", message, error);
+  };
+  const came = () => {
+    if (failing) say("");
+  };
 
   /* Code that does not come, or a read of the page's own that fails, leaves the page as it stands and says so. After a
      deploy the code never will: the page loads again, at the reader's depth, with the build that has it. */
   const lost = (reason?: unknown) => {
-    if (newerBuild() && !offline()) globalThis.location.reload();
-    else say((reason instanceof Unread && reason.message) || t("Something went wrong. Try again."));
+    if (newerBuild() && !offline()) return globalThis.location.reload();
+    say((reason instanceof Unread && reason.message) || t("Something went wrong. Try again."));
+    failing = true;
   };
   /* what nobody pressed stands as it is where its code does not come */
   const quiet = () => {};
@@ -247,6 +256,7 @@ export function Still(props: {
     const asked = waking.get(card);
     if (asked) return asked;
     const woken = Promise.all([loadCards(), drawable(own)]).then(async ([{ drawCard }]) => {
+      came();
       await press.ended();
       if (!host.isConnected || !host.contains(card)) return card;
       const held = document.activeElement;
@@ -428,6 +438,7 @@ export function Still(props: {
     const asked = parts.get(at);
     if (asked) return asked as Promise<T | null>;
     const made = load().then(async draw => {
+      came();
       await press.ended();
       const still = typeof at === "string" ? host.querySelector<HTMLElement>(at) : at;
       if (!still?.isConnected) return null;

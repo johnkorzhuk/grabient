@@ -186,6 +186,30 @@ test("a reader who touched the page before its sheet was near finds the palettes
   await context.close();
 });
 
+test("a phone's page leads on before its reader comes near the sheet, by the server's links, which go as the sheet has them", async ({
+  browser
+}) => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await open(page);
+  const links = () =>
+    page
+      .locator("main a[href]")
+      .evaluateAll(all => new Set(all.map(a => a.getAttribute("href"))).size);
+  const still = page.locator(".palette-static");
+  await expect(still).toBeHidden();
+  expect(await still.locator("a[href]").count()).toBeGreaterThan(3);
+  const before = await links();
+  // the links alone: the page says what it is once
+  await expect(page.locator("h1")).toHaveCount(1);
+  await page.evaluate(() => scrollTo(0, 900));
+  await expect(page.getByRole("grid", { name: "Text contrast" })).toBeVisible();
+  await expect(still).toHaveCount(0);
+  expect(await links()).toBeGreaterThanOrEqual(before);
+  await context.close();
+});
+
 test("a phone whose connection goes before its reader has moved keeps its editor, and the sheet under it", async ({
   browser
 }) => {
@@ -259,7 +283,7 @@ for (const comes of [true, false])
     // what is missing there too leaves its place empty, and the page as it is
     else await expect.poll(() => page.evaluate(() => history.state.again)).toBe(true);
     expect(here(page)).toBe(edited);
-    await expect(page.locator(".palette-static")).toHaveCount(0);
+    await expect(page.locator(".palette-static")).toBeHidden();
     // the entry holds the edit
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(() => here(page)).toBe(`/${SEED}`);

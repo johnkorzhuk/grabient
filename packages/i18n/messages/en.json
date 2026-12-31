@@ -5,7 +5,7 @@
       "apps/web/src/features/list/ListAd.tsx:65",
       "packages/ui/src/Button.tsx:95",
       "packages/ui/src/CodeTabs.tsx:139",
-      "packages/ui/src/Footer.tsx:59",
+      "packages/ui/src/Footer.tsx:60",
       "packages/ui/src/Menu.tsx:270",
       "packages/ui/src/NavLink.tsx:40"
     ]
@@ -245,8 +245,8 @@
   "Add to selection": {
     "note": "Press (a plus) on a palette: adds it to the selection, the palettes gathered to export or save together. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:940",
-      "apps/web/src/features/editor/Editor.tsx:941",
+      "apps/web/src/features/editor/Editor.tsx:952",
+      "apps/web/src/features/editor/Editor.tsx:953",
       "packages/ui/src/PaletteCard.still.ts:42",
       "packages/ui/src/PaletteCard.tsx:408",
       "packages/ui/src/PaletteCard.tsx:409"
@@ -1143,8 +1143,8 @@
   "Couldn't copy the palette.": {
     "note": "Error line after a failed copy of a palette.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1104",
       "apps/web/src/features/editor/Editor.tsx:1116",
+      "apps/web/src/features/editor/Editor.tsx:1128",
       "apps/web/src/features/editor/Sheet.tsx:164",
       "apps/web/src/features/examples/Swatches.tsx:207",
       "apps/web/src/features/examples/Swatches.tsx:221",
@@ -1207,8 +1207,8 @@
     "refs": [
       "apps/web/src/features/collections/take.ts:50",
       "apps/web/src/features/collections/take.ts:85",
-      "apps/web/src/features/editor/Editor.tsx:1124",
-      "apps/web/src/features/editor/Editor.tsx:1189",
+      "apps/web/src/features/editor/Editor.tsx:1136",
+      "apps/web/src/features/editor/Editor.tsx:1201",
       "apps/web/src/features/editor/Sheet.tsx:624",
       "apps/web/src/features/editor/Sheet.tsx:685",
       "apps/web/src/features/examples/Swatches.tsx:215",
@@ -1663,7 +1663,7 @@
     "note": "The editor: the side panel's screen reader name, and the heading of the editor's shortcuts.",
     "refs": [
       "apps/web/src/features/bindings/BindingsPage.tsx:30",
-      "apps/web/src/features/editor/Editor.tsx:851",
+      "apps/web/src/features/editor/Editor.tsx:863",
       "apps/web/src/features/examples/ExamplesPage.tsx:378",
       "packages/ui/src/KeyList.tsx:10"
     ]
@@ -2258,7 +2258,7 @@
   "Home": {
     "note": "Link to the home page.",
     "refs": [
-      "apps/web/src/app/Frames.tsx:71"
+      "apps/web/src/app/Frames.tsx:75"
     ]
   },
   "Hot palettes and collections": {
@@ -2337,7 +2337,7 @@
   "Images can't be copied here.": {
     "note": "Error line: this browser, or the app the view is shown in, cannot put an image on the clipboard.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1103",
+      "apps/web/src/features/editor/Editor.tsx:1115",
       "apps/web/src/features/editor/Sheet.tsx:163",
       "apps/web/src/mcp-view/PaletteView.tsx:248",
       "apps/web/src/mcp-view/PaletteView.tsx:256",
@@ -2734,7 +2734,7 @@
       "apps/web/src/features/gallery/Home.tsx:264",
       "apps/web/src/features/gallery/Palettes.tsx:363",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:75",
-      "apps/web/src/features/reading/Still.tsx:400"
+      "apps/web/src/features/reading/Still.tsx:410"
     ]
   },
   "Lock chroma": {
@@ -3394,7 +3394,7 @@
   "Palette actions": {
     "note": "Screen reader name of the group of presses over the editor's picture.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1372",
+      "apps/web/src/features/editor/Editor.tsx:1384",
       "packages/ui/src/PaletteSheet.tsx:98"
     ]
   },
@@ -3494,7 +3494,7 @@
   "Palettes like {name}": {
     "note": "Title of a search by a palette, and the screen reader name of the magnifier that opens it from a palette. {name} is the palette's name.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1358",
+      "apps/web/src/features/editor/Editor.tsx:1370",
       "apps/web/src/lib/page-meta.ts:606",
       "apps/web/src/lib/page-meta.ts:619",
       "packages/ui/src/PaletteCard.tsx:281"
@@ -3968,8 +3968,8 @@
   "Remove from selection": {
     "note": "Press (a check) on a palette in the selection: takes it out. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:940",
-      "apps/web/src/features/editor/Editor.tsx:941",
+      "apps/web/src/features/editor/Editor.tsx:952",
+      "apps/web/src/features/editor/Editor.tsx:953",
       "packages/ui/src/ExportPreview.tsx:95",
       "packages/ui/src/PaletteCard.tsx:408",
       "packages/ui/src/PaletteCard.tsx:409"
@@ -4109,7 +4109,7 @@
       "apps/web/src/features/gallery/Palettes.tsx:616",
       "apps/web/src/features/gallery/Palettes.tsx:621",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:79",
-      "apps/web/src/features/reading/Still.tsx:405"
+      "apps/web/src/features/reading/Still.tsx:415"
     ]
   },
   "Return to <host>{host}</host>": {
@@ -4307,7 +4307,7 @@
     "note": "The reader's saved (liked) palettes, and links to them.",
     "refs": [
       "apps/web/src/app/AccountMenu.tsx:128",
-      "apps/web/src/app/Frames.tsx:70",
+      "apps/web/src/app/Frames.tsx:74",
       "apps/web/src/app/OfflineList.tsx:11",
       "apps/web/src/app/Shell.tsx:166",
       "apps/web/src/features/account/settings/Profile.tsx:278",
@@ -4446,7 +4446,7 @@
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:259",
       "apps/web/src/features/gallery/account.ts:29",
-      "apps/web/src/features/reading/Still.tsx:158"
+      "apps/web/src/features/reading/Still.tsx:167"
     ]
   },
   "Seat saved": {
@@ -4839,7 +4839,7 @@
   "Similar palettes": {
     "note": "Heading and link: palettes like the one shown. Also the tooltip of the magnifier beside a palette's Edit and at the editor picture's corner, which opens them.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1361",
+      "apps/web/src/features/editor/Editor.tsx:1373",
       "apps/web/src/features/editor/Sheet.tsx:755",
       "apps/web/src/features/editor/StaticPalette.tsx:88",
       "packages/ui/src/PaletteCard.tsx:282"
@@ -4940,8 +4940,8 @@
       "apps/web/src/features/newsletter/Picker.tsx:124",
       "apps/web/src/features/newsletter/Picker.tsx:151",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:25",
-      "apps/web/src/features/reading/Still.tsx:141",
-      "apps/web/src/lib/query.ts:125",
+      "apps/web/src/features/reading/Still.tsx:149",
+      "apps/web/src/lib/query.ts:139",
       "apps/web/src/server/editor/facts.ts:135",
       "apps/web/src/server/gallery/credit.ts:120",
       "apps/web/src/server/pipeline.ts:154"
@@ -5289,7 +5289,7 @@
   "The gradient": {
     "note": "Screen reader name of the editor's large picture of the palette.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1046"
+      "apps/web/src/features/editor/Editor.tsx:1058"
     ]
   },
   "The ground about the hollow, then the discs over each pixel in their stack's order, in one pass.": {
@@ -5546,7 +5546,7 @@
   "This browser can't make videos.": {
     "note": "Error line after Download MP4 in a browser that cannot run the code that makes the video file itself (no WebAssembly SIMD or no module workers).",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1188"
+      "apps/web/src/features/editor/Editor.tsx:1200"
     ]
   },
   "This code expires in 5 minutes. If you didn't ask for it, ignore this email.": {
@@ -5733,7 +5733,7 @@
   "Too many requests. Try again later.": {
     "note": "Error: a rate limit was reached.",
     "refs": [
-      "apps/web/src/lib/query.ts:55",
+      "apps/web/src/lib/query.ts:69",
       "apps/web/src/routes/api/saved.ts:28",
       "apps/web/src/server/ceiling.ts:429",
       "apps/web/src/server/ceiling.ts:476",
@@ -5938,7 +5938,7 @@
       "apps/web/src/features/collections/CollectionsPage.tsx:412",
       "apps/web/src/features/gallery/Home.tsx:259",
       "apps/web/src/features/gallery/Palettes.tsx:359",
-      "apps/web/src/features/reading/Still.tsx:158"
+      "apps/web/src/features/reading/Still.tsx:167"
     ]
   },
   "Use a valid email, or leave it empty.": {
