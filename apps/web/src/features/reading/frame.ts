@@ -30,11 +30,11 @@ const COLLECTIONS = /^\/collections(?:\/(rising)(?:\/([^/]+))?)?$/;
 /* What a reader used on a page that the next page replaces, which takes the focus there: a row's choice, or the search
    field. */
 let pressed: { on: string; at: number; typed?: Typed } | null = null;
-/* a search from the field: the words it was made with, and the words its page is asked for */
+/* a search from the field: the words its page is asked for, and whether the reader has typed on since */
 interface Typed {
   field: HTMLInputElement;
-  asked: string;
   words: string;
+  since: boolean;
 }
 const PRESSED_MS = 10_000;
 
@@ -112,11 +112,16 @@ export function notePressed(at: Element): void {
 export const FIELD = 'main search input[type="search"]';
 /** Notes that a reader leaves for the page at `href` from the field, with the words `asked` in it: they go on in that
     page's field, and no other page opened meanwhile takes the focus or the words. Said twice of one move, it stands as
-    first said: what the field holds by the second is typed since. */
+    first said: what the field holds by the second is typed since. What a page of components writes in the field itself,
+    as an answer asked for before lands in it, is nobody's typing and fires no `input`. */
 export function noteSearched(field: HTMLInputElement, asked: string, href: string): void {
   const words = wordsOf(href);
-  if (pressed?.typed?.field !== field || pressed.typed.words !== words)
-    note(FIELD, { field, asked, words });
+  if (pressed?.typed?.field === field && pressed.typed.words === words) return;
+  const typed: Typed = { field, words, since: field.value !== asked };
+  field.addEventListener("input", () => {
+    typed.since = true;
+  });
+  note(FIELD, typed);
 }
 /** What the reader used on the page before takes the focus in this one, unless they have it elsewhere. */
 export function focusPressed(page: ParentNode): void {
@@ -130,8 +135,8 @@ export function focusPressed(page: ParentNode): void {
   next?.focus({ preventScroll: true });
   if (!was.typed || !(next instanceof HTMLInputElement)) return;
   // what was typed while the page was on its way goes on here, the caret with it
-  const { field, asked } = was.typed;
-  if (field.value !== asked) {
+  const { field, since } = was.typed;
+  if (since) {
     next.value = field.value;
     next.dispatchEvent(new InputEvent("input", { bubbles: true }));
   }
