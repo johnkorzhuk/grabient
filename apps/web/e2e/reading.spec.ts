@@ -205,6 +205,13 @@ const readDown = async (page: Page) => {
   await page.waitForTimeout(300);
   return page.evaluate(() => scrollY);
 };
+/** How many palettes the list holds, once its reader has gone down it: a like made meanwhile may move one between two pages
+    of a list as they join, which is shown once. */
+const heldBy = async (page: Page) => {
+  const count = await page.locator("[data-count]").first().getAttribute("data-count");
+  expect(Number(count)).toBeGreaterThan(48);
+  return count!;
+};
 
 test("Back returns to Rising as it was left, whatever a pointer has passed over since", async ({
   page
@@ -213,6 +220,7 @@ test("Back returns to Rising as it was left, whatever a pointer has passed over 
   await page.goto("/palettes/rising");
   await hydrated(page);
   const depth = await readDown(page);
+  const count = await heldBy(page);
   await mark(page, "main article");
   await later(11_000);
   await pressList(page, "Popular");
@@ -223,7 +231,7 @@ test("Back returns to Rising as it was left, whatever a pointer has passed over 
   await expect.poll(() => asked.pages).toEqual(["/palettes/rising"]);
   await page.goBack();
   await expect(page).toHaveURL(/\/palettes\/rising$/);
-  await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", /^(72|96)$/);
+  await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", count);
   expect((await standing(page, "main article")).every(Boolean)).toBe(true);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(depth);
 });
@@ -235,6 +243,7 @@ test("Rising read again leaves the page an earlier entry of the history has, one
   await page.goto("/palettes/rising");
   await hydrated(page);
   const depth = await readDown(page);
+  const count = await heldBy(page);
   await mark(page, "main article");
   await later(11_000);
   await pressList(page, "Popular");
@@ -246,7 +255,7 @@ test("Rising read again leaves the page an earlier entry of the history has, one
   expect((await standing(page, "main article")).some(Boolean)).toBe(false);
   const asLeft = async () => {
     await listed(page, "Rising");
-    await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", /^(72|96)$/);
+    await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", count);
     expect((await standing(page, "main article")).every(Boolean)).toBe(true);
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(depth);
   };
@@ -2001,10 +2010,30 @@ test("a search made on a page of components leaves its reader in the field of th
   // a picture is the page's own components' to read, and its colors are searched on a page of them
   await page.locator('main search input[type="file"]').setInputFiles(PICTURE);
   await expect(page).toHaveURL(/\/palettes\?q=/);
-  await expect(page.locator("main article").first()).toBeVisible();
   const field = page.locator('main search input[type="search"]');
+  // its colors have landed in the field: words typed before they do are written over, as in any page of components
+  await expect(field).toHaveValue(/^#/);
+  await expect(page.locator("main article").first()).toBeVisible();
+  let answer = () => {};
+  const answered = new Promise<void>(done => {
+    answer = done;
+  });
+  await page.route(
+    url => url.searchParams.get("q") === "blue",
+    async route => {
+      await answered;
+      await route.continue();
+    }
+  );
   await field.fill("blue");
+  const asked = page.waitForRequest(request => /[?&]q=blue\b/.test(request.url()));
   await field.press("Enter");
+  await asked;
+  // an answer asked for before may land meanwhile and write the field, which is nobody's typing
+  await field.evaluate(input => {
+    (input as HTMLInputElement).value = "#0000ff";
+  });
+  answer();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Blue/);
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("blue");
