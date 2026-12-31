@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
+import { needed } from "../../app/needed.ts";
 import { ListRoute } from "../../features/collections/ListRoute.tsx";
 import { listPlace } from "../../features/collections/params.ts";
 import { ListAppearance } from "../../features/list/ListAppearance.tsx";
@@ -12,7 +13,8 @@ const lists = () => import("../../features/collections/route.ts");
    the collections themselves are the browser's to read, from the account's copy or the server. No cache keeps it. */
 export const Route = createFileRoute("/collections/saved")({
   validateSearch: (search: Record<string, unknown>) => search,
-  loader: async ({ context }) => (await lists()).loadSaved(context.queryClient),
+  loader: async ({ context, location }) =>
+    (await needed(lists(), location.publicHref)).loadSaved(context.queryClient),
   headers: () => NO_STORE,
   head: later(async ({ match }: { match: { search: object } }) =>
     (await lists()).listHead(

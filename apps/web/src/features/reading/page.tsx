@@ -21,6 +21,7 @@ import {
 import { sentFrame } from "../../app/build-watch.ts";
 import { offline } from "../../app/connection.ts";
 import { takeEarly } from "../../app/early.ts";
+import { needed } from "../../app/needed.ts";
 import { firstHead, type Head } from "../../lib/head.ts";
 import { failed, readSince } from "../../lib/query.ts";
 import { askedSearch, searchOf } from "../../lib/route.ts";
@@ -185,7 +186,7 @@ export const loadReading =
         since = now;
       }
     }
-    const page = await live();
+    const page = await needed(live(), location.publicHref);
     const load = () => page.load(at);
     const read = await (since ? readSince(since, load) : load());
     await readyAgain(location);

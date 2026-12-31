@@ -418,6 +418,62 @@ test("after a deploy a move loads its page whole, and a list ends at its link to
   await expect(page.locator("main article")).toHaveCount(24);
 });
 
+/** Fails the first ask for a piece of the app's code, as a deploy that took its file away does. Tells whether it was
+    asked for, and how many documents the tab has loaded. */
+async function goneOnce(page: Page, code: RegExp) {
+  const seen = { asked: 0, documents: 0 };
+  page.on("request", request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) seen.documents++;
+  });
+  await page.route(code, route => (seen.asked++ ? route.continue() : route.abort()));
+  return seen;
+}
+test("a palette whose page's code is gone is loaded whole", async ({ page }) => {
+  const seen = await goneOnce(page, /features\/editor\/page\.ts/);
+  await page.goto("/palettes");
+  await hydrated(page);
+  const link = card(page, 1).locator('a[aria-label^="Edit "]');
+  const { pathname } = new URL((await link.getAttribute("href"))!, page.url());
+  await link.evaluate(el => (el as HTMLElement).click());
+  // two documents of a palette's page, which a dev server that has transformed nothing yet takes its time over
+  await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible({
+    timeout: 25_000
+  });
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe(pathname);
+  expect(seen.asked).toBeGreaterThan(0);
+  expect(seen.documents).toBe(2);
+});
+
+test("an account's list whose code is gone is loaded whole once it is pressed, and a pointer that reads it ahead moves nobody", async ({
+  page,
+  context,
+  baseURL
+}) => {
+  await context.addCookies([{ ...adminSession(), url: baseURL! }]);
+  const seen = await goneOnce(page, /features\/collections\/ListAt\.tsx/);
+  await page.goto("/palettes");
+  await hydrated(page);
+  await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
+  // the account's own page stands: its links read a page ahead by the router
+  await expect(page.locator("main article[data-alive]")).toHaveCount(0);
+  const link = page.locator('main nav a[href="/collections"]').first();
+  await link.hover();
+  await expect.poll(() => seen.asked).toBeGreaterThan(0);
+  await page.waitForTimeout(600);
+  expect(seen.documents).toBe(1);
+  await expect(page).toHaveURL(/\/palettes$/);
+  await page.unroute(/features\/collections\/ListAt\.tsx/);
+  await page.route(/features\/collections\/ListAt\.tsx/, route =>
+    seen.documents > 1 ? route.continue() : route.abort()
+  );
+  await link.click();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(page.locator("main article").first()).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  expect(seen.documents).toBe(2);
+});
+
 test("collections that no more can join, the build that answers having no such address, end at the link to the next page", async ({
   page
 }) => {
