@@ -221,7 +221,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        waits on the start is told, and a visit that leaves inside it, 2.22 KB of the start every page shares, took
        it from 335.12 to 337.35 */
     /* a color's exact codes, as "/", took it from 337.46 to 337.52 to 337.58, by the build, on 28 Dec 2026 */
-    budget: 357.5
+    /* the copies on a card a finger opened (ui/PaletteCard.tsx, 30 Dec 2026), which the sheet's cards are, took it from
+       357.34 to 357.51 */
+    budget: 357.8
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.

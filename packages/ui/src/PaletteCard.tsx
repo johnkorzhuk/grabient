@@ -4,7 +4,7 @@ import { isServer } from "@solidjs/web";
 import { createSignal, type Element, onSettled, Show, untrack, useContext } from "solid-js";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
-import { openCorners } from "./corners.ts";
+import { cornersOf, openCorners } from "./corners.ts";
 import hidden from "./hidden.module.css";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
@@ -104,10 +104,10 @@ export interface PaletteCardProps {
     is drawn as.
     Under the pointer, the keyboard's focus or a finger's tap, a palette's title stands where its age stood, and its
     owner may write one there.
-    On touch a tap on the picture shows Edit, Similar palettes and the plus, one card at a time, and nothing is lit: a
-    finger's hover stays where it last tapped. The picture is no link: Edit opens the editor. The hover tools, Similar
-    palettes among them, stay out of the server's markup and hydration, where they would be most of a list's weight,
-    and mount in idle time or as soon as the pointer or focus reaches the card. */
+    On touch a tap on the picture shows Edit, Similar palettes, the plus and the copies, one card at a time, and nothing is
+    lit: a finger's hover stays where it last tapped. The picture is no link: Edit opens the editor. The hover tools,
+    Similar palettes among them, stay out of the server's markup and hydration, where they would be most of a list's
+    weight, and mount in idle time or as soon as the pointer or focus reaches the card. */
 export function PaletteCard(props: PaletteCardProps) {
   if (isServer && useContext(StillContext)) {
     const still = stillCard(props);
@@ -116,6 +116,9 @@ export function PaletteCard(props: PaletteCardProps) {
   const [armed, setArmed] = createSignal(untrack(() => props.state === "hover"));
   const arm = () => setArmed(true);
   onSettled(() => (armed() ? undefined : inTurn(arm)));
+  /* on a finger's screen the copies are made for the card a finger opened, or the keyboard is in, alone: made for every
+     card they would be most of a phone's work on a list */
+  const [copies, setCopies] = createSignal(false);
   const art = () => gradientCss(props.stops, props.style, props.angle, undefined, props.at);
   /* a mouse or a pen is in the picture, or the keyboard's focus is within it: a picture that plays moves only then.
      The focus that leaves as a route takes the card away is told inside Solid's commit */
@@ -129,8 +132,11 @@ export function PaletteCard(props: PaletteCardProps) {
   const tap = (e: MouseEvent) => {
     if (!finger || (e.target as HTMLElement).closest("a, button")) return;
     openCorners(e.currentTarget as HTMLElement);
-    // what the open card asks for (who brought it, what is known of it) can wait until its corners are drawn
-    inTurn(() => props.onIntent?.(), true);
+    // the copies, and what the open card asks for (who brought it, what is known of it), wait until its corners are drawn
+    inTurn(() => {
+      setCopies(true);
+      props.onIntent?.();
+    }, true);
   };
   /* when and by whom, the age first: the title's tooltip says it on its quieter line, under what the palette's colors
      call it and what is said of it. With no title, the age says who itself while the card is open, and a description
@@ -162,8 +168,9 @@ export function PaletteCard(props: PaletteCardProps) {
       aria-label={t(props.removed ? msg("{name} palette, removed") : msg("{name} palette"), {
         name: props.name
       })}
-      onFocusIn={() => {
+      onFocusIn={e => {
         arm();
+        if (cornersOf(e.currentTarget) || e.target.matches(":focus-visible")) setCopies(true);
         props.onIntent?.();
       }}
     >
@@ -284,8 +291,7 @@ export function PaletteCard(props: PaletteCardProps) {
               {pick(props)}
               <Show when={props.selected}>{props.collect}</Show>
             </span>
-            {/* a finger's screen never shows the strip: it is made there once a finer pointer leads */}
-            <Show when={armed() && !fingers() && props.tools}>
+            <Show when={armed() && (copies() || !fingers()) && props.tools}>
               <span class={styles.tools}>{props.tools?.()}</span>
             </Show>
           </Show>
