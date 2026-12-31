@@ -186,7 +186,7 @@ export const loadReading =
         since = now;
       }
     }
-    const page = await needed(live(), location.publicHref);
+    const page = await needed(live, location.publicHref);
     const load = () => page.load(at);
     const read = await (since ? readSince(since, load) : load());
     await readyAgain(location);

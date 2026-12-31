@@ -19,7 +19,7 @@ export const Route = createFileRoute("/@{$handle}/$slug/rising")({
   },
   loaderDeps: ({ search }) => ({ search: drawnSearch(search as Record<string, unknown>) }),
   loader: async ({ context, params, deps, location }) =>
-    (await needed(collections(), location.publicHref)).loadCollection(context.queryClient, {
+    (await needed(collections, location.publicHref)).loadCollection(context.queryClient, {
       slug: slugOf(params),
       order: "rising",
       searchStr: searchOf(deps.search),

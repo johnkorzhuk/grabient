@@ -78,14 +78,15 @@ export const Route = createFileRoute("/$id/")({
       isServer || !seed
         ? null
         : needed(
-            Promise.all([
-              Editor.preload(),
-              palettes().then(({ loadParts }) => loadParts(location.searchStr))
-            ]),
+            () =>
+              Promise.all([
+                Editor.preload(),
+                palettes().then(({ loadParts }) => loadParts(location.searchStr))
+              ]),
             location.publicHref
           ).catch((reason: unknown) => (isRedirect(reason) ? reason : null));
     if (seed) {
-      const { askFacts, paletteData } = await needed(palettes(), location.publicHref);
+      const { askFacts, paletteData } = await needed(palettes, location.publicHref);
       const palette = (await paletteData(params.id, deps.search))!;
       /* a palette nothing asked about before the press is asked about now, after the read that waits only for an
          answer asked for before it, and is named by its colors until the answer lands */
@@ -105,7 +106,7 @@ export const Route = createFileRoute("/$id/")({
     }
     if (!isServer && OLD_SEED.test(params.id)) {
       const [{ importedPath }, { searchReader }] = await needed(
-        Promise.all([import("@grabient/engine/legacy-import.ts"), palettes()]),
+        () => Promise.all([import("@grabient/engine/legacy-import.ts"), palettes()]),
         location.publicHref
       );
       const fitted = importedPath(params.id, searchReader(deps.search));

@@ -14,7 +14,7 @@ const lists = () => import("../../features/collections/route.ts");
 export const Route = createFileRoute("/collections/saved")({
   validateSearch: (search: Record<string, unknown>) => search,
   loader: async ({ context, location }) =>
-    (await needed(lists(), location.publicHref)).loadSaved(context.queryClient),
+    (await needed(lists, location.publicHref)).loadSaved(context.queryClient),
   headers: () => NO_STORE,
   head: later(async ({ match }: { match: { search: object } }) =>
     (await lists()).listHead(
