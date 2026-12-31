@@ -32,7 +32,8 @@ export function PaletteCount(props: { count: number }) {
 }
 
 /** One collection in a feed: its title line, then its first palettes as the list's own cards. The title links to the
-    collection, and its tooltip holds the description, the owner and the age; the count and Private stand at the right.
+    collection, and its tooltip holds the description, the owner and the age; the count and Private stand at the right,
+    and on a phone the title has the line, with Private alone beside it.
     The grid shows two rows of its columns, three cards on a phone; cards past that stay in the document, hidden by
     width, so the server and the browser draw the same page. A group the browser draws on its own, given its width,
     draws only the cards that show at it: on a phone, three of twelve. */

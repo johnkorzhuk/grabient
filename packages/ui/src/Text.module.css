@@ -6,7 +6,8 @@
     font-weight: var(--font-medium);
     &[data-variant="title"] {
       color: var(--color-ink);
-      font-size: var(--font-fs7);
+      /* a row with less room than a page's own title gives it a size (--title-size) */
+      font-size: var(--title-size, var(--font-fs7));
       line-height: var(--font-lh-tight);
       letter-spacing: var(--font-ls-title);
       text-wrap: balance;

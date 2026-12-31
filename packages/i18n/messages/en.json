@@ -3313,7 +3313,7 @@
     "refs": [
       "apps/web/src/features/collections/Heading.tsx:152",
       "packages/ui/src/CollectionCard.tsx:98",
-      "packages/ui/src/CollectionGroup.tsx:101"
+      "packages/ui/src/CollectionGroup.tsx:102"
     ]
   },
   "Profile": {

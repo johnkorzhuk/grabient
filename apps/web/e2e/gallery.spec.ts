@@ -596,6 +596,34 @@ test.describe("on a phone", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("a collection's title is whole in a list, on a line of its own that is as high as on every other list", async ({
+    page
+  }) => {
+    for (const width of [393, 360]) {
+      await page.setViewportSize({ width, height: 760 });
+      const tops: number[] = [];
+      for (const path of ["/palettes", "/", "/collections", "/collections?page=2"]) {
+        await page.goto(path);
+        await expect(card(page, 0)).toBeVisible();
+        if (path !== "/collections?page=2")
+          tops.push(
+            await page
+              .locator('main a[href*="pixeleye.app"]')
+              .first()
+              .evaluate(ad => ad.getBoundingClientRect().top + scrollY)
+          );
+        const cut = await page
+          .locator("main section h2 a > span")
+          .evaluateAll(all =>
+            all.filter(el => el.scrollWidth > el.clientWidth).map(el => el.textContent ?? "")
+          );
+        // the longest names are cut still, with what tells them apart in view
+        expect(cut.filter(title => title.length <= 25)).toEqual([]);
+      }
+      expect(new Set(tops).size).toBe(1);
+    }
+  });
+
   for (const width of [412, 360, 320])
     test(`a tapped card shows its corners and its copies, each a fingertip wide in the picture of ${width} pixels, and no other card makes them`, async ({
       page,

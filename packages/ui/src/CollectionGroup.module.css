@@ -15,6 +15,12 @@
     gap: var(--space-s4);
     min-width: 0;
     min-height: var(--size-control-big);
+    /* on a phone the title has the whole line, at a size all but the longest fit: beside the count and at its own page's
+       size, five in six were cut short, "Colors that go with" before the color it names. The row keeps its height */
+    @container page (max-width: 480px) {
+      --title-size: clamp(var(--font-fs5), 6.6cqi, var(--font-fs7));
+      gap: 0;
+    }
   }
   /* the title is the link: a faint underline fades in under the pointer, and a ring shows for the keyboard. Its words
      are cut inside it, so a title cut short at the line's end keeps the ring around the words that show */
@@ -47,6 +53,15 @@
     align-items: baseline;
     gap: var(--space-s3);
     color: var(--color-ink3);
+    @container page (max-width: 480px) {
+      margin-inline-start: var(--space-s4);
+      &:not(:has(> :not(.count))) {
+        display: none;
+      }
+      & > .count {
+        display: none;
+      }
+    }
   }
   .count {
     display: inline-flex;
