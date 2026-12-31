@@ -3157,6 +3157,15 @@ test.describe("on a phone", () => {
       }
       return "";
     });
+  /** How far down the screen its card stands: the nearest of them, where more than one collection has it. */
+  const topOf = (page: Page, seed: string) =>
+    page.evaluate(
+      seed =>
+        [...document.querySelectorAll(`main article [data-own^="${CSS.escape(seed)} "]`)]
+          .map(own => own.closest("article")!.getBoundingClientRect().top)
+          .sort((a, b) => Math.abs(a) - Math.abs(b))[0]!,
+      seed
+    );
   const inView = (page: Page, seed: string) =>
     page.evaluate(
       seed =>
@@ -3202,14 +3211,21 @@ test.describe("on a phone", () => {
       });
       await page.touchscreen.tap(at!.x, at!.y);
       await expect(page.locator("main article[data-alive]")).toHaveCount(1);
+      const stood = await topOf(page, seen);
       await page.setViewportSize(over);
       await expect.poll(() => turned(over.width)).toBe(true);
       await expect.poll(() => inView(page, seen)).toBe(true);
       expect(await heights(page)).toEqual(await heights(page, true));
+      // turned back, it stands where it stood; and what the reader has scrolled to meanwhile is what they look at
       await page.waitForTimeout(400);
-      const next = await underEyes(page);
       await page.setViewportSize(upright);
       await expect.poll(() => turned(upright.width)).toBe(true);
+      await expect.poll(async () => Math.abs((await topOf(page, seen)) - stood)).toBeLessThan(2);
+      await page.evaluate(() => scrollBy(0, -700));
+      await page.waitForTimeout(400);
+      const next = await underEyes(page);
+      await page.setViewportSize(over);
+      await expect.poll(() => turned(over.width)).toBe(true);
       await expect.poll(() => inView(page, next)).toBe(true);
     });
 

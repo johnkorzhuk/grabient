@@ -514,8 +514,9 @@ const BUDGETS = {
   // it is raised 0.1 again. The strips of a collection's colors as the server writes them (28 Dec 2026:
   // features/collections/strips-draw.ts and the page's lower part, Foot.tsx and Colors.tsx) took it from 177.53 to
   // 178.63, and it stands as far under. The lists' and the palette's components, which load with the
-  // first page of theirs and no longer with the router (30 Dec 2026), took it to 164.4
-  firstRequest: 164.8
+  // first page of theirs and no longer with the router (30 Dec 2026), took it to 164.4, and the routes' own way to ask
+  // for code a deploy may have taken away (31 Dec 2026: app/needed.ts) to 165.0
+  firstRequest: 165.4
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

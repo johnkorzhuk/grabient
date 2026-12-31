@@ -60,6 +60,8 @@ function keepPlace(host: HTMLElement): () => void {
   let width = "";
   /* a card by its place among its neighbours: one a finger has opened since is another element there */
   let place: { among: HTMLCollection; nth: number; top: number } | null = null;
+  /* the depth a turn brought the reader to, no scroll of theirs: turned back, the window has the place as they left it */
+  let brought = -1;
   let resting: ReturnType<typeof setTimeout> | undefined;
   const turned = () => {
     if (!width || widthNow() === width) return;
@@ -76,10 +78,12 @@ function keepPlace(host: HTMLElement): () => void {
       top: at.getBoundingClientRect().top - Math.min(top, innerHeight / 3),
       behavior: "instant"
     });
+    brought = scrollY;
   };
   const note = () => {
     // a window may scroll as it turns before it says that it has
     if (width && widthNow() !== width) return turned();
+    if (place && scrollY === brought) return;
     width = widthNow();
     place = null;
     // a reader at the page's start is at its start in any window
