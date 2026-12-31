@@ -2645,7 +2645,72 @@ test.describe("on a phone", () => {
       expect(await top()).toBe(stood);
     });
 
-  test("a phone turned over deep in a list lays out all it came past at its new width, and a page it comes back to as well", async ({
+  /** The palette on the card under the reader's eyes, a third of the way down the screen, and whether one is in view. */
+  const underEyes = (page: Page) =>
+    page.evaluate(() => {
+      for (let y = innerHeight * 0.2; y < innerHeight; y += 80) {
+        const card = document.elementFromPoint(innerWidth * 0.12, y)?.closest("article");
+        if (card) return card.querySelector<HTMLElement>("[data-own]")!.dataset.own!.split(" ")[0]!;
+      }
+      return "";
+    });
+  const inView = (page: Page, seed: string) =>
+    page.evaluate(
+      seed =>
+        // a palette may stand in more than one collection of a list
+        [...document.querySelectorAll(`main article [data-own^="${CSS.escape(seed)} "]`)].some(
+          own => {
+            const { top, bottom } = own.closest("article")!.getBoundingClientRect();
+            return bottom > 60 && top < innerHeight;
+          }
+        ),
+      seed
+    );
+  for (const [path, passed] of [
+    ["/palettes", 2],
+    ["/collections", 9]
+  ] as const)
+    test(`a phone turned over deep in ${path} keeps what its reader looks at, and lays out all they came past at its new width`, async ({
+      page
+    }) => {
+      test.setTimeout(90_000);
+      await page.goto(path);
+      await hydrated(page);
+      await goDown(page, passed);
+      const upright = page.viewportSize()!;
+      const over = { width: upright.height, height: upright.width };
+      const turned = (width: number) =>
+        page
+          .locator("main [data-far]")
+          .evaluateAll(
+            (all, width) => all.every(el => (el as HTMLElement).dataset.far === String(width)),
+            width
+          );
+      // the place is noted once the scroll has rested
+      await page.waitForTimeout(400);
+      const seen = await underEyes(page);
+      expect(seen).not.toBe("");
+      // a tap has the card drawn by its own component, in its place
+      const at = await page.evaluate(() => {
+        for (let y = innerHeight * 0.2; y < innerHeight; y += 20)
+          if (document.elementFromPoint(innerWidth * 0.12, y)?.matches("article [data-own]"))
+            return { x: innerWidth * 0.12, y: y + 20 };
+        return null;
+      });
+      await page.touchscreen.tap(at!.x, at!.y);
+      await expect(page.locator("main article[data-alive]")).toHaveCount(1);
+      await page.setViewportSize(over);
+      await expect.poll(() => turned(over.width)).toBe(true);
+      await expect.poll(() => inView(page, seen)).toBe(true);
+      expect(await heights(page)).toEqual(await heights(page, true));
+      await page.waitForTimeout(400);
+      const next = await underEyes(page);
+      await page.setViewportSize(upright);
+      await expect.poll(() => turned(upright.width)).toBe(true);
+      await expect.poll(() => inView(page, next)).toBe(true);
+    });
+
+  test("a list left deep, on a phone turned over before Back, is laid out at the new width", async ({
     page
   }) => {
     test.setTimeout(90_000);
@@ -2654,13 +2719,6 @@ test.describe("on a phone", () => {
     await goDown(page, 2);
     const upright = page.viewportSize()!;
     const over = { width: upright.height, height: upright.width };
-    const turned = (width: number) =>
-      page
-        .locator("main [data-far]")
-        .evaluateAll(
-          (all, width) => all.every(el => (el as HTMLElement).dataset.far === String(width)),
-          width
-        );
     /* the cards that stand alone in their row: at two columns, the last at most */
     const alone = () =>
       page.locator("main [data-count] article, main [data-lead]").evaluateAll(all => {
@@ -2668,13 +2726,6 @@ test.describe("on a phone", () => {
         return tops.filter(top => tops.filter(other => other === top).length === 1).length;
       });
     expect(await alone()).toBeGreaterThan(100);
-    await page.setViewportSize(over);
-    await expect.poll(() => turned(over.width)).toBe(true);
-    await expect.poll(alone).toBeLessThanOrEqual(1);
-    expect(await heights(page)).toEqual(await heights(page, true));
-    await page.setViewportSize(upright);
-    await goDown(page, 2);
-    expect(await heights(page)).toEqual(await heights(page, true));
     await page.evaluate(() => {
       document.querySelector<HTMLAnchorElement>('main nav a[href="/palettes/rising"]')!.click();
     });
@@ -2682,8 +2733,8 @@ test.describe("on a phone", () => {
     await page.setViewportSize(over);
     await page.goBack();
     await expect(page).toHaveURL(/\/palettes$/);
-    await expect.poll(() => turned(over.width)).toBe(true);
     await expect.poll(alone).toBeLessThanOrEqual(1);
+    expect(await heights(page)).toEqual(await heights(page, true));
   });
 
   test("a tap on a card the server drew has it say what is known of its palette: its title over its age", async ({

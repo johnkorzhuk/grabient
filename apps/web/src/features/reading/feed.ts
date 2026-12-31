@@ -40,12 +40,72 @@ function passBy(blocks: Iterable<HTMLElement>): void {
 }
 /** A window of another width, a phone turned over, gives what was passed by another height: it is laid out again. */
 function layAnew(host: HTMLElement): void {
+  const passed = host.querySelectorAll<HTMLElement>("[data-far]");
+  if (!passed.length) return;
   const width = widthNow();
-  for (const block of host.querySelectorAll<HTMLElement>("[data-far]"))
+  for (const block of passed)
     if (block.dataset.far !== width) {
       delete block.dataset.far;
       block.style.removeProperty("contain-intrinsic-block-size");
     }
+}
+
+/* how long a scroll has rested when what stands under the reader's eyes is noted */
+const REST_MS = 150;
+/** What a reader looks at deep in a list stays under their eyes as the window takes another width: its columns change
+    with it, and all that stands above has another height. Browsers hold a place by themselves as a phone turns over, but
+    in the list as it stood, before what was passed by is laid out anew. Returns the way out. */
+function keepPlace(host: HTMLElement): () => void {
+  let width = "";
+  /* a card by its place among its neighbours: one a finger has opened since is another element there */
+  let place: { among: HTMLCollection; nth: number; top: number } | null = null;
+  /* the depth a turn brought the reader to, no scroll of theirs: turned back, the window has the place as they left it */
+  let brought = -1;
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  const turned = () => {
+    if (!width || widthNow() === width) return;
+    width = widthNow();
+    layAnew(host);
+    if (!place) return;
+    // a card this width leaves out of its collection's few stands where they do; a list under another screen nowhere
+    const { among, nth, top } = place;
+    const at = [among[nth], among[nth]?.closest("[data-group]")].find(
+      el => el?.getClientRects().length
+    );
+    if (!at) return;
+    scrollBy({
+      top: at.getBoundingClientRect().top - Math.min(top, innerHeight / 3),
+      behavior: "instant"
+    });
+    brought = scrollY;
+  };
+  const note = () => {
+    // a window may scroll as it turns before it says that it has
+    if (width && widthNow() !== width) return turned();
+    if (place && scrollY === brought) return;
+    width = widthNow();
+    place = null;
+    // a reader at the page's start is at its start in any window
+    if (scrollY < innerHeight) return;
+    // down the first of its columns, however many there are
+    for (let y = innerHeight * 0.2; y < innerHeight && !place; y += 80) {
+      const card = document.elementFromPoint(innerWidth * 0.12, y)?.closest("article");
+      if (!card || !host.contains(card)) continue;
+      const among = card.parentElement!.children;
+      place = { among, nth: [...among].indexOf(card), top: card.getBoundingClientRect().top };
+    }
+  };
+  const scrolled = () => {
+    clearTimeout(resting);
+    resting = setTimeout(note, REST_MS);
+  };
+  addEventListener("scroll", scrolled, { passive: true });
+  addEventListener("resize", turned);
+  return () => {
+    clearTimeout(resting);
+    removeEventListener("scroll", scrolled);
+    removeEventListener("resize", turned);
+  };
 }
 
 /** Cards joined to a list: to its last grid while that has room, then to one after it. */
@@ -251,11 +311,7 @@ export function createStillFeed(o: {
       if (reason && groups) keepRoom(false);
     }
   );
-  onSettled(() => {
-    const again = () => layAnew(o.host);
-    addEventListener("resize", again);
-    return () => removeEventListener("resize", again);
-  });
+  onSettled(() => keepPlace(o.host));
   onSettled(() => {
     if (!groups) return;
     // in this order: a page a moment shorter would take the reader up with its end
