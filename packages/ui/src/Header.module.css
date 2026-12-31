@@ -12,8 +12,9 @@
     inset: 0;
     z-index: -1;
     background-color: color-mix(in srgb, var(--color-bg) 94%, transparent);
+    /* a finger's header has nothing blurred behind it (base.css): solid, or large letters show through it */
     @media (pointer: coarse) {
-      background-color: color-mix(in srgb, var(--color-bg) 98%, transparent);
+      background-color: var(--color-bg);
     }
     pointer-events: none;
     opacity: 0;
