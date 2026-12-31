@@ -76,3 +76,14 @@ test("the plots' data is as before, worked out once per palette", () => {
   }
   expect([yL(0.25, 100), yC(0.1, 0.2, 100), yH(180, 120, 240, 100)]).toEqual([75, 50, 50]);
 });
+
+test("seven colors on a phone 360 pixels wide show their codes, at the least size, and on a narrower one none", () => {
+  const seven = Array.from({ length: 7 }, (_, i) => ({ hex: `#0${i}0${i}0${i}` }));
+  expect(layoutStops(seven, 360, false, true)).toMatchObject({ size: 10, show: true });
+  expect(layoutStops(seven, 358.2, false, true)).toMatchObject({ size: 10, show: true });
+  expect(layoutStops(seven, 358, false, true)).toMatchObject({ show: false });
+  // where it had room it stands as it did, and a desk's row keeps to its own rule
+  expect(layoutStops(seven, 393, false, true)).toMatchObject({ size: 10, show: true });
+  expect(layoutStops(seven, 412, false, true)).toMatchObject({ size: 11, show: true });
+  expect(layoutStops(seven, 360).vertical).toBe(true);
+});

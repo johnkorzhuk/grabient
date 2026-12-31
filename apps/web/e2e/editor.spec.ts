@@ -450,7 +450,13 @@ test.describe("while the editor's code loads", () => {
       size: { width: 1024, height: 768 },
       away: false
     },
-    { name: "on a phone", address: `/${SEED}`, size: { width: 390, height: 844 }, away: false }
+    { name: "on a phone", address: `/${SEED}`, size: { width: 390, height: 844 }, away: false },
+    {
+      name: "on a small phone",
+      address: `/${SEED}`,
+      size: { width: 360, height: 740 },
+      away: false
+    }
   ])
     test(`the picture and the strip stand drawn before the editor's code comes, as the editor draws them: ${name}`, async ({
       page
@@ -463,6 +469,7 @@ test.describe("while the editor's code loads", () => {
       await expect(first).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const before = await drawn(page, "main#main");
+      if (!away) expect(before.labels.length).toBeGreaterThanOrEqual(7);
       const sent = await first.elementHandle();
       await release("continue");
       // the scripts held come at once, which a dev server that has transformed nothing yet takes its time over
