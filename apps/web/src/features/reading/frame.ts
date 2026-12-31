@@ -101,7 +101,8 @@ export function rowOfLists(host: HTMLElement, router: AnyRouter, view: () => Lis
 const note = (on: string, typed?: Typed) => {
   pressed = { on, at: performance.now(), typed };
 };
-const wordsOf = (href: string) =>
+/** The words an address searches. */
+export const wordsOf = (href: string) =>
   new URL(href, globalThis.location.href).searchParams.get("q") ?? "";
 /** Notes a press in a row, for the row of the page it leads to. */
 export function notePressed(at: Element): void {

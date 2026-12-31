@@ -678,6 +678,58 @@ test("words typed on while a list of collections looks a title up are carried to
   await expect(field).toHaveValue("blue s");
 });
 
+test("three searches of the collections made one after another, each before the last has landed, end at the third", async ({
+  page
+}) => {
+  await page.goto("/collections");
+  await hydrated(page);
+  // a connection that takes its time over the titles and the pages alike: the third is asked for before the first has come
+  await page.route(
+    url => url.pathname.startsWith("/api/collections/suggest") || url.search.startsWith("?q="),
+    async route => {
+      await new Promise(done => setTimeout(done, 900));
+      await route.continue().catch(() => {});
+    }
+  );
+  for (const words of ["blue", "red", "green"]) {
+    await page.getByRole("searchbox").fill(words);
+    await page.getByRole("searchbox").press("Enter");
+    await page.waitForTimeout(250);
+  }
+  await expect(page).toHaveURL(/\/collections\?q=green$/);
+  await expect(page.getByRole("searchbox")).toHaveValue("green");
+  await page.waitForTimeout(2000);
+  await expect(page).toHaveURL(/\/collections\?q=green$/);
+});
+
+test("a search whose code is still on its way lands on no page its reader has opened since", async ({
+  page
+}) => {
+  let bring = () => {};
+  const held = new Promise<void>(done => {
+    bring = done;
+  });
+  await page.route(/reading\/typed/, async route => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/palettes?q=blue");
+  await hydrated(page);
+  await page.getByRole("searchbox").press("Enter");
+  await page
+    .locator("main article a[aria-label^='Edit ']")
+    .first()
+    .evaluate(el => (el as HTMLElement).click());
+  await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
+  const [opened, entries] = await page.evaluate(() => [location.href, history.length]);
+  bring();
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => [location.href, history.length])).toEqual([opened, entries]);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/palettes\?q=blue$/);
+  await expect(page.locator("main article").first()).toBeVisible();
+});
+
 test("a search made again where it stands takes the focus of no page opened after it", async ({
   page
 }) => {
@@ -960,6 +1012,38 @@ test("a thumb pressed before the page knows who reads it is an account's vote on
   await expect(page).toHaveURL(/\/ocean-gradients$/);
   await expect.poll(() => votes.map(({ vote }) => vote)).toEqual(["up"]);
 });
+
+for (const [press, name] of [
+  ["a thumb", /^Good fit/],
+  ["a heart", /^Like/]
+] as const)
+  test(`${press} pressed before the page knows that nobody is signed in takes no reader off the page they have opened since`, async ({
+    page
+  }) => {
+    let answer = () => {};
+    const answered = new Promise<void>(done => {
+      answer = done;
+    });
+    await page.route("**/api/auth/get-session*", async route => {
+      await answered;
+      await route.fulfill({ json: null });
+    });
+    await page.goto("/ocean-gradients");
+    await hydrated(page);
+    await card(page, 2).hover();
+    await expect(card(page, 2)).toHaveAttribute("data-alive", "");
+    await card(page, 2).getByRole("button", { name }).click();
+    await card(page, 2)
+      .locator('a[aria-label^="Edit "]')
+      .evaluate(el => (el as HTMLElement).click());
+    await expect(page.getByRole("complementary", { name: "Editor" })).toBeVisible();
+    const opened = page.url();
+    const known = page.waitForResponse("**/api/auth/get-session*");
+    answer();
+    await known;
+    await page.waitForTimeout(500);
+    expect(page.url()).toBe(opened);
+  });
 
 test("a thumb pressed before the page knows that nobody is signed in leads to sign in", async ({
   page

@@ -120,6 +120,8 @@ export function Still(props: {
   /* Code that does not come, or a read of the page's own that fails, leaves the page as it stands and says so. After a
      deploy the code never will: the page loads again, at the reader's depth, with the build that has it. */
   const lost = (reason?: unknown) => {
+    // a page that has been left has nothing to say, and its reader's next one is not loaded again for it
+    if (!host.isConnected) return;
     if (newerBuild() && !offline()) return globalThis.location.reload();
     say((reason instanceof Unread && reason.message) || t("Something went wrong. Try again."));
     failing = true;
@@ -490,7 +492,14 @@ export function Still(props: {
     if (JSON.stringify(next) !== page.said) linkNow(host, e.target, next);
     // a thumb, on a card that is alive too: an account's vote is its own page's to cast, anybody else signs in
     const thumb = e.target.closest<HTMLElement>("fieldset[data-for] button");
-    if (thumb) return void accountKnown().then(() => (account() ? wake(thumb) : signIn()));
+    if (thumb) {
+      const at = globalThis.location.pathname;
+      return void accountKnown().then(() => {
+        // whoever has opened another page by then is asked nothing there
+        if (globalThis.location.pathname !== at) return;
+        return account() ? wake(thumb) : signIn();
+      });
+    }
     // a part that is alive answers for itself
     if (e.target.closest("[data-alive]")) return;
     const card = cardOf(e.target);

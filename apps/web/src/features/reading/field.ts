@@ -3,7 +3,8 @@ import type { AnyRouter } from "@tanstack/solid-router";
 import { onSettled } from "solid-js";
 import { searchOf } from "../../lib/route.ts";
 import { inOrder, inView, type ListView, viewParams } from "../list/appearance.ts";
-import { noteSearched } from "./frame.ts";
+import { askSearch, searched } from "../search/asked.ts";
+import { noteSearched, wordsOf } from "./frame.ts";
 import { loadTyped } from "./parts.ts";
 import { openFrom, searchPageAt } from "./place.ts";
 import type { StillTags } from "./typed.tsx";
@@ -59,6 +60,7 @@ export function createStillField(o: {
   const search = (href: string, asked = input.value) => {
     // none leaves for the page they are on
     if (new URL(href, location.href).href !== location.href) noteSearched(input, asked, href);
+    searched(wordsOf(href));
     go(href);
   };
 
@@ -80,20 +82,21 @@ export function createStillField(o: {
 
   const submit = async (counted: boolean) => {
     const text = input.value;
+    const wanted = askSearch();
     const typing = await reading().catch(() => null);
+    if (!wanted()) return;
     // with no code to read them by, the words are searched as they stand
     if (!typing) return search(to(text.trim()), text);
     const page = searchPageAt(o.router);
     const read = await typing.readTyped(text, counted ? page : null);
-    if (input.value !== text) return;
+    if (input.value !== text || !wanted()) return;
     if ("error" in read) return o.say(t(read.error), true);
     o.say("");
     if ("open" in read) return go(read.open);
     if (page === "collections") {
-      // a title typed out opens its collection, unless the reader moved on while it was looked up
-      const at = o.router.state.location.href;
+      // a title typed out opens its collection
       const slug = await typing.titled(o.router.options.context.queryClient, read.words);
-      if (o.router.state.location.href !== at) return;
+      if (!wanted()) return;
       if (slug) return go(localHref(inView(openFrom(o.router, slug), o.view())));
     }
     search(to(read.words, read.view), text);
