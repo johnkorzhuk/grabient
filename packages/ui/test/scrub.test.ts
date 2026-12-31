@@ -55,6 +55,21 @@ describe("number fields", () => {
     expect(drag.up()).toBe(true);
   });
 
+  test("a finger that has gone further up or down than sideways drags nothing, and does once it goes along", () => {
+    const drag = scrubDrag(() => 1);
+    const steps: number[] = [];
+    const at = (x: number, y: number) => ({ ...press(x, "touch"), clientY: y }) as PointerEvent;
+    // a whole swipe of the page, told at once
+    drag.down(at(0, 0));
+    expect(drag.move(at(-25, 216), v => steps.push(v))).toBe(false);
+    expect(drag.up()).toBe(true);
+    // a wobble up, then along the field
+    drag.down(at(0, 0));
+    expect(drag.move(at(3, -9), v => steps.push(v))).toBe(false);
+    expect(drag.move(at(20, -10), v => steps.push(v))).toBe(true);
+    expect(steps).toEqual([20]);
+  });
+
   test("another pointer moves nothing", () => {
     const drag = scrubDrag(() => 1);
     drag.down(press(0));

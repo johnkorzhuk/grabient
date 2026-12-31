@@ -233,7 +233,9 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* a color's exact codes, as "/", took it from 337.46 to 337.52 to 337.58, by the build, on 28 Dec 2026 */
     /* the copies on a card a finger opened (ui/PaletteCard.tsx, 30 Dec 2026), which the sheet's cards are, took it from
        357.34 to 357.51 */
-    budget: 358.7
+    /* a plot's dot taken by a finger that rests on it, and passed by one that scrolls (ui/Plot.tsx, 31 Dec 2026), took
+       it to 359.3 */
+    budget: 359.6
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -321,7 +323,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      the color controls and the names it shows in chunks of their own, where they were a part of the start, took it from
      261.2 to 264.5 on 30 Dec 2026 */
   /* the same two, as "/", took it half a KB further on 30 Dec 2026 */
-  "/about": { route: "src/routes/about.tsx", budget: 267 }
+  /* its plots' dots under a finger, as "a palette, its parts in", took it to 267.4 on 31 Dec 2026 */
+  "/about": { route: "src/routes/about.tsx", budget: 267.7 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -335,8 +338,9 @@ const BUDGETS = {
   // colors.module.css), and a color's code shown in the reader's own format from the first paint (ui/spelled.module.css
   // and ColorCodes.module.css), from 37.0 to 37.7 on 28 Dec 2026; the ad's scene drawn by the page
   // (list/AdScene.module.css), a finger's screen with nothing blurred (ui/base.css) and a palette's first screen as the
-  // server draws it (editor/Editor.module.css), to 38.3 on 30 Dec 2026
-  stylesheet: 38.6,
+  // server draws it (editor/Editor.module.css), to 38.3 on 30 Dec 2026; a plot's dots on a touch screen, and how far
+  // around it a finger reaches them (ui/Plot.module.css), a tenth further on 31 Dec 2026
+  stylesheet: 38.8,
   // the glass's Shadertoy text took the largest from 11.4 KB to 13.6 on 1 Nov 2026, until the Shadertoy spelling went
   // (3 Nov 2026); its GLSL and WebGL page and its WGSL and WebGPU page load apart, 4.0 and 6.7 KB, beside the pages'
   // design, 5.7. The aurora (11 Nov 2026): its model and its SVG writer (engine/aurora.ts, aurora-svg.ts), which

@@ -2649,6 +2649,159 @@ test.describe("on a phone", () => {
     await expect(hexes.first()).toHaveAttribute("data-vertical", "");
   });
 
+  /** A finger on the plots, told to the browser as a touch screen tells it. */
+  const onPlots = async (page: Page) => {
+    await open(page);
+    // the rows come one after another
+    await expect(page.getByRole("spinbutton")).toHaveCount(5);
+    const plots = page.locator('main svg[role="img"]:has(circle[class*="_dot_"])');
+    await expect(plots).toHaveCount(3);
+    await plots.nth(1).evaluate(el => el.scrollIntoView({ block: "center" }));
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0, at?: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }],
+        ...(at ? { timestamp: at / 1000 } : {})
+      });
+    return {
+      /** Every dot of the three plots, and the middle of its plot. */
+      dots: () =>
+        plots.evaluateAll(all =>
+          all.flatMap(svg => {
+            const { top, height } = svg.getBoundingClientRect();
+            return [...svg.querySelectorAll('circle[class*="_dot_"]')].map((dot, i) => {
+              const { x, y, width } = dot.getBoundingClientRect();
+              return { x: x + width / 2, y: y + width / 2, mid: top + height / 2, i };
+            });
+          })
+        ),
+      depth: () => page.evaluate(() => Math.round(scrollY)),
+      held: () => page.getByRole("option", { selected: true }).count(),
+      /** Lands, rests, goes so far, a step a frame, and lifts. */
+      pull: async (
+        x: number,
+        y: number,
+        { dx = 0, dy = 0, rest = 120 }: { dx?: number; dy?: number; rest?: number },
+        before?: () => Promise<void>
+      ) => {
+        await send("touchStart", x, y);
+        await page.waitForTimeout(rest);
+        for (let k = 1; k <= 10 && (dx || dy); k++) {
+          await send("touchMove", x + (dx * k) / 10, y + (dy * k) / 10);
+          await page.waitForTimeout(16);
+        }
+        await before?.();
+        await send("touchEnd");
+      },
+      /** On its way up as it lands, so fast (px a millisecond) and drifting so far sideways, and told all at once, as a
+          busy page is told of a swipe. */
+      scroll: async (x: number, y: number, speed: number, drift = 0) => {
+        const at = Date.now() - 400;
+        const told = [send("touchStart", x, y, at)];
+        for (let ms = 8; ms <= 320; ms += 8)
+          told.push(send("touchMove", x + (drift * ms) / 320, y - ms * speed, at + ms));
+        await Promise.all([...told, send("touchEnd", 0, 0, at + 330)]);
+      }
+    };
+  };
+
+  test("a finger pulls any dot of the plots from where it lands, near the dot and past the plot's ends too, and the page stays", async ({
+    page
+  }) => {
+    test.setTimeout(60_000);
+    const { dots, depth, held, pull } = await onPlots(page);
+    await expect.poll(async () => (await dots()).length).toBe(9);
+    const stood = await depth();
+    for (let k = 0; k < 9; k++)
+      for (const off of [0, 18]) {
+        const dot = (await dots())[k]!;
+        // a finger off the dot at the plot's ends is off the plot, over the page's margin
+        const x = dot.i ? dot.x + off : Math.max(1, dot.x - off);
+        const dy = dot.y < dot.mid ? 40 : -40;
+        // on the dot a moment is enough, beside it a rest
+        const rest = off ? 120 : 60;
+        await pull(Math.min(x, page.viewportSize()!.width - 2), dot.y, { dy, rest }, async () => {
+          // it goes with the finger, less what a finger drifts before it is seen to move
+          await expect
+            .poll(async () => Math.abs((await dots())[k]!.y - dot.y - dy))
+            .toBeLessThan(9);
+          // the ring around the fingertip widens no page
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+            )
+          ).toBe(0);
+        });
+        await expect.poll(() => here(page)).not.toBe(`/${SEED}`);
+        // nothing was held before, and nothing is now
+        await expect.poll(held).toBe(0);
+        expect(await depth()).toBe(stood);
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => here(page)).toBe(`/${SEED}`);
+      }
+  });
+
+  test("a finger on its way as it lands, on a dot or by it, on a plot or a number, scrolls the page past, and holds and changes nothing", async ({
+    page
+  }) => {
+    test.setTimeout(60_000);
+    const { dots, depth, held, scroll } = await onPlots(page);
+    await expect.poll(async () => (await dots()).length).toBe(9);
+    const dot = async (k: number, off = 0) => {
+      const { x, y } = (await dots())[k]!;
+      return { x: x + off, y };
+    };
+    const chroma = async () => {
+      const box = (await page.getByRole("spinbutton", { name: "Chroma" }).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    for (const [where, speed, drift] of [
+      [() => dot(0), 1.5, 0],
+      [() => dot(4), 0.2, 0],
+      [() => dot(8, -18), 0.2, 0],
+      [() => dot(4, 70), 0.6, -24],
+      [chroma, 0.6, -24]
+    ] as const) {
+      const { x, y } = await where();
+      const stood = await depth();
+      await scroll(x, y, speed, drift);
+      await expect.poll(depth).toBeGreaterThan(stood + 30);
+      // the page glides on, and comes to rest
+      let was = -1;
+      await expect
+        .poll(
+          async () => {
+            const before = was;
+            was = await depth();
+            return was === before;
+          },
+          { intervals: [200] }
+        )
+        .toBe(true);
+      expect(here(page)).toBe(`/${SEED}`);
+      expect(await held()).toBe(0);
+      await page.evaluate(y => scrollTo(0, y), stood);
+      await expect.poll(depth).toBe(stood);
+    }
+  });
+
+  test("a finger's tap on a dot holds its keyframe and the next lets it go, and one along the plot from a dot holds the run", async ({
+    page
+  }) => {
+    const { dots, held, pull } = await onPlots(page);
+    const [first, second, third] = (await dots()).slice(3, 6);
+    if (!first || !second || !third) throw new Error("no dots");
+    await pull(second.x, second.y, { rest: 40 });
+    await expect.poll(held).toBe(1);
+    await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+    await pull(second.x, second.y, { rest: 40 });
+    await expect.poll(held).toBe(0);
+    await pull(first.x + 4, first.y, { dx: third.x - first.x - 8, dy: 3 });
+    await expect.poll(held).toBe(3);
+    expect(here(page)).toBe(`/${SEED}`);
+  });
+
   test("two fingers spread on the panel's controls zoom the page and change nothing, on one control or two", async ({
     page
   }) => {

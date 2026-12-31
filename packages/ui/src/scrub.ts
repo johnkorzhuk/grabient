@@ -3,7 +3,9 @@
    so the clientX delta stands in. There is no pointer lock (a hidden cursor and an Esc banner read as broken): the gain
    rises with speed instead, so a slow push is fine control and a flick crosses a range in about 150px. Shift and Alt
    scale each step and override that boost. A mouse's click wanders under 3px and a finger's tap further, so a finger
-   keeps SLOP of room, and one that strays past it in any direction was never a tap. */
+   keeps SLOP of room, and one that strays past it in any direction was never a tap. One that has gone up or down
+   further than sideways is scrolling the page, and drags nothing: a page too busy to hear so in time is told of the
+   whole swipe at once, with what it drifted sideways. */
 import { SLOP } from "./press.ts";
 
 const MOUSE_SLOP = 3;
@@ -52,7 +54,8 @@ export function scrubDrag(perPx: () => number): ScrubDrag {
       if (dx === 0) return moved;
       if (!moved) {
         travel += dx;
-        if (Math.abs(travel) < slop) return false;
+        const scrolls = finger && Math.abs(e.clientY - y0) > Math.abs(e.clientX - x0);
+        if (scrolls || Math.abs(travel) < slop) return false;
         moved = true;
         apply(travel * scale(e, 1));
         return true;
