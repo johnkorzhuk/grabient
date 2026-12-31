@@ -254,7 +254,8 @@
     }
   }
   /* a phone's row of 52px has no room for an upright hex: one across stands at the least size with 4px each side of it,
-     and under 51.17px a chip there is none */
+     and under 51.17px a chip there is none. A box is laid out to a sixty-fourth of a pixel, down, so the styles ask for
+     that much less than the script does (engine/strip.ts) */
   @media (max-width: 900px) {
     .still .label {
       font-size: clamp(
@@ -263,7 +264,7 @@
         var(--fit-most)
       );
     }
-    @container chip (width < 51.1667px) {
+    @container chip (width < 51.15px) {
       .still .label {
         display: none;
       }
