@@ -49,12 +49,14 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     also: ["src/features/editor/Editor.tsx", "src/features/editor/Sheet.tsx"],
     /* and that page's lower part made anew, as "a collection" (28 Dec 2026), from 352.60 to 353.35 */
     /* the changes of 30 Dec 2026, as "/", took it to 345.0 */
-    budget: 345.4
+    /* a plot's dot taken by a finger that rests on it, and passed by one that scrolls (ui/Plot.tsx, 31 Dec 2026), took
+       it to 345.6 */
+    budget: 346.1
   },
   /* the changes of 30 Dec 2026, as "/", took it from 221.8 to 218.5 */
   "/newsletter": { route: "src/routes/newsletter.tsx", budget: 218.9 },
-  /* the same took it from 245.1 to 240.7 */
-  "/about": { route: "src/routes/about.tsx", budget: 241.1 }
+  /* the same took it from 245.1 to 240.7, and its plots' dots under a finger to 241.3 on 31 Dec 2026 */
+  "/about": { route: "src/routes/about.tsx", budget: 241.8 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -65,8 +67,9 @@ const BUDGETS = {
   // in (features/collections/colors.module.css), and a color's code shown in the reader's own format from the first
   // paint (ui/spelled.module.css and ColorCodes.module.css), from 29.4 to 30.1 on 28 Dec 2026; the ad's scene in layers
   // the page moves (features/list/AdScene.module.css) and a finger's screen with nothing blurred (ui/base.css) to 30.3
-  // on 30 Dec 2026
-  stylesheet: 30.6,
+  // on 30 Dec 2026; a plot's dots on a touch screen, and how far around it a finger reaches them (ui/Plot.module.css),
+  // a tenth further on 31 Dec 2026
+  stylesheet: 30.8,
   onDemand: 12,
   names: 285,
   // the Worker counts the pages browsers load with the admins' reader of those counts (server/visits,

@@ -6,6 +6,16 @@
     -webkit-user-select: none;
     touch-action: pan-y pinch-zoom;
   }
+  /* a finger's plot takes in the page's margin beside it and the gaps above it and below: an element, since its box is
+     what a browser goes by where it asks the page before it scrolls */
+  .reach {
+    position: absolute;
+    inset: calc(-1 * var(--space-s2)) calc(-1 * var(--space-s4));
+    pointer-events: none;
+    @media (pointer: coarse) {
+      pointer-events: auto;
+    }
+  }
   /* the plot's ground: the quietest paper, between its highest value and its lowest */
   .ground,
   .wash {
@@ -71,15 +81,29 @@
     fill: var(--color-paper2);
     pointer-events: none;
   }
-  /* a keyframe's dot: its own color cut out of the paper, with a hairline so a pale one keeps its edge; held, ringed */
+  /* a keyframe's dot: its own color cut out of the paper, with a hairline so a pale one keeps its edge; held, ringed.
+     On a touch screen it is as large as a rail's handle is there */
   .dot {
     stroke: var(--color-paper-solid);
     stroke-width: 2;
+    @media (pointer: coarse) {
+      r: calc(var(--size-thumb-touch) / 2);
+    }
   }
   .rim {
     fill: none;
     stroke: var(--color-ink4);
     stroke-width: 1;
+    pointer-events: none;
+    @media (pointer: coarse) {
+      r: calc(var(--size-thumb-touch) / 2 + 1.5px);
+    }
+  }
+  /* a finger has hold of the dot under it */
+  .grip {
+    fill: color-mix(in oklab, var(--color-ink) 10%, transparent);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
     pointer-events: none;
   }
   .ring,
@@ -95,6 +119,9 @@
     fill: none;
     stroke: var(--color-ink);
     stroke-width: 2;
+    @media (pointer: coarse) {
+      r: calc(var(--size-thumb-touch) / 2 + 4px);
+    }
   }
   .cross {
     stroke: var(--color-ink3);

@@ -24,27 +24,42 @@ import { type PickMode, pickModeOf } from "./Keyframes.tsx";
 import { watchSize } from "./measure.ts";
 import styles from "./Plot.module.css";
 import { SLOP } from "./press.ts";
+import { size } from "./tokens.ts";
 
 /* One axis of a palette as a plot that is its own control: ink on paper, and under the line of an amount (lightness,
    chroma) a wash of color that thins toward the floor. A keyframe's dot is a thumb in its own color that drags up and
-   down. With nothing held the line is the whole palette's, and a drag on it moves every keyframe together. A press
-   anywhere else holds the keyframe nearest along the palette, and one that goes on across the plot holds the run it
-   sweeps, as a press along the chips does. Where the screen cannot show the chroma a keyframe asks for, a dotted line
-   draws what is asked over what is shown. Hue is no amount, so it is a line in the palette's own colors. The wash is
-   true to the axis: across, the palette's color there; up, the value that height means, so under lightness a color
-   darkens to black at the floor and under chroma it grays. Left to right in every language, as the palette runs. */
+   down, under a finger as under a mouse. With nothing held the line is the whole palette's, and a drag on it moves
+   every keyframe together. A press anywhere else holds the keyframe nearest along the palette, and one that goes on
+   across the plot holds the run it sweeps, as a press along the chips does. Where the screen cannot show the chroma a
+   keyframe asks for, a dotted line draws what is asked over what is shown. Hue is no amount, so it is a line in the
+   palette's own colors. The wash is true to the axis: across, the palette's color there; up, the value that height
+   means, so under lightness a color darkens to black at the floor and under chroma it grays. Left to right in every
+   language, as the palette runs. */
 
 /* the ground stands this far in from the plot's top and foot, where the scale's numbers are */
 const PAD = 12;
 const DOT = 6.5;
+/* the ring around a fingertip that has hold of a dot */
+const GRIP = 30;
 /* the wash is smooth, so it is painted this small and drawn to size; how strong it is at the top and at the floor */
 const COLS = 96;
 const ROWS = 48;
 const WASH_TOP = 0.5;
 const WASH_FLOOR = 0.06;
-/* how near a press must come to a dot, and to the line, in CSS px */
+/* how near a press must come to a dot, and to the line, in CSS px; a finger's reach is a finger's target */
 const DOT_REACH = 16;
+const FINGER_REACH = size.touch / 2;
 const LINE_REACH = 10;
+/* A page's scrolls begin anywhere, and a finger that begins one is on its way as it lands. One that means a dot rests
+   there first, if for no longer than this (ms): on the dot, to its ring, or beside it, within its reach. Less than a
+   drift (CSS px) is no move. Of thumbs made up to land, pause and move as hands do, nine pulls in ten had their dot by
+   these, and of the scrolls begun over the plots one in seventy took one. */
+const ON_DOT = size.thumbTouch / 2 + 4;
+const REST_ON = 50;
+const REST_BY = 80;
+const DRIFT = 4;
+/* rested this long it has the dot before it moves, and is shown so */
+const REST_MS = 100;
 
 interface Scale {
   cTop: number;
@@ -184,6 +199,7 @@ export function Plot(props: PlotProps) {
       frame = requestAnimationFrame(later);
     }
   );
+  onCleanup(() => clearTimeout(resting));
   const held = (i: number) => props.selection.includes(i);
   const whole = () => props.selection.length === 0;
   const shown = (i: number) => props.axis !== "h" || !!data().anchors[i]?.chromatic;
@@ -215,10 +231,10 @@ export function Plot(props: PlotProps) {
     });
     return best;
   };
-  const dotAt = (e: PointerEvent) => {
+  const dotAt = (e: PointerEvent, reach = e.pointerType === "touch" ? FINGER_REACH : DOT_REACH) => {
     const r = svg.getBoundingClientRect();
     let best = -1;
-    let d = DOT_REACH;
+    let d = reach;
     data().anchors.forEach((a, i) => {
       if (!shown(i)) return;
       const e2 = Math.hypot(e.clientX - r.left - x(a.t), e.clientY - r.top - yOf(anchorValue(i)));
@@ -228,6 +244,12 @@ export function Plot(props: PlotProps) {
       }
     });
     return best;
+  };
+  const within = (e: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    return (
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+    );
   };
   const onLine = (e: PointerEvent) => {
     const r = svg.getBoundingClientRect();
@@ -240,10 +262,16 @@ export function Plot(props: PlotProps) {
     );
   };
   /* a dot dragged: the value it began at, its bounds, the palette the drag began on, and the keyframes held before its
-     press, if the press changed them */
+     press, if the press changed them. A mouse takes it as it lands; a finger has it (`taken`) once it has rested there,
+     for which one that landed on the dot, or on its held column, needs less (`near`) */
   let drag: {
     i: number;
     pointer: number;
+    finger: boolean;
+    near: boolean;
+    taken: boolean;
+    at: number;
+    x0: number;
     y0: number;
     value: number;
     lo: number;
@@ -258,11 +286,12 @@ export function Plot(props: PlotProps) {
   /* a press that drags no value. A mouse's holds its keyframe as it lands; a finger's holds nothing until it lifts
      (`late`), since one that goes on to scroll was no press. One that goes on across the plot is a sweep and holds the
      run it reaches (`to`): a mouse's once it reaches another keyframe (`slop` null), a finger's once it has gone
-     `slop` sideways, which no scroll does. `before` is the hold the press found */
+     `slop` sideways, and further so than up or down, which no scroll does. `before` is the hold the press found */
   let press: {
     i: number;
     pointer: number;
     x0: number;
+    y0: number;
     wasHeld: boolean;
     mode: PickMode;
     late: boolean;
@@ -281,12 +310,60 @@ export function Plot(props: PlotProps) {
     applied: number;
     col: number;
   } | null = null;
+  /* the dot a finger has hold of, which its tip covers: ringed wide enough to be seen around it */
+  const [grip, setGrip] = createSignal(-1);
+  let resting: ReturnType<typeof setTimeout> | undefined;
   const freeze = () => {
     const d = data();
     setFrozen({ cTop: d.cTop, hLo: d.hLo, hHi: d.hHi });
   };
   const letGo = (e: PointerEvent) => {
     if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+  };
+  const endDrag = () => {
+    clearTimeout(resting);
+    drag = null;
+    setGrip(-1);
+    setFrozen(null);
+  };
+  const take = () => {
+    if (!drag || drag.taken) return;
+    clearTimeout(resting);
+    drag.taken = true;
+    const { i, mode, pointer, finger } = drag;
+    if (mode !== "one" || !held(i)) {
+      drag.before = props.selection.slice();
+      props.onPick(i, mode);
+    }
+    freeze();
+    if (finger) setGrip(i);
+    svg.setPointerCapture(pointer);
+    props.onHover?.(null);
+  };
+  /* a finger that turns out to mean no dot, or to go along the plot: a press as anywhere else in it, which holds its
+     keyframe as it lifts and a run as it slides along, and nothing where the page scrolls */
+  const letPass = () => {
+    if (!drag) return;
+    const { i, pointer, x0, y0, wasHeld, mode, before } = drag;
+    endDrag();
+    press = {
+      i,
+      pointer,
+      x0,
+      y0,
+      wasHeld,
+      mode,
+      late: true,
+      slop: SLOP,
+      to: -1,
+      before: before ?? props.selection.slice()
+    };
+  };
+  /* what a finger on a dot, or by it, turns out to mean as it first moves: the dot where it had rested, else none */
+  const judge = (x: number, y: number, at: number) => {
+    if (!drag || drag.taken || Math.hypot(x - drag.x0, y - drag.y0) < DRIFT) return;
+    if (at - drag.at < (drag.near ? REST_ON : REST_BY)) letPass();
+    else take();
   };
   /* the page took a pointer, for a scroll or a pinch's zoom, or the plot lost it: its press ends, a keyframe it dragged
      going back to where it was and a run it swept to the hold before it */
@@ -298,10 +375,10 @@ export function Plot(props: PlotProps) {
       setBand(null);
     }
     if (drag?.pointer === pointer) {
-      if (drag.moved) props.onNudge(drag.i, props.axis, drag.value, drag.from);
-      if (drag.moved && drag.before) props.onRestore?.(drag.before);
-      drag = null;
-      setFrozen(null);
+      const d = drag;
+      endDrag();
+      if (d.moved) props.onNudge(d.i, props.axis, d.value, d.from);
+      if (d.before) props.onRestore?.(d.before);
     }
     if (all?.pointer === pointer) {
       all = null;
@@ -320,32 +397,36 @@ export function Plot(props: PlotProps) {
     if (pinched(e)) return;
     const finger = e.pointerType === "touch";
     const mode = pickModeOf(e);
-    /* a mouse takes any dot; a finger drags a held keyframe from anywhere in its column */
+    /* a press takes the dot it is on; a finger drags a held keyframe from anywhere in its column too, where its tip
+       covers nothing */
     const col = nearest(tAt(e.clientX));
-    const i = finger ? (held(col) && shown(col) ? col : -1) : dotAt(e);
+    const on = dotAt(e);
+    const i = on < 0 && finger && held(col) && shown(col) && within(e) ? col : on;
     if (i >= 0) {
       e.preventDefault();
-      const wasHeld = held(i);
-      const picks = mode !== "one" || !wasHeld;
-      const before = picks ? props.selection.slice() : null;
-      if (picks) props.onPick(i, mode);
       drag = {
         i,
         pointer: e.pointerId,
+        finger,
+        near: held(i) || dotAt(e, ON_DOT) >= 0,
+        taken: false,
+        at: e.timeStamp,
+        x0: e.clientX,
         y0: e.clientY,
         value: anchorValue(i),
         ...bounds(),
         moved: false,
-        wasHeld,
+        wasHeld: held(i),
         mode,
         from: { anchors: props.palette.anchors.map(a => ({ ...a })) },
-        before
+        before: null
       };
-      freeze();
-      svg.setPointerCapture(e.pointerId);
-      props.onHover?.(null);
+      if (finger) resting = setTimeout(take, REST_MS);
+      else take();
       return;
     }
+    /* around the plot a finger reaches the dots on its edge, and nothing else is there */
+    if (!within(e)) return;
     if (!finger && mode === "one" && whole() && props.onWhole && onLine(e)) {
       e.preventDefault();
       all = {
@@ -367,6 +448,7 @@ export function Plot(props: PlotProps) {
       i: col,
       pointer: e.pointerId,
       x0: e.clientX,
+      y0: e.clientY,
       wasHeld,
       mode,
       late: finger,
@@ -380,17 +462,29 @@ export function Plot(props: PlotProps) {
     if (mode !== "one" || !wasHeld) props.onPick(col, mode);
   };
   const move = (e: PointerEvent) => {
+    /* a busy page hears of several moves at once, and the first of them tells */
+    if (drag && e.pointerId === drag.pointer)
+      for (const one of [...(e.getCoalescedEvents?.() ?? []), e])
+        judge(one.clientX, one.clientY, one.timeStamp);
     if (drag && e.pointerId === drag.pointer) {
-      const dy = drag.y0 - e.clientY;
-      if (!drag.moved && Math.abs(dy) < (e.pointerType === "touch" ? 6 : 1)) return;
-      drag.moved = true;
-      props.onNudge(
-        drag.i,
-        props.axis,
-        Math.max(drag.lo, Math.min(drag.hi, drag.value + dy * drag.per)),
-        drag.from
-      );
-      return;
+      const d = drag;
+      if (!d.taken) return;
+      const dx = Math.abs(e.clientX - d.x0);
+      const dy = Math.abs(e.clientY - d.y0);
+      /* along the plot and not up or down, a finger sweeps from its dot as from anywhere else in the plot */
+      const sweeps = d.finger && !d.moved && d.mode === "one" && dx > SLOP && dx > dy;
+      if (!sweeps || !props.onSweep) {
+        if (!d.moved) {
+          if (dy < (d.finger ? DRIFT : 1)) return;
+          d.moved = true;
+          /* the dot goes on from where it stands: what a finger may drift and not move it is no part of its drag */
+          if (d.finger) d.y0 += Math.sign(e.clientY - d.y0) * DRIFT;
+        }
+        const value = d.value + (d.y0 - e.clientY) * d.per;
+        props.onNudge(d.i, props.axis, Math.max(d.lo, Math.min(d.hi, value)), d.from);
+        return;
+      }
+      letPass();
     }
     if (all && e.pointerId === all.pointer) {
       const dv = (all.y0 - e.clientY) * all.per;
@@ -410,6 +504,7 @@ export function Plot(props: PlotProps) {
         i: all.col,
         pointer: all.pointer,
         x0: all.x0,
+        y0: all.y0,
         wasHeld: false,
         mode: "one",
         late: false,
@@ -426,7 +521,9 @@ export function Plot(props: PlotProps) {
       const to = nearest(at);
       if (e.pointerType === "mouse") props.onHover?.(at);
       if (!props.onSweep || p.mode !== "one") return;
-      if (p.to < 0 && !(p.slop === null ? to !== p.i : Math.abs(e.clientX - p.x0) > p.slop)) return;
+      const aside = Math.abs(e.clientX - p.x0);
+      const along = !p.late || aside > Math.abs(e.clientY - p.y0);
+      if (p.to < 0 && !(p.slop === null ? to !== p.i : aside > p.slop && along)) return;
       if (to === p.to) return;
       p.to = to;
       setBand([Math.min(p.i, to), Math.max(p.i, to)]);
@@ -442,14 +539,13 @@ export function Plot(props: PlotProps) {
   const up = (e: PointerEvent) => {
     if (drag && e.pointerId === drag.pointer) {
       const d = drag;
-      drag = null;
-      setFrozen(null);
+      endDrag();
       letGo(e);
       /* a value changed: the hold before the press comes back. A plain click on a held keyframe lets it go, as on its
-         chip */
+         chip, and a finger's quick tap holds it or lets it go as it lifts */
       if (d.moved) {
         if (d.before) props.onRestore?.(d.before);
-      } else if (d.mode === "one" && d.wasHeld) props.onPick(d.i, "one");
+      } else if (!d.taken || (d.mode === "one" && d.wasHeld)) props.onPick(d.i, d.mode);
       return;
     }
     if (all && e.pointerId === all.pointer) {
@@ -466,18 +562,23 @@ export function Plot(props: PlotProps) {
       press = null;
       setBand(null);
       letGo(e);
-      /* a sweep has held its run. A press that stayed one: a finger's holds its keyframe now, and a plain click on a
-         held keyframe lets it go */
-      if (p.to < 0 && (p.late || (p.mode === "one" && p.wasHeld)))
-        props.onPick(p.i, p.late ? p.mode : "one");
+      /* a sweep has held its run, and a finger that lifts elsewhere scrolled the page, which one too busy to say so hears
+         of all at once. A press that stayed one: a finger's holds its keyframe now, and a plain click on a held keyframe
+         lets it go */
+      if (p.to >= 0 || (p.late && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > SLOP)) return;
+      if (p.late || (p.mode === "one" && p.wasHeld)) props.onPick(p.i, p.late ? p.mode : "one");
     }
   };
   onSettled(() => {
     const stop = watchSize(host, () => setWidth(host.clientWidth || 480));
-    /* a finger on a held keyframe drags it; the page keeps every other touch, and two fingers, which it may zoom with
-       if the first has not moved yet */
+    /* A finger with hold of a dot drags it. The page keeps every other touch, one not yet seen to mean a dot with them,
+       and two fingers, which it may zoom with if the first has not moved yet. A browser asks until it scrolls, which is
+       later than a finger is judged. */
     const touch = (e: TouchEvent) => {
-      if (drag && e.touches.length === 1) e.preventDefault();
+      const [one] = e.touches;
+      if (!drag || !one || e.touches.length > 1) return;
+      judge(one.clientX, one.clientY, e.timeStamp);
+      if (drag?.taken) e.preventDefault();
     };
     host.addEventListener("touchmove", touch, { passive: false });
     return () => {
@@ -496,7 +597,25 @@ export function Plot(props: PlotProps) {
     return run ? x(data().anchors[run[end]]?.t ?? 0) : 0;
   };
   return (
-    <div ref={host} class={styles.host} dir="ltr" style={{ height: `${props.height}px` }}>
+    <div
+      ref={host}
+      class={styles.host}
+      dir="ltr"
+      style={{ height: `${props.height}px` }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={e => giveBack(e.pointerId)}
+      onLostPointerCapture={e => {
+        // what a finger landed on loses it to the plot as the plot takes hold of a dot
+        if (e.target === svg) giveBack(e.pointerId);
+      }}
+      onPointerLeave={() => {
+        if (!drag && !all && !press) props.onHover?.(null);
+      }}
+    >
+      {/* a finger's reach goes on past the plot's edges, where a dot may stand half outside it */}
+      <span class={styles.reach} aria-hidden="true" />
       <span class={styles.ground} aria-hidden="true" />
       <canvas
         ref={wash}
@@ -510,14 +629,6 @@ export function Plot(props: PlotProps) {
         height={props.height}
         role="img"
         aria-label={props["aria-label"]}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={e => giveBack(e.pointerId)}
-        onLostPointerCapture={e => giveBack(e.pointerId)}
-        onPointerLeave={() => {
-          if (!drag && !all && !press) props.onHover?.(null);
-        }}
       >
         <defs>
           <linearGradient
@@ -597,6 +708,9 @@ export function Plot(props: PlotProps) {
             />
           </Show>
         </g>
+        <Show when={data().anchors[grip()]}>
+          {a => <circle class={styles.grip} cx={x(a().t)} cy={yOf(anchorValue(grip()))} r={GRIP} />}
+        </Show>
         <For each={data().anchors} keyed={false}>
           {(a, i) => (
             <Show when={shown(i)}>
