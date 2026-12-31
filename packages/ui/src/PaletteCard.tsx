@@ -106,10 +106,10 @@ export interface PaletteCardProps {
     tools on it; nothing moves, and nothing is lit under it, whatever the picture is drawn as.
     Under the pointer, the keyboard's focus or a finger's tap, a palette's title stands where its age stood, and its
     owner may write one there.
-    On touch a tap on the picture shows Edit, Similar palettes and the plus, one card at a time, and nothing is lit: a
-    finger's hover stays where it last tapped. The picture is no link: Edit opens the editor. The hover tools, Similar
-    palettes among them, stay out of the server's markup and hydration, where they would be most of a list's weight,
-    and mount in idle time or as soon as the pointer or focus reaches the card. */
+    On touch a tap on the picture shows Edit, Similar palettes, the plus and the copies, one card at a time, and nothing is
+    lit: a finger's hover stays where it last tapped. The picture is no link: Edit opens the editor. The hover tools,
+    Similar palettes among them, stay out of the server's markup and hydration, where they would be most of a list's
+    weight, and mount in idle time or as soon as the pointer or focus reaches the card. */
 export function PaletteCard(props: PaletteCardProps) {
   if (isServer && useContext(StillContext)) {
     const still = stillCard(props);
@@ -117,6 +117,9 @@ export function PaletteCard(props: PaletteCardProps) {
   }
   const [armed, setArmed] = createSignal(untrack(() => props.state === "hover"));
   const arm = () => setArmed(true);
+  /* on a finger's screen the copies are made for the card a finger opened, or the keyboard is in, alone: made for every
+     card they would be most of a phone's work on a list */
+  const [copies, setCopies] = createSignal(false);
   onSettled(() => (armed() ? undefined : whenIdle(arm)));
   const art = () => gradientCss(props.stops, props.style, props.angle);
   /* a mouse or a pen is in the picture */
@@ -127,8 +130,11 @@ export function PaletteCard(props: PaletteCardProps) {
   const tap = (e: MouseEvent) => {
     if (!finger || (e.target as HTMLElement).closest("a, button")) return;
     open(e.currentTarget as HTMLElement);
-    // what the open card asks for (who brought it, what is known of it) can wait until its corners are drawn
-    afterDrawn(() => props.onIntent?.());
+    // the copies, and what the open card asks for (who brought it, what is known of it), wait until its corners are drawn
+    afterDrawn(() => {
+      setCopies(true);
+      props.onIntent?.();
+    });
   };
   /* when and by whom, the age first: the title's tooltip says it on its quieter line, under what the palette's colors
      call it and what is said of it. With no title, the age says who itself while the card is open, and a description
@@ -159,8 +165,9 @@ export function PaletteCard(props: PaletteCardProps) {
       aria-label={t(props.removed ? msg("{name} palette, removed") : msg("{name} palette"), {
         name: props.name
       })}
-      onFocusIn={() => {
+      onFocusIn={e => {
         arm();
+        if (e.target.matches(":focus-visible")) setCopies(true);
         props.onIntent?.();
       }}
     >
@@ -248,8 +255,7 @@ export function PaletteCard(props: PaletteCardProps) {
               {pick(props)}
               <Show when={props.selected}>{props.collect}</Show>
             </span>
-            {/* a finger's screen never shows the strip: it is made there once a finer pointer leads */}
-            <Show when={armed() && !fingers() && props.tools}>
+            <Show when={armed() && (copies() || !fingers()) && props.tools}>
               <span class={styles.tools}>{props.tools?.()}</span>
             </Show>
           </Show>

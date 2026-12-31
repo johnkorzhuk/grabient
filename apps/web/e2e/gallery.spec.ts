@@ -605,17 +605,49 @@ test.describe("on a phone", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("a tapped card shows its corners, and the copy strip a finger never sees is not made", async ({
-    page
-  }) => {
-    await page.goto("/palettes");
-    await hydrated(page);
-    const first = card(page, 0);
-    await first.getByRole("img").first().tap();
-    await expect(first.locator("[data-open]")).toHaveCount(1);
-    await expect(first.getByRole("button", { name: "Add to selection" })).toHaveCSS("opacity", "1");
-    await expect(first.locator('button[aria-label^="Copy "]')).toHaveCount(0);
-  });
+  for (const width of [412, 360, 320])
+    test(`a tapped card shows its corners and its copies, each a fingertip wide in the picture of ${width} pixels, and no other card makes them`, async ({
+      page,
+      context
+    }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize({ width, height: 760 });
+      await page.goto("/palettes");
+      await hydrated(page);
+      const first = card(page, 0);
+      const picture = first.getByRole("img").first();
+      await picture.tap();
+      await expect(first.locator("[data-open]")).toHaveCount(1);
+      await expect(first.getByRole("button", { name: "Add to selection" })).toHaveCSS(
+        "opacity",
+        "1"
+      );
+      const copies = first.locator('button[aria-label^="Copy "]');
+      const css = first.getByRole("button", { name: "Copy CSS", exact: true });
+      await expect(css).toBeVisible();
+      await expect(page.locator('main article button[aria-label^="Copy "]')).toHaveCount(
+        await copies.count()
+      );
+      const around = (await picture.boundingBox())!;
+      for (const chip of await copies.all()) {
+        const box = (await chip.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(around.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(around.x + around.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(around.y + around.height);
+      }
+      await css.tap();
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toContain("linear-gradient(");
+      // a press of a copy leaves the card open, and the next card opened takes the copies along
+      await expect(first.locator("[data-open]")).toHaveCount(1);
+      await card(page, 1).getByRole("img").first().tap();
+      await expect(first.locator("[data-open]")).toHaveCount(0);
+      await expect(
+        card(page, 1).getByRole("button", { name: "Copy CSS", exact: true })
+      ).toBeVisible();
+    });
 });
 
 test("the ad's still picture gives way to its moving scene at rest, and stays under less motion", async ({

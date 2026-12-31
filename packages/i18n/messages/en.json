@@ -182,8 +182,8 @@
   "Add a title": {
     "note": "Press, and the empty field's placeholder, in the place of a palette's age on its card in the account's own collection: gives the palette a title in that collection.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:297",
-      "packages/ui/src/PaletteCard.tsx:316"
+      "packages/ui/src/PaletteCard.tsx:303",
+      "packages/ui/src/PaletteCard.tsx:322"
     ]
   },
   "Add all to selection": {
@@ -231,8 +231,8 @@
       "apps/web/src/features/editor/Editor.tsx:565",
       "apps/web/src/features/editor/Editor.tsx:566",
       "packages/ui/src/PaletteCard.still.ts:35",
-      "packages/ui/src/PaletteCard.tsx:355",
-      "packages/ui/src/PaletteCard.tsx:356"
+      "packages/ui/src/PaletteCard.tsx:361",
+      "packages/ui/src/PaletteCard.tsx:362"
     ]
   },
   "Add to {app}": {
@@ -1459,7 +1459,7 @@
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:565",
       "apps/web/src/features/collections/Heading.tsx:132",
-      "packages/ui/src/PaletteCard.tsx:222"
+      "packages/ui/src/PaletteCard.tsx:229"
     ]
   },
   "Edit {name}": {
@@ -1467,8 +1467,8 @@
     "refs": [
       "apps/web/src/features/collections/Heading.tsx:131",
       "packages/ui/src/PaletteCard.still.ts:24",
-      "packages/ui/src/PaletteCard.tsx:221",
-      "packages/ui/src/PaletteCard.tsx:227"
+      "packages/ui/src/PaletteCard.tsx:228",
+      "packages/ui/src/PaletteCard.tsx:234"
     ]
   },
   "Editor": {
@@ -2967,7 +2967,7 @@
   "Palette title": {
     "note": "Field on a palette's card in the account's own collection: the palette's title there.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:317"
+      "packages/ui/src/PaletteCard.tsx:323"
     ]
   },
   "Palette titles are up to {max} characters.": {
@@ -3008,7 +3008,7 @@
       "apps/web/src/features/editor/Editor.tsx:739",
       "apps/web/src/lib/page-meta.ts:561",
       "apps/web/src/lib/page-meta.ts:572",
-      "packages/ui/src/PaletteCard.tsx:238"
+      "packages/ui/src/PaletteCard.tsx:245"
     ]
   },
   "Palettes you like appear here.": {
@@ -3448,8 +3448,8 @@
       "apps/web/src/features/editor/Editor.tsx:565",
       "apps/web/src/features/editor/Editor.tsx:566",
       "packages/ui/src/ExportPreview.tsx:83",
-      "packages/ui/src/PaletteCard.tsx:355",
-      "packages/ui/src/PaletteCard.tsx:356"
+      "packages/ui/src/PaletteCard.tsx:361",
+      "packages/ui/src/PaletteCard.tsx:362"
     ]
   },
   "Remove held keyframes": {
@@ -3502,7 +3502,7 @@
   "Rename {title}": {
     "note": "Screen reader name of a palette's title on its card in the account's own collection: a press that opens a field to change the title. {title} is the palette's title.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:144"
+      "packages/ui/src/PaletteCard.tsx:150"
     ]
   },
   "Replaces it in the gallery": {
@@ -4251,7 +4251,7 @@
       "apps/web/src/features/editor/Editor.tsx:742",
       "apps/web/src/features/editor/Sheet.tsx:595",
       "apps/web/src/features/editor/StaticPalette.tsx:141",
-      "packages/ui/src/PaletteCard.tsx:239"
+      "packages/ui/src/PaletteCard.tsx:246"
     ]
   },
   "Site features": {
@@ -6427,7 +6427,7 @@
     "note": "Screen reader name of a card's picture drawn as a gradient.",
     "refs": [
       "packages/ui/src/PaletteCard.still.ts:34",
-      "packages/ui/src/PaletteCard.tsx:192"
+      "packages/ui/src/PaletteCard.tsx:199"
     ]
   },
   "{name} is disconnected": {
@@ -6448,7 +6448,7 @@
     "note": "Screen reader name of a palette card, with the palette's name.",
     "refs": [
       "packages/ui/src/PaletteCard.still.ts:34",
-      "packages/ui/src/PaletteCard.tsx:159",
+      "packages/ui/src/PaletteCard.tsx:165",
       "packages/ui/src/Thumbnail.tsx:23"
     ]
   },
@@ -6461,14 +6461,14 @@
   "{name} palette, removed": {
     "note": "Screen reader name of a palette card just taken out of a collection.",
     "refs": [
-      "packages/ui/src/PaletteCard.tsx:159"
+      "packages/ui/src/PaletteCard.tsx:165"
     ]
   },
   "{name} swatches": {
     "note": "Screen reader name of a card's picture drawn as bands of flat color.",
     "refs": [
       "packages/ui/src/PaletteCard.still.ts:34",
-      "packages/ui/src/PaletteCard.tsx:192"
+      "packages/ui/src/PaletteCard.tsx:199"
     ]
   },
   "{name} {style}": {

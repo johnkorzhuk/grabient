@@ -127,8 +127,8 @@
       border-radius: var(--radius-control);
       font-size: var(--font-fs2);
     }
-    /* a finger gets the touch size on every strip it reaches, where an icon alone is a fingertip wide since chips stand
-       edge to edge; a card's small strip is a pointer's alone */
+    /* a finger gets the touch size on every strip, where an icon alone is a fingertip wide since chips stand edge to
+       edge */
     @media (pointer: coarse) {
       [data-size] & {
         height: var(--size-touch);
