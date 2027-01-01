@@ -14,10 +14,11 @@ describe("the brand pages' navigation", () => {
 });
 
 describe("the footer's links", () => {
-  test("are the privacy policy, MCP, About and the code, in that order, on every page, and never the Terms", () => {
+  test("are the gradient generator, the privacy policy, MCP, About and the code, in that order, on every page, and never the Terms", () => {
     const links = footerLinks(null, 2014, href);
     // the Terms are linked where they are agreed to, on the sign-in page
     expect(links.map(link => [link.href, link.label])).toEqual([
+      ["/gradient-generator", "Gradient generator"],
       ["/privacy", "Privacy"],
       ["/mcp-server", "MCP"],
       ["/about", "About"],
@@ -28,12 +29,14 @@ describe("the footer's links", () => {
       [false, null],
       [false, null],
       [false, null],
+      [false, null],
       [true, 2014]
     ]);
   });
 
   test("mark the page on screen, About's as the privacy policy's and MCP's", () => {
     for (const [page, at] of [
+      ["generator", "/gradient-generator"],
       ["privacy", "/privacy"],
       ["mcp", "/mcp-server"],
       ["about", "/about"]
@@ -44,9 +47,10 @@ describe("the footer's links", () => {
     expect(footerLinks(null, null, href).some(link => link.current)).toBe(false);
   });
 
-  test("lead a crawler to About in every language, whose copies are indexed, and to the privacy policy in English alone", () => {
+  test("lead a crawler to the generator and About in every language, whose copies are indexed, and to the privacy policy in English alone", () => {
     const english = footerLinks(null, null, href);
     expect(english.map(link => [link.href, link.rel])).toEqual([
+      ["/gradient-generator", undefined],
       ["/privacy", undefined],
       ["/mcp-server", undefined],
       ["/about", undefined],
@@ -54,6 +58,7 @@ describe("the footer's links", () => {
     ]);
     const japanese = footerLinks(null, null, to => `/ja${to}`);
     expect(japanese.map(link => [link.href, link.rel])).toEqual([
+      ["/ja/gradient-generator", undefined],
       ["/ja/privacy", "nofollow"],
       ["/ja/mcp-server", undefined],
       ["/ja/about", undefined],

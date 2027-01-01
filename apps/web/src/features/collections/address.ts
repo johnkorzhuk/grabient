@@ -1,5 +1,6 @@
 import { decodePalette } from "@grabient/engine";
 import { LOCALE_SEGMENTS } from "@grabient/i18n";
+import { GENERATOR_NAMES } from "../../lib/links.ts";
 
 /* Where a collection lives, as the server, the pages and the account's copy all write it. A public collection is its
    title's slug at the top level (/ocean-depths); a private one lives under its owner (/@ada/warm-sunsets), so it never
@@ -29,6 +30,8 @@ const RESERVED = new Set([
   "settings",
   "unsubscribe",
   "newsletter",
+  "gradient-generator",
+  ...GENERATOR_NAMES,
   "bindings",
   "mcp-server",
   "about",

@@ -16,9 +16,10 @@ export function numeral(text: string): string {
     .replace(/[−‒–]/g, "-");
 }
 
-/** Six hex digits, with or without `#`, as `#rrggbb`: a full-width ＃ＦＦ８８００ reads as the hex it spells. Null for
-    anything else. */
+/** Six hex digits or three, with or without `#`, as `#rrggbb`: a full-width ＃ＦＦ８８００ reads as the hex it spells, and
+    #f80 as CSS reads it. Null for anything else. */
 export function typedHex(text: string): string | null {
-  const raw = numeral(text).trim();
-  return /^#?[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.replace("#", "").toLowerCase()}` : null;
+  const raw = numeral(text).trim().replace(/^#/, "").toLowerCase();
+  if (/^[0-9a-f]{3}$/.test(raw)) return `#${raw.replace(/./g, "$&$&")}`;
+  return /^[0-9a-f]{6}$/.test(raw) ? `#${raw}` : null;
 }

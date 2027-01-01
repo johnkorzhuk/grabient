@@ -1,3 +1,7 @@
+/* in the bar, where one kind of text has no tabs of its own */
+.alone {
+  composes: tabs from "./CodeBlock.module.css";
+}
 @layer components {
   /* the box it stands in sets its height, whatever its code */
   .code[data-fill] {
@@ -15,7 +19,8 @@
   }
   /* a spelling is notation (oklch, hex, GLSL): set as code, a step under the kinds above it. Said from its row, so it
      holds over a tab's own type wherever that rule loads, before this one or after */
-  .spellings > .spelling {
+  .spellings > .spelling,
+  .alone > .spelling {
     font-family: var(--font-mono);
     font-weight: var(--font-medium);
     font-size: var(--font-fs1);

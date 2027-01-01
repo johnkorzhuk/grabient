@@ -3,7 +3,7 @@ import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { BarRim } from "./BarRim.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import joined from "./joined.module.css";
-import { composing } from "./keys.ts";
+import { composing, textUndo } from "./keys.ts";
 import styles from "./Scrub.module.css";
 import { fixed, scrubDrag, snapGrain } from "./scrub.ts";
 import { tooltip } from "./Tooltip.tsx";
@@ -26,6 +26,8 @@ export interface ScrubProps {
   step?: number;
   /** what a committed value is rounded to: the number on screen is one the address reproduces */
   grain?: number;
+  /** the number the grain counts from; 0 where left out */
+  from?: number;
   /** a double-click commits this */
   def?: number;
   /** where a drag or an arrow starts while the field reads Auto under its floor: the number Auto comes to */
@@ -78,8 +80,9 @@ export function Scrub(props: ScrubProps) {
   const span = () => (Number.isFinite(lo()) && Number.isFinite(hi()) ? hi() - lo() : 0);
   const step = () => props.step ?? (span() ? span() / 100 : 1);
   const clamp = (v: number) => Math.min(hi(), Math.max(lo(), v));
+  const snap = (v: number) => snapGrain(v, props.grain, props.from);
   const commit = (v: number) => {
-    if (Number.isFinite(v)) props.onInput(clamp(snapGrain(v, props.grain)));
+    if (Number.isFinite(v)) props.onInput(clamp(snap(v)));
   };
 
   /* the text follows the value only while nobody types: the markup sets defaultValue alone, since a bound value is
@@ -207,6 +210,9 @@ export function Scrub(props: ScrubProps) {
       e.stopPropagation();
       input.value = fmt(props.value);
       done(false);
+    } else if (edit && textUndo(e) && input.value === fmt(props.value)) {
+      e.preventDefault();
+      setEdit(false);
     } else if (
       !edit &&
       !e.ctrlKey &&
@@ -224,7 +230,7 @@ export function Scrub(props: ScrubProps) {
       const read = edit ? parse(input.value) : props.value;
       const typed = Number.isFinite(read) ? read : props.value;
       const from = props.origin !== undefined && typed === props.value ? props.origin : typed;
-      const next = clamp(snapGrain(from + by, props.grain));
+      const next = clamp(snap(from + by));
       commit(next);
       if (edit) input.value = fmt(next);
     }

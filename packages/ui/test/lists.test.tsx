@@ -184,6 +184,16 @@ describe("ListNav", () => {
     expect(tags(markup, "div").some(d => d["data-reserved"] === "")).toBe(true);
   });
 
+  test("on the home: a press of its own stands in the orders' room, and in no list's", () => {
+    const aside = <a href="/gradient-generator">Gradient generator</a>;
+    const home = html(() => <ListNav section={null} order={null} onSection={noop} aside={aside} />);
+    expect(tags(home, "a").map(a => a.href)).toContain("/gradient-generator");
+    const list = html(() => (
+      <ListNav section="palettes" order="popular" onSection={noop} aside={aside} />
+    ));
+    expect(tags(list, "a").map(a => a.href)).not.toContain("/gradient-generator");
+  });
+
   test("on a list: its order current, Rising with its frame, Saved a press with no address", () => {
     const markup = html(() => (
       <ListNav

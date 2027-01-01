@@ -45,42 +45,63 @@ export const onceAFrame =
     run(i);
   };
 
+const binding = (id: string, run: Binding["run"], when: () => boolean): Binding => {
+  const r = row(id);
+  return { id, key: r.keys, label: r.label, scope: r.scope, run, when };
+};
+
+/** The keys that change a palette and how it is drawn, wherever one is made: the editor's and the gradient
+    generator's. */
+export const paletteBindings = (e: PaletteEditor, live: () => boolean = () => true) =>
+  [
+    binding(
+      "random",
+      onceAFrame(() => e.random()),
+      live
+    ),
+    binding(
+      "invert",
+      onceAFrame(() => e.invert()),
+      live
+    ),
+    binding(
+      "reverse",
+      onceAFrame(() => e.reverse()),
+      live
+    ),
+    binding(
+      "stops",
+      onceAFrame(i => e.setSteps(e.steps() + (i ? 1 : -1))),
+      live
+    ),
+    binding(
+      "rotate",
+      onceAFrame(i => e.setAngle((e.angle() + (i ? 15 : 345)) % 360)),
+      live
+    ),
+    /* the palette's own undo, never the browser's Back */
+    binding("undo", i => (i === 0 ? e.undo() : e.redo()), live)
+  ] as const;
+
 /** The editor's bindings. `live` says whether they apply at all: while the selection has the stage there is no
     palette to edit, so none does, the undo included. */
 export function editorBindings(
   e: PaletteEditor,
   o: { live: () => boolean; togglePanel: () => void; save: PaletteSave; settle: () => void }
 ): Binding[] {
-  const bind = (id: string, run: Binding["run"], when?: () => boolean): Binding => {
-    const r = row(id);
-    return {
-      id,
-      key: r.keys,
-      label: r.label,
-      scope: r.scope,
-      run,
-      when: () => o.live() && (when?.() ?? true)
-    };
-  };
+  const bind = (id: string, run: Binding["run"], when?: () => boolean): Binding =>
+    binding(id, run, () => o.live() && (when?.() ?? true));
   const held = () => e.held().length > 0;
+  const [random, invert, reverse, stops, rotate, undo] = paletteBindings(e, o.live);
   return [
     /* the address as the last edit leaves it, whose write may still be waiting its turn */
     bind("copyUrl", () => {
       o.settle();
       copyAddress();
     }),
-    bind(
-      "random",
-      onceAFrame(() => e.random())
-    ),
-    bind(
-      "invert",
-      onceAFrame(() => e.invert())
-    ),
-    bind(
-      "reverse",
-      onceAFrame(() => e.reverse())
-    ),
+    random,
+    invert,
+    reverse,
     /* the panel key of canvas tools: the picture and the sheet take the page's width */
     bind("panel", o.togglePanel),
     /* over a row of keyframes, select all means those, never the page's text */
@@ -108,16 +129,10 @@ export function editorBindings(
       },
       held
     ),
-    bind(
-      "stops",
-      onceAFrame(i => e.setSteps(e.steps() + (i ? 1 : -1)))
-    ),
-    bind(
-      "rotate",
-      onceAFrame(i => e.setAngle((e.angle() + (i ? 15 : 345)) % 360))
-    ),
-    /* the editor's own undo, never the browser's Back: it walks the edits with the page's steps and stays here */
-    bind("undo", i => (i === 0 ? e.undo() : e.redo())),
+    stops,
+    rotate,
+    /* it walks the edits with the page's steps and stays here */
+    undo,
     /* an admin's Save, as the press under the edits does; anyone else's Mod+S stays the browser's */
     bind("save", () => void o.save.save(), o.save.admin)
   ];

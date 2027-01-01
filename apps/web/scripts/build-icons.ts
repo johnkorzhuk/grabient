@@ -16,8 +16,9 @@
      of the dark ground (the design document shows it);
    - public/about-1.png on, About's cards, one a day: a palette Random draws, in a view drawn at random, beside the
      Color space pane's scene of it (about-card.ts), by Chromium, from fixed seeds, and each logged;
-   - public/settings.png, bindings.png, mcp-server.png and contact.png, the cards of the pages beside About in the side
-     menu: a palette Random drew beside what the page does (page-cards.ts), by Chromium.
+   - public/gradient-generator.png, settings.png, bindings.png, mcp-server.png and contact.png, the cards of the
+     generator and of the pages beside About in the side menu: a palette beside what the page does (page-cards.ts), by
+     Chromium.
    Run it by hand when what a card draws changes (with a new CARD_VERSION), or the brand's gradient, the mark (with a
    new v on the manifest and its icons, which browsers keep a week), or what the color space or its pane draws:
    node apps/web/scripts/build-icons.ts */

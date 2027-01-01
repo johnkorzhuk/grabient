@@ -19,7 +19,8 @@ import {
   STEPS_MAX,
   STEPS_MIN,
   type Style,
-  sizeParam
+  sizeParam,
+  type View
 } from "@grabient/engine/view.ts";
 import { t } from "@grabient/i18n";
 import type { PickMode } from "@grabient/ui/Keyframes.tsx";
@@ -91,12 +92,21 @@ const keyframesOf = (P: Palette, wide: boolean): Paint[] =>
 
 /* A step of the undo is the seed it leads to, then the stop count the edit found and left: an undo puts back the count
    the edit found if the count still stands where the edit left it, and a redo the other way, so a count the reader set
-   since stays. */
-const stepOf = (seed: string, before: number, after: number) => `${seed}|${before}|${after}`;
+   since stays. A palette put in with a look of its own then says the look it found and the one it left, which go by the
+   same rule. */
+type Look = Pick<View, "style" | "angle">;
+const lookOf = (at: Look) => `${at.style}@${at.angle}`;
+const stepOf = (seed: string, before: number, after: number, looks: readonly Look[] = []) =>
+  [seed, before, after, ...looks.map(lookOf)].join("|");
 const partsOf = (value: string) => {
-  const [seed, before, after] = value.split("|");
-  return { seed, before: Number(before), after: Number(after) };
+  const [seed, before, after, found, left] = value.split("|");
+  return { seed, before: Number(before), after: Number(after), found, left };
 };
+/** The look a step says, where an address could carry it. Stored browser data is untrusted. */
+function lookIn(said = ""): Look | null {
+  const [style, angle] = said.split("@");
+  return isStyle(style) && isAngle(Number(angle)) ? { style, angle: Number(angle) } : null;
+}
 
 /** Whether the screen shows Display-P3, followed live: a laptop moved to another monitor changes it. */
 function createWide() {
@@ -200,7 +210,9 @@ export function createPaletteEditor(
       tab, and its undo walks its own edits alone */
   own = false,
   /** the server drew this page: what this browser keeps of it is read as its address arrives, once it is live */
-  sent = false
+  sent = false,
+  /** the stop count an edit leaves, by the rule of what works the palette (ops.ts) */
+  stepsAfter = ops.stepsAfter
 ) {
   const [palette, setPalette] = createSignal(start.palette);
   const [steps, setSteps] = createSignal(start.view.steps);
@@ -291,6 +303,9 @@ export function createPaletteEditor(
           : undefined;
       if (P.anchors.length !== untrack(K)) setHold([]);
       put(P, asked);
+      const [stood, next] = back ? [made.left, made.found] : [made.found, made.left];
+      const look = stood === lookNow() ? lookIn(next) : null;
+      if (look) setLook(look);
     }
   });
   /* what reads the undo reads it through the version, so it follows each change */
@@ -369,17 +384,34 @@ export function createPaletteEditor(
   function put(next: Palette, asked?: number) {
     const P = canonical(next);
     const before = untrack(steps);
-    const after = ops.stepsAfter(before, untrack(K), P.anchors.length, asked);
+    const after = stepsAfter(before, untrack(K), P.anchors.length, asked);
     setPalette(P);
     setSteps(after);
     return { P, before, after };
   }
-  /** An edit: a step of its own with `alone` (a press), otherwise part of the gesture under way. */
-  function write(next: Palette, alone = false, keepShapes = false) {
+  const lookHere = (): Look => ({ style: untrack(style), angle: untrack(angle) });
+  const lookNow = () => lookOf(lookHere());
+  /** How the palette is drawn, as an edit brings it or its undo gives it back: the reader's, as the menu's presses are. */
+  function setLook(look: Look) {
+    markSet("style");
+    markSet("angle");
+    setStyle(look.style);
+    setAngle(look.angle);
+  }
+  /** An edit: a step of its own with `alone` (a press), otherwise part of the gesture under way. With a view, how it is
+      drawn is the edit's too. */
+  function write(
+    next: Palette,
+    alone = false,
+    keepShapes = false,
+    view?: Look & Pick<View, "steps">
+  ) {
     if (!keepShapes) shapes.forget();
-    const { P, before, after } = put(next);
+    const found = lookHere();
+    const { P, before, after } = put(next, view?.steps);
+    if (view) setLook(view);
     const was = edits.position();
-    edits.edit(stepOf(encodePalette(P), before, after), alone);
+    edits.edit(stepOf(encodePalette(P), before, after, view && [found, view]), alone);
     if (!own && edits.position() > was) edited();
   }
   const now = () => untrack(palette);
@@ -503,8 +535,10 @@ export function createPaletteEditor(
       write(ops.withSpanTravel(now(), ops.travelSpan(nowHeld(), untrack(K)), v)),
 
     /* the presses */
-    /** a palette put in whole, as a step of its own: a figure's Reset */
-    set: (next: Palette) => write(next, true),
+    /** a palette put in whole: a step of its own (a figure's Reset), or part of the gesture under way. With a view it is
+        drawn so, and an undo gives back how the one before was drawn */
+    set: (next: Palette, alone = true, view?: Look & Pick<View, "steps">) =>
+      write(next, alone, false, view),
     addKeyframe() {
       const next = addKeyframe(now(), nowHeld());
       if (!next) return;

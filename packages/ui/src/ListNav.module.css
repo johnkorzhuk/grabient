@@ -13,6 +13,8 @@
     width: 440px;
     /* the home has no order, and keeps its room so the cards stand where a list's do when the row wraps */
     &[data-reserved] {
+      display: flex;
+      align-items: center;
       height: var(--size-control-big);
       @media (pointer: coarse) {
         height: calc(var(--size-touch) + var(--space-s1));
@@ -28,6 +30,9 @@
     .nav,
     .sections,
     .orders {
+      width: 100%;
+    }
+    .orders[data-reserved] > * {
       width: 100%;
     }
   }

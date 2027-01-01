@@ -62,6 +62,7 @@ type Facts = {
   path?: string;
 };
 const FIXED: Record<string, Page["kind"]> = {
+  "/gradient-generator": "generator",
   "/about": "about",
   "/bindings": "bindings",
   "/mcp-server": "mcp",
@@ -224,6 +225,7 @@ describe("descriptions", () => {
     "/palettes/rising",
     "/collections",
     "/collections/rising",
+    "/gradient-generator",
     "/about",
     "/bindings",
     "/mcp-server",
@@ -1019,6 +1021,7 @@ describe("a link's rel", () => {
     ["/kS7Q8Yy5S_SChv0?style=linearSwatches&steps=9"],
     ["/ocean-gradients"],
     ["/ocean-gradients/rising"],
+    ["/gradient-generator"],
     ["/about"],
     ["/bindings"],
     ["/mcp-server"],
@@ -1041,6 +1044,7 @@ describe("a link's rel", () => {
     ["/ja/ocean-gradients", ja([])],
     ["/de/ocean-gradients", ja(["ja"])],
     ["/ja/ocean-gradients/rising", ja(["ja"])],
+    ["/ja/gradient-generator"],
     ["/ja/about"],
     ["/ja/privacy"],
     ["/ja/terms"],
@@ -1226,6 +1230,7 @@ test("every kind of page, in every language, fits its description in 160 charact
     },
     ...(
       [
+        "generator",
         "about",
         "bindings",
         "mcp",
@@ -1258,7 +1263,7 @@ test("every kind of page, in every language, fits its description in 160 charact
       }
     }
   }
-  expect(kinds.size).toBe(21);
+  expect(kinds.size).toBe(22);
 });
 
 describe("a palette's examples", () => {

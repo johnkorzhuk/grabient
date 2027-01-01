@@ -75,6 +75,11 @@ export const menuKey = (e: KeyboardEvent): boolean =>
     that takes a candidate after compositionend, with keyCode 229. */
 export const composing = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
 
+/** Whether a press is the browser's own undo or redo of typed text. A field with nothing typed in it takes the press
+    from the browser and lets it by to the page: the browser's goes on to whatever field was typed in before. */
+export const textUndo = (e: KeyboardEvent): boolean =>
+  ["Mod+Z", "Mod+Shift+Z", "Mod+Y"].some(chord => matches(e, chord));
+
 /* the character a US keyboard prints on each key */
 const US: Record<string, string> = {
   Backquote: "`",

@@ -28,6 +28,9 @@
       gap: var(--space-s1);
       padding-inline-start: 0;
     }
+    &[data-ended] {
+      padding-inline-end: calc(var(--space-s1) / 2);
+    }
     &[data-editing] {
       border-color: transparent;
     }
@@ -88,6 +91,8 @@
   }
   .input {
     flex-grow: 1;
+    /* a press anywhere in the box's height is the field's */
+    align-self: stretch;
     width: 100%;
     min-width: 0;
     margin: 0;

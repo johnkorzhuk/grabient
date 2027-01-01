@@ -12,6 +12,7 @@ import { t } from "./i18n.ts";
 import { composing, matches } from "./keys.ts";
 import { SLOP } from "./press.ts";
 import { space } from "./tokens.ts";
+import { writtenColor } from "./written.ts";
 
 /* A color picker as a designer knows it: a panel over the page beside the press it opened from, taking no room. A
    field of saturation (across) and brightness (up) at one hue, white at its top start and black along its foot, the
@@ -236,10 +237,10 @@ export function ColorPicker(props: ColorPickerProps) {
     go(Math.min(360, Math.max(0, next)), s, v);
   };
 
-  /* the hex's line: a hex typed commits with Enter or by leaving it; anything else is put back, and so is a hex the
+  /* the hex's line: a color typed commits with Enter or by leaving it; anything else is put back, and so is a hex the
      page refuses */
   const commit = () => {
-    const hex = typedHex(input.value);
+    const hex = writtenColor(input.value);
     if (!hex || hex === props.value.toLowerCase()) {
       input.value = props.value;
       return;

@@ -1,4 +1,4 @@
-/* The share cards of the pages beside About in the side menu (Settings, Shortcuts, MCP, Contact), in About's frame
+/* The share cards of the gradient generator and the pages beside About in the side menu (Settings, Shortcuts, MCP, Contact), in About's frame
    (about-card.ts): a palette Random drew on the left, and on the right a pane holding what the page does, drawn as the
    site draws its controls, with the tokens' values. The panes carry keys, names, code, values and icons rather than
    sentences, so one picture serves every language. Each page's palette is a fixed seed's draw, and its colors light
@@ -6,14 +6,19 @@
    sends. The picture carries the wordmark at its top left, as every share card does. build-icons.ts draws each into
    public/{page}.png. */
 import { readFile } from "node:fs/promises";
-import { oklchOf } from "@grabient/engine/css.ts";
+import { canonical } from "@grabient/engine/codec.ts";
+import { gradientCss, oklchOf } from "@grabient/engine/css.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
+import { anchorsFromHexes } from "@grabient/engine/spec.ts";
 import { ICONS, type IconName } from "@grabient/ui/icons.data.ts";
 import { color, font, radius, size, space } from "@grabient/ui/tokens.ts";
+import { FIRST } from "../src/features/generator/starts.ts";
 import { type AboutDraw, aboutDraw, cardPage, seeded } from "./about-card.ts";
 
-/** Each page's card: the file it is drawn into, and the seed of its palette's draw. */
+/** Each page's card: the file it is drawn into, and the seed of its palette's draw. The gradient generator's is the
+    gradient its page opens on. */
 export const PAGE_CARDS = {
+  generator: { file: "gradient-generator.png", seed: 40 },
   settings: { file: "settings.png", seed: 43 },
   bindings: { file: "bindings.png", seed: 54 },
   mcp: { file: "mcp-server.png", seed: 56 },
@@ -115,22 +120,55 @@ function contactPane(hexes: readonly string[], theme: Theme) {
   };
 }
 
+/* The gradient generator: its two colors as fields, the styles as tiles, the one chosen ringed, and the press */
+function generatorPane(draw: AboutDraw, theme: Theme) {
+  const c = color[theme];
+  const hexes = sampleStops(draw.palette, 12).map(s => s.hex);
+  const tile = (bg: string, on = false) =>
+    `<span class="tile${on ? " on" : ""}" style="background:${bg}"></span>`;
+  return {
+    html: `<div class="pair">${FIRST.map(hex => `<div class="field"><span class="dot" style="background:${hex}"></span><span class="grow mono end">${hex}</span></div>`).join("")}</div>
+<div class="tiles">${tile(gradientCss(hexes, "linearGradient", 135), true)}${tile(gradientCss(hexes, "radialGradient"))}${tile(gradientCss(hexes, "angularGradient", 0))}</div>
+<div class="code mono">linear-gradient(135deg in oklch, ${FIRST.join(", ")})</div>
+<div class="field main">${icon("code", 16)}CSS</div>`,
+    css: `.pair{display:grid;grid-template-columns:1fr 1fr;gap:${space.s3}px}
+.dot{width:22px;height:22px;border-radius:${radius.tight}px;box-shadow:${c.rim}}
+.end{text-align:end;color:${c.ink}}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:${space.s3}px}
+.tile{height:64px;border-radius:${radius.control}px;box-shadow:${c.rim}}
+.tile.on{box-shadow:${c.rim},0 0 0 2px ${c.ink}}
+.code{padding:${space.s3}px;border:${size.hairline}px solid ${c.edge};border-radius:${radius.control}px;background:${c.paper};color:${c.ink2};font-size:${font.fs2}px;line-height:1.7}
+.main{justify-content:center;border-color:transparent;background:${c.ink};color:${c.onInk};font-weight:${font.bold}}`
+  };
+}
+
 /** A page's card as a page of the card's CSS size, Poppins inlined for the presses' names. */
 export async function pageCardHtml(
   page: PageCard,
   theme: Theme = "dark",
   seed: number = PAGE_CARDS[page].seed
 ): Promise<string> {
-  const draw = aboutDraw(seeded(seed));
+  const drawn = aboutDraw(seeded(seed));
+  const draw: AboutDraw =
+    page === "generator"
+      ? {
+          ...drawn,
+          palette: canonical(anchorsFromHexes(FIRST)!),
+          style: "linearGradient",
+          angle: 135
+        }
+      : drawn;
   const hexes = sampleStops(draw.palette, 8).map(s => s.hex);
   const pane =
-    page === "bindings"
-      ? bindingsPane(hexes, theme)
-      : page === "mcp"
-        ? mcpPane(draw, theme)
-        : page === "settings"
-          ? settingsPane(draw, theme)
-          : contactPane(hexes, theme);
+    page === "generator"
+      ? generatorPane(draw, theme)
+      : page === "bindings"
+        ? bindingsPane(hexes, theme)
+        : page === "mcp"
+          ? mcpPane(draw, theme)
+          : page === "settings"
+            ? settingsPane(draw, theme)
+            : contactPane(hexes, theme);
   const face = async (weight: number) => {
     const file = await readFile(
       new URL(`../public/fonts/poppins-latin-${weight}-normal.woff2`, import.meta.url)

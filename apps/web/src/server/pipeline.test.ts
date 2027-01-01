@@ -199,6 +199,21 @@ describe("a query in another order", () => {
   });
 });
 
+describe("the gradient generator's address", () => {
+  test.each([
+    ["/generator", "/gradient-generator"],
+    ["/create?utm_source=x", "/gradient-generator?utm_source=x"],
+    ["/gradient-maker", "/gradient-generator"],
+    ["/css-gradient-generator", "/gradient-generator"],
+    ["/ja/css-gradient", "/ja/gradient-generator"],
+    // the gradient is the page's own to keep: no address of it holds one
+    ["/gradient-generator?seed=kS7Q8Yy5S_SChv0", "/gradient-generator"]
+  ])("%s leads to %s, for good", async (from, to) => {
+    const response = await get(from);
+    expect([response.status, location(response)]).toEqual([301, to]);
+  });
+});
+
 describe("the language in the address", () => {
   test.each([
     ["/JA/palettes?page=2", "/ja/palettes?page=2"],

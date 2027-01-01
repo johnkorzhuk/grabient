@@ -6,6 +6,8 @@ in OKLCH, and the short seed in its address holds the whole palette.
 ## What it does
 
 - An editor for the keyframes: plots of lightness, chroma and hue to drag them on, locks, undo and keyboard shortcuts.
+- A gradient generator for a first gradient, at `/gradient-generator`: colors typed, picked or taken from an image, and
+  the CSS to copy.
 - Six styles: linear, radial and angular, each as a gradient or as swatches, at the steps and angle you choose.
 - Every form a palette is written as: CSS, SVG, PNG, JPEG, JSON and Markdown at its own address, swatch files for
   design tools (ASE, GPL, GRD and design tokens), and GLSL, WGSL and Shadertoy shaders.

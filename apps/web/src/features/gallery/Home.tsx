@@ -6,6 +6,7 @@ import { CollectionGroup, shownAt } from "@grabient/ui/CollectionGroup.tsx";
 import { Fit } from "@grabient/ui/Fit.tsx";
 import { GroupFeed } from "@grabient/ui/GroupFeed.tsx";
 import hidden from "@grabient/ui/hidden.module.css";
+import { Icon } from "@grabient/ui/Icon.tsx";
 import { ListNav } from "@grabient/ui/ListNav.tsx";
 import { PaletteFeed } from "@grabient/ui/PaletteFeed.tsx";
 import { columnsAt } from "@grabient/ui/PaletteGrid.tsx";
@@ -325,7 +326,8 @@ export function Home(props: { params: ListParams }) {
             onImage={file => void searchImage(file)}
           />
           <h1 class={styles.hidden}>{heading(metaPage({ kind: "home", params: params() }))}</h1>
-          {/* the two sections, neither chosen: the home is neither list */}
+          {/* the two sections, neither chosen: the home is neither list. In the room a list's order takes, the way to make
+              a gradient, which a gallery alone does not say */}
           <div class={styles.row}>
             <ListNav
               section={null}
@@ -337,6 +339,11 @@ export function Home(props: { params: ListParams }) {
               }}
               sectionHref={section => localHref(toSection(section))}
               rel={relTo}
+              aside={
+                <Button size="lg" href={localHref("/gradient-generator")}>
+                  <Icon name="plus" size={14} /> {t("Gradient generator")}
+                </Button>
+              }
             />
             {page.chosen.button()}
           </div>

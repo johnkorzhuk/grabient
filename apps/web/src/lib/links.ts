@@ -28,8 +28,22 @@ export const accountPage = (path: string) =>
 export const TRACKING_PARAM =
   /^(?:utm_[a-z_]{1,20}|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|li_fat_id|igshid|mc_cid|mc_eid|_ga|_gl|ref|googsrc)$/i;
 
+/** The gradient generator's page, and the other names it is typed or linked by, which lead to it. No collection takes
+    one of them. */
+export const GENERATOR = "/gradient-generator";
+export const GENERATOR_NAMES: readonly string[] = [
+  "generator",
+  "create",
+  "css-gradient",
+  "css-gradient-generator",
+  "css-gradient-maker",
+  "gradient-creator",
+  "gradient-maker"
+];
+
 /** Pages whose query changes nothing the server draws. */
 export const FIXED_PAGES = new Set([
+  GENERATOR,
   "/about",
   "/privacy",
   "/terms",

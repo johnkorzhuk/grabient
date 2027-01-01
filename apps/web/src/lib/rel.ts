@@ -14,6 +14,7 @@ export const GITHUB_REPO = "https://github.com/johnkorzhuk/grabient";
    The rest (sign-in, Settings, an app's consent) are kept out. page-meta.test.ts holds this to what the pages say of
    themselves. */
 const FIXED: Readonly<Record<string, "every" | "english" | "none">> = {
+  "/gradient-generator": "every",
   "/about": "every",
   "/bindings": "every",
   "/mcp-server": "every",

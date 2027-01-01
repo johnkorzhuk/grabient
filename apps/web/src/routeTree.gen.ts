@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as BindingsRouteImport } from './routes/bindings'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as GradientGeneratorRouteImport } from './routes/gradient-generator'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LoginRouteImport } from './routes/login'
@@ -156,6 +157,11 @@ const ConnectRoute = ConnectRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradientGeneratorRoute = GradientGeneratorRouteImport.update({
+  id: '/gradient-generator',
+  path: '/gradient-generator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -795,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/bindings': typeof BindingsRoute
   '/connect': typeof ConnectRoute
   '/contact': typeof ContactRoute
+  '/gradient-generator': typeof GradientGeneratorRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
@@ -920,6 +927,7 @@ export interface FileRoutesByTo {
   '/bindings': typeof BindingsRoute
   '/connect': typeof ConnectRoute
   '/contact': typeof ContactRoute
+  '/gradient-generator': typeof GradientGeneratorRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
@@ -1046,6 +1054,7 @@ export interface FileRoutesById {
   '/bindings': typeof BindingsRoute
   '/connect': typeof ConnectRoute
   '/contact': typeof ContactRoute
+  '/gradient-generator': typeof GradientGeneratorRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
@@ -1173,6 +1182,7 @@ export interface FileRouteTypes {
     | '/bindings'
     | '/connect'
     | '/contact'
+    | '/gradient-generator'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/login'
@@ -1298,6 +1308,7 @@ export interface FileRouteTypes {
     | '/bindings'
     | '/connect'
     | '/contact'
+    | '/gradient-generator'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/login'
@@ -1423,6 +1434,7 @@ export interface FileRouteTypes {
     | '/bindings'
     | '/connect'
     | '/contact'
+    | '/gradient-generator'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/login'
@@ -1549,6 +1561,7 @@ export interface RootRouteChildren {
   BindingsRoute: typeof BindingsRoute
   ConnectRoute: typeof ConnectRoute
   ContactRoute: typeof ContactRoute
+  GradientGeneratorRoute: typeof GradientGeneratorRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LoginRoute: typeof LoginRoute
@@ -1704,6 +1717,13 @@ declare module '@tanstack/solid-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradient-generator': {
+      id: '/gradient-generator'
+      path: '/gradient-generator'
+      fullPath: '/gradient-generator'
+      preLoaderRoute: typeof GradientGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -2541,6 +2561,7 @@ const rootRouteChildren: RootRouteChildren = {
   BindingsRoute: BindingsRoute,
   ConnectRoute: ConnectRoute,
   ContactRoute: ContactRoute,
+  GradientGeneratorRoute: GradientGeneratorRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LoginRoute: LoginRoute,

@@ -17,7 +17,7 @@ import { type FramePage, footerLinks, navLinks, siteFacts } from "./site.ts";
    footer (PageFrame). Both end in the language menu. The header, the water and the keys are the shell's and stay as
    pages change. */
 
-type FooterPage = "privacy" | "mcp" | "about";
+type FooterPage = "generator" | "privacy" | "mcp" | "about";
 const footerPage = (page: string | undefined): FooterPage | null =>
   page === "privacy" || page === "mcp" || page === "about" ? page : null;
 
@@ -49,6 +49,8 @@ export function SiteFooter(props: {
     short. `feed`: the page is a list, which the browser's scroll anchoring would move (anchor.ts). `bare`: the export screen stands in for the page,
     with no footer under it. `floats`: the page floats presses at a phone's foot. */
 export function AppPage(props: {
+  /** the footer's own link to this page is marked */
+  page?: FooterPage;
   feed?: boolean;
   bare?: boolean;
   floats?: boolean;
@@ -61,7 +63,7 @@ export function AppPage(props: {
     <div class={styles.page}>
       {props.children}
       <Show when={!props.bare}>
-        <SiteFooter floats={props.floats && props.feed ? "feed" : props.floats} />
+        <SiteFooter page={props.page} floats={props.floats && props.feed ? "feed" : props.floats} />
       </Show>
     </div>
   );
@@ -86,7 +88,9 @@ export function BrandFrame(props: {
 }) {
   const site = siteFacts();
   const navPage = () =>
-    props.page && props.page !== "privacy" && props.page !== "terms" ? props.page : null;
+    props.page && props.page !== "generator" && props.page !== "privacy" && props.page !== "terms"
+      ? props.page
+      : null;
   return (
     <PageFrame
       nav={navLinks(navPage(), site().stars, localHref, site().newsletter || isAdmin())}

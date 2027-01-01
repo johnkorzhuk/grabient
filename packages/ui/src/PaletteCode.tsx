@@ -25,13 +25,16 @@ export interface CodeSource {
 }
 
 /* The palette as text, in a pane of the editor's sheet: one code block whose tabs are the kinds of text, the one Copy
-   at their end; under them a row of spellings where a kind has more than one; then the code and, under its ground, a
-   line that says what it is. The spelling chosen is kept per kind, and another text is read from its top. */
+   at their end; under them a row of spellings where a kind has more than one, which has the bar to itself where there
+   is one kind alone; then the code and, under its ground, a line that says what it is. The spelling chosen is kept per
+   kind, and another text is read from its top. */
 export function PaletteCode(props: {
   sources: readonly CodeSource[];
   initial?: string;
   /** a copy made: the kind, the text and its spelling */
   onCopy?: (id: string, text: string, spelling?: string) => void;
+  /** a spelling chosen: the kind and the spelling */
+  onSpell?: (id: string, spelling: string) => void;
   /** as tall as the box it stands in, which sets its height; longer code scrolls inside */
   fill?: boolean;
 }) {
@@ -61,7 +64,10 @@ export function PaletteCode(props: {
   const spell = (id: string) => {
     setSpellings(all => ({ ...all, [source().id]: id }));
     scroller.scrollTop = 0;
+    props.onSpell?.(source().id, id);
   };
+  const spelled = () => (source().spellings?.length ?? 0) > 1;
+  const alone = () => props.sources.length === 1 && spelled();
   /* each row of tabs is one Tab stop on the chosen tab; the arrows (as the row is seen), Home and End choose and move
      the focus */
   const walk = (
@@ -76,38 +82,71 @@ export function PaletteCode(props: {
     choose(ids[j]);
     (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]')[j]?.focus();
   };
+  const spellingTabs = (at: string) => (
+    <div
+      class={at}
+      role="tablist"
+      aria-label={t("Syntax")}
+      onKeyDown={e =>
+        walk(
+          e,
+          (source().spellings ?? []).map(s => s.id),
+          spelling(),
+          spell
+        )
+      }
+    >
+      <For each={source().spellings ?? []} keyed={false}>
+        {s => (
+          <button
+            type="button"
+            role="tab"
+            class={[tabs.tab, styles.spelling]}
+            aria-selected={s().id === spelling() ? "true" : "false"}
+            aria-controls={panel}
+            tabindex={s().id === spelling() ? 0 : -1}
+            onClick={() => spell(s().id)}
+          >
+            {s().label}
+          </button>
+        )}
+      </For>
+    </div>
+  );
   return (
     <div class={[block.block, styles.code]} data-fill={props.fill ? "" : undefined}>
       <div class={block.bar}>
-        <div
-          class={block.tabs}
-          role="tablist"
-          aria-label={t("Format")}
-          onKeyDown={e =>
-            walk(
-              e,
-              props.sources.map(s => s.id),
-              source().id,
-              pick
-            )
-          }
-        >
-          <For each={props.sources} keyed={false}>
-            {s => (
-              <button
-                type="button"
-                role="tab"
-                class={tabs.tab}
-                aria-selected={s().id === source().id ? "true" : "false"}
-                aria-controls={panel}
-                tabindex={s().id === source().id ? 0 : -1}
-                onClick={() => pick(s().id)}
-              >
-                {t(s().label)}
-              </button>
-            )}
-          </For>
-        </div>
+        <Show when={!alone()} fallback={spellingTabs(styles.alone)}>
+          <div
+            class={block.tabs}
+            role="tablist"
+            aria-label={t("Format")}
+            onKeyDown={e =>
+              walk(
+                e,
+                props.sources.map(s => s.id),
+                source().id,
+                pick
+              )
+            }
+          >
+            <For each={props.sources} keyed={false}>
+              {s => (
+                <button
+                  type="button"
+                  role="tab"
+                  class={tabs.tab}
+                  aria-selected={s().id === source().id ? "true" : "false"}
+                  aria-controls={panel}
+                  tabindex={s().id === source().id ? 0 : -1}
+                  onClick={() => pick(s().id)}
+                >
+                  {t(s().label)}
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
         <CopyButton
           text={text()}
           take={take()}
@@ -117,37 +156,7 @@ export function PaletteCode(props: {
           onRefused={taken => copy.refuse(source().text(spelling()), taken)}
         />
       </div>
-      <Show when={(source().spellings?.length ?? 0) > 1}>
-        <div
-          class={styles.spellings}
-          role="tablist"
-          aria-label={t("Syntax")}
-          onKeyDown={e =>
-            walk(
-              e,
-              (source().spellings ?? []).map(s => s.id),
-              spelling(),
-              spell
-            )
-          }
-        >
-          <For each={source().spellings ?? []} keyed={false}>
-            {s => (
-              <button
-                type="button"
-                role="tab"
-                class={[tabs.tab, styles.spelling]}
-                aria-selected={s().id === spelling() ? "true" : "false"}
-                aria-controls={panel}
-                tabindex={s().id === spelling() ? 0 : -1}
-                onClick={() => spell(s().id)}
-              >
-                {s().label}
-              </button>
-            )}
-          </For>
-        </div>
-      </Show>
+      <Show when={spelled() && !alone()}>{spellingTabs(styles.spellings)}</Show>
       <div
         id={panel}
         role="tabpanel"

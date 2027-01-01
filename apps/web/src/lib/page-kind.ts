@@ -11,6 +11,7 @@ const NAMED_PAGES = [
   "bindings",
   "connect",
   "contact",
+  "gradient-generator",
   "login",
   "mcp-server",
   "newsletter",

@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { type Element, Show } from "solid-js";
 import { ALL_FRAMES, type Frame, frameWords } from "./frames.ts";
 import { msg, t } from "./i18n.ts";
 import styles from "./ListNav.module.css";
@@ -19,7 +19,8 @@ const ORDERS: readonly { value: Order; label: string }[] = [
 ];
 
 /** The lists' row: the section (Palettes or Collections), then the order (Popular, Rising, Saved). The home shows the
-    sections alone with neither chosen, and keeps the order's room so its cards stand where a list's do. Given
+    sections alone with neither chosen, and keeps the order's room so its cards stand where a list's do, with a press of
+    its own in it (`aside`). Given
     addresses, the choices are links that crawlers and new tabs follow, while a plain press still goes through the
     page; Saved has no address and stays a press. Given a frame, Rising says it after its name, sized for the widest
     of the frames offered, and a press on it while it is the order asks the page for the next. Its accessible name
@@ -44,6 +45,8 @@ export function ListNav(props: {
   rel?: (href: string) => string | undefined;
   /** a choice that keeps its place and cannot be taken now: a list that needs the connection the browser lacks */
   disabled?: (choice: Section | Order) => boolean;
+  /** what stands in the order's room where no order is shown: the home's way to make a gradient */
+  aside?: Element;
 }) {
   const sections = () =>
     SECTIONS.map(o => {
@@ -89,7 +92,11 @@ export function ListNav(props: {
       </div>
       <Show
         when={props.order}
-        fallback={<div class={styles.orders} data-reserved="" aria-hidden="true" />}
+        fallback={
+          <div class={styles.orders} data-reserved="">
+            {props.aside}
+          </div>
+        }
       >
         {order => (
           <div class={styles.orders}>

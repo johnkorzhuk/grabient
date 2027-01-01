@@ -69,5 +69,6 @@ A list's page for a person (the home page, `/palettes`, a search, `/collections`
 ## Optional
 
 - [Full reference](https://grabient.com/llms-full.txt): the palette model, what the routes take and return, the tools, limits and redirects
+- [Gradient generator](https://grabient.com/gradient-generator): a page for a person who wants to make a gradient by hand, from 2 to 8 colors typed, picked or taken from an image, linear, radial or angular, copied as CSS, SVG or PNG
 - [About Grabient](https://grabient.com/about): how Grabient makes smooth OKLCH gradients: keyframes as color stops, a curve each for lightness, chroma and hue, steps, hue shift past 360°, colors out of gamut and the seed
 - [Sitemap](https://grabient.com/sitemap.xml): pages, searches, collections and palettes

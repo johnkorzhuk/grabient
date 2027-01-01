@@ -73,9 +73,10 @@ export function scrubDrag(perPx: () => number): ScrubDrag {
   };
 }
 
-/** A value rounded to its grain, so the number on screen is one the address reproduces; no grain, no rounding. */
-export const snapGrain = (v: number, grain?: number): number =>
-  grain ? Math.round(v / grain) * grain : v;
+/** A value rounded to its grain, counted from `from`, so the number on screen is one the address reproduces; no grain,
+    no rounding. */
+export const snapGrain = (v: number, grain?: number, from = 0): number =>
+  grain ? Math.round((v - from) / grain) * grain + from : v;
 
 /** toFixed without a negative zero: the sign follows the rounded number. */
 export function fixed(v: number, digits: number): string {

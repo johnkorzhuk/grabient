@@ -34,6 +34,7 @@ const MAX_SEARCHES = 100;
 /** The site's own pages, translated and indexed in every language. */
 const OWN_PAGES = [
   "/",
+  "/gradient-generator",
   "/palettes",
   "/palettes/rising",
   "/collections",

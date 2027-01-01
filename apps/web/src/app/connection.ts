@@ -64,7 +64,14 @@ function askUntilAnswered() {
   addEventListener("focus", ask);
 }
 
-const OFFLINE_PAGES = new Set(["/about", "/settings", "/bindings", "/privacy", "/terms"]);
+const OFFLINE_PAGES = new Set([
+  "/gradient-generator",
+  "/about",
+  "/settings",
+  "/bindings",
+  "/privacy",
+  "/terms"
+]);
 /** Whether the page at an address opens with no connection. Another site's never does. */
 export function opensOffline(href: string): boolean {
   if (!href.startsWith("/") || href.startsWith("//")) return false;

@@ -329,7 +329,12 @@ function Previewed(props: {
   );
 }
 
-export function Actions(props: { editor: PaletteEditor; save?: PaletteSave }) {
+export function Actions(props: {
+  editor: PaletteEditor;
+  save?: PaletteSave;
+  /** a list of colors is worked, each as it was given: nothing here straightens their lightness */
+  listed?: boolean;
+}) {
   const e = props.editor;
   const [straight, setStraight] = createSignal(false);
   const span = () => e.straightenSpan();
@@ -350,37 +355,39 @@ export function Actions(props: { editor: PaletteEditor; save?: PaletteSave }) {
         </Button>
       </span>
       <span class={styles.kind}>
-        <span
-          class={styles.cell}
-          onPointerEnter={event => {
-            if (event.pointerType === "touch") return;
-            setStraight(true);
-            e.setPeek(e.straightened());
-          }}
-          onPointerLeave={() => {
-            setStraight(false);
-            e.setPeek(null);
-          }}
-        >
-          <Button
-            icon
-            disabled={!e.canStraighten()}
-            keep
-            aria-label={t("Straighten lightness")}
-            tip={t("Straighten lightness")}
-            onClick={() => {
+        <Show when={!props.listed}>
+          <span
+            class={styles.cell}
+            onPointerEnter={event => {
+              if (event.pointerType === "touch") return;
+              setStraight(true);
+              e.setPeek(e.straightened());
+            }}
+            onPointerLeave={() => {
               setStraight(false);
               e.setPeek(null);
-              e.straighten();
             }}
           >
-            <Spark
-              palette={straight() ? e.straightened() : e.palette()}
-              a={Math.max(0, span().a)}
-              b={Math.min(e.K() - 1, span().b)}
-            />
-          </Button>
-        </span>
+            <Button
+              icon
+              disabled={!e.canStraighten()}
+              keep
+              aria-label={t("Straighten lightness")}
+              tip={t("Straighten lightness")}
+              onClick={() => {
+                setStraight(false);
+                e.setPeek(null);
+                e.straighten();
+              }}
+            >
+              <Spark
+                palette={straight() ? e.straightened() : e.palette()}
+                a={Math.max(0, span().a)}
+                b={Math.min(e.K() - 1, span().b)}
+              />
+            </Button>
+          </span>
+        </Show>
         <Previewed editor={e} show={() => (e.canReverse() ? e.reversed() : null)}>
           <Button
             icon

@@ -1,6 +1,6 @@
 import { canonicalSeedAddress } from "../features/editor/address.ts";
 import { canonicalGallery } from "../features/gallery/address.ts";
-import { FIXED_PAGES } from "../lib/links.ts";
+import { FIXED_PAGES, GENERATOR, GENERATOR_NAMES } from "../lib/links.ts";
 import { collectionRules } from "./collections/routing.ts";
 import { legacyRedirect, legacySeed } from "./seo/legacy.ts";
 
@@ -17,9 +17,11 @@ import { legacyRedirect, legacySeed } from "./seo/legacy.ts";
 export type CanonicalRule = (address: string) => string | null;
 
 /** A page whose query changes nothing the server draws stands at its path alone: the edge keeps it by its path, and
-    the frame around it reads the words a list is searched by. */
+    the frame around it reads the words a list is searched by. The gradient generator's other names lead to it, ahead of
+    the search their words would be. */
 const fixedPage: CanonicalRule = address => {
   const path = address.split("?", 1)[0] ?? address;
+  if (GENERATOR_NAMES.includes(path.slice(1))) return GENERATOR;
   return FIXED_PAGES.has(path) ? path : null;
 };
 

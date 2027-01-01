@@ -72,7 +72,7 @@ test("the footer's Privacy is followed in English and nofollow in another langua
   expect(links(signIn, /^\/terms$/).map(link => link.rel)).toEqual([undefined]);
 });
 
-test("every page's footer links About in plain words, followed in every language, so a crawler finds it from a list", async ({
+test("every page's footer links the gradient generator and About in plain words, followed in every language, so a crawler finds them from a list", async ({
   request
 }) => {
   /* the account's menu, a list's other way to About, is drawn when a reader opens it: no crawler reads its rows */
@@ -83,10 +83,16 @@ test("every page's footer links About in plain words, followed in every language
     const foot = footer(await (await request.get(path)).text());
     expect([path, links(foot, /^\/about$/).map(link => link.rel)]).toEqual([path, [undefined]]);
     expect([path, words(foot, "/about")]).toEqual([path, "About"]);
+    expect([path, links(foot, /^\/gradient-generator$/).map(link => link.rel)]).toEqual([
+      path,
+      [undefined]
+    ]);
+    expect([path, words(foot, "/gradient-generator")]).toEqual([path, "Gradient generator"]);
   }
   const japanese = footer(await (await request.get("/ja")).text());
   expect(links(japanese, /^\/ja\/about$/).map(link => link.rel)).toEqual([undefined]);
   expect(words(japanese, "/ja/about")).toBe("概要");
+  expect(words(japanese, "/ja/gradient-generator")).toBe("グラデーションジェネレーター");
 });
 
 test("every palette link of a list has words, the ones its label says", async ({ request }) => {

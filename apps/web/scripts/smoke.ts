@@ -106,6 +106,7 @@ for (const path of [
   "/palettes/rising",
   "/collections",
   "/collections/rising",
+  "/gradient-generator",
   "/about"
 ])
   await page(path);

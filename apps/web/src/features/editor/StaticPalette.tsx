@@ -97,6 +97,7 @@ function Words(props: { data: PaletteData }) {
         <a href={`/${page().seed}.md${view()}`} rel={relTo(`/${page().seed}.md`)}>
           {t("Markdown")}
         </a>
+        <a href={localHref("/gradient-generator")}>{t("Gradient generator")}</a>
         <a href={localHref("/about")}>{t("How it works")}</a>
       </p>
     </div>

@@ -1,21 +1,23 @@
-import { typedHex } from "@grabient/engine/typed.ts";
-import { createEffect, createSignal, Show } from "solid-js";
+import { children, createEffect, createSignal, type Element, Show } from "solid-js";
 import { BarRim } from "./BarRim.tsx";
 import { ColorPicker } from "./ColorPicker.tsx";
 import styles from "./HexField.module.css";
 import { msg, t } from "./i18n.ts";
-import { composing } from "./keys.ts";
+import { composing, textUndo } from "./keys.ts";
 import { tooltip } from "./Tooltip.tsx";
+import { writtenColor } from "./written.ts";
 
 /* A color as hex: its name at the start, the value in mono at the end, on the input recipe with the bar's rim. Enter or
-   leaving commits a six-digit hex, and anything else goes back to the color it had. Enter and Escape keep the keyboard
-   on the field, read only and passing the page its keys until a key that types takes it again, as a number field does;
-   in a field a finger opened they put the phone's keyboard away. With a picker (`onPick`) a swatch of the color leads
+   leaving commits a hex, or a color as CSS writes it (written.ts), and anything else goes back to the color it had.
+   Enter and Escape keep the keyboard on the field, read only and passing the page its keys until a key that types takes
+   it again, as a number field does; in a field a finger opened they put the phone's keyboard away. With a picker (`onPick`) a swatch of the color leads
    the box, as a fill's does in a design tool, and a press on it pops the color picker up over the page, beside the
    panel the field stands in (`beside`) or hung from the swatch, so nothing moves. Left to right in every language. */
 export function HexField(props: {
   /** its name; Hex by default */
   label?: string;
+  /** what the color is, where the label drawn is shorter than that: the field and its picker are named by it */
+  name?: string;
   /** the name drawn as a number field draws its own */
   quiet?: boolean;
   value: string;
@@ -25,12 +27,16 @@ export function HexField(props: {
   onPick?: (hex: string) => void;
   /** the panel the field stands in, whose controls the picker changes: it stands beside it, toward the line's start */
   beside?: () => HTMLElement | undefined;
+  /** a press of the field's own, at the end of its box: the one that takes it out of a list */
+  end?: Element;
 }) {
   let input!: HTMLInputElement;
   const [swatch, setSwatch] = createSignal<HTMLButtonElement>();
   const [editing, setEditing] = createSignal(false);
   const [open, setOpen] = createSignal(false);
   const tip = tooltip(() => t("Color picker"));
+  /* resolved once: each read of an element prop would build it again */
+  const end = children(() => props.end);
   createEffect(
     () => [props.value, editing()] as const,
     ([hex, typing]) => {
@@ -43,10 +49,13 @@ export function HexField(props: {
   };
   /* a finger's tap opened the typing */
   let finger = false;
+  /* pressed since it took the focus: the first press leaves the whole color selected, whatever gave the field the focus,
+     and the next sets the caret */
+  let pressed = false;
   /* the hex on screen is the keyframe's color rounded to 8 bits, so text that never changed is not written back:
      tabbing through would move the keyframe to its rounding */
   const commit = () => {
-    const hex = typedHex(input.value);
+    const hex = writtenColor(input.value);
     const same = !!hex && hex === props.value.toLowerCase();
     const ok = same || (!!hex && props.onCommit(hex) !== false);
     if (!ok || same) input.value = props.value;
@@ -58,6 +67,7 @@ export function HexField(props: {
       <div
         class={styles.box}
         data-swatched={props.onPick ? "" : undefined}
+        data-ended={end.toArray().length ? "" : undefined}
         data-editing={editing() ? "" : undefined}
       >
         <Show when={props.onPick}>
@@ -68,7 +78,9 @@ export function HexField(props: {
             }}
             type="button"
             class={styles.swatch}
-            aria-label={t("Color picker")}
+            aria-label={t(props.name ? msg("{name}: color picker") : msg("Color picker"), {
+              name: props.name
+            })}
             aria-haspopup="dialog"
             aria-expanded={open() ? "true" : "false"}
             onClick={() => setOpen(!open())}
@@ -89,9 +101,10 @@ export function HexField(props: {
           type="text"
           spellcheck="false"
           autocomplete="off"
-          aria-label={t(props.label ? msg("{label} color") : msg("Hex color"), {
-            label: props.label
-          })}
+          aria-label={
+            props.name ??
+            t(props.label ? msg("{label} color") : msg("Hex color"), { label: props.label })
+          }
           defaultValue={props.value}
           onPointerDown={e => {
             finger = e.pointerType === "touch";
@@ -100,10 +113,14 @@ export function HexField(props: {
             take();
             input.select();
           }}
+          onMouseDown={e => {
+            if (!pressed && document.activeElement === input) e.preventDefault();
+            pressed = true;
+          }}
           onBlur={() => {
             if (editing()) commit();
             input.readOnly = false;
-            finger = false;
+            finger = pressed = false;
           }}
           onKeyDown={e => {
             if (composing(e)) return;
@@ -121,9 +138,14 @@ export function HexField(props: {
               commit();
               input.readOnly = true;
               input.select();
+            } else if (textUndo(e) && input.value === props.value) {
+              e.preventDefault();
+              setEditing(false);
+              input.readOnly = true;
             }
           }}
         />
+        {end()}
       </div>
       <Show when={open() && props.onPick ? swatch() : undefined} keyed>
         {at => (

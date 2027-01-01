@@ -26,18 +26,13 @@ import { announce } from "@grabient/ui/announce.ts";
 import { BackToTop } from "@grabient/ui/BackToTop.tsx";
 import { Button } from "@grabient/ui/Button.tsx";
 import { keepKeyboard } from "@grabient/ui/dismiss.ts";
-import {
-  type Format,
-  FormatStrip,
-  type StripMaking,
-  SWATCH_CHIPS
-} from "@grabient/ui/FormatStrip.tsx";
+import { FormatStrip, type StripMaking, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
 import { createFlashGuard } from "@grabient/ui/flash.ts";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { keyRow } from "@grabient/ui/keymap.ts";
 import { matches, rowKeys, typing } from "@grabient/ui/keys.ts";
 import { Like } from "@grabient/ui/Like.tsx";
-import { createLive, printing } from "@grabient/ui/live.ts";
+import { createLive, createMedia, printing } from "@grabient/ui/live.ts";
 import { reducesNow } from "@grabient/ui/motion.ts";
 import { bandOf, PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
 import { SizeControl } from "@grabient/ui/SizeControl.tsx";
@@ -114,7 +109,7 @@ import {
   SheetPart,
   SidePart
 } from "./page.ts";
-import { createFormats, pressed } from "./pressed.ts";
+import { pressed } from "./pressed.ts";
 import { createRest, type Rest } from "./rest.ts";
 import { createReturn } from "./return.ts";
 import { StaticPart } from "./StaticPalette.tsx";
@@ -122,7 +117,6 @@ import { createPaletteSave, type PaletteSave } from "./save.ts";
 import {
   clipAddress,
   effectCopyFormats,
-  NO_IMAGE_CLIPBOARD,
   NO_VIDEO_HERE,
   STRIP_COPY,
   STRIP_FILES,
@@ -130,6 +124,7 @@ import {
   stageLinkFormats,
   type Taken
 } from "./taken.ts";
+import { createTakes } from "./takes.ts";
 import { createNear, trail } from "./trail.ts";
 
 /* The editor, at a palette's address. A side that never leaves the window holds the controls: the keyframes, then
@@ -172,16 +167,6 @@ const SaveSelection = lazy(() =>
 const SHEET_CODE_MS = 3000;
 /* how soon after a press that turned the palette its new name is the press's to say: a page's undo lands later */
 const TURN_SAID_MS = 1500;
-/** Whether the window answers a media query, followed while the calling component is mounted: no until the page is
-    live, since the server that drew it knows no window. */
-function createMedia(query: string, live: () => boolean) {
-  const media = isServer ? null : matchMedia(query);
-  const [matches, setMatches] = createSignal(!!media?.matches);
-  const follow = (event: MediaQueryListEvent) => setMatches(event.matches);
-  media?.addEventListener("change", follow);
-  onCleanup(() => media?.removeEventListener("change", follow));
-  return () => live() && matches();
-}
 
 /** A part of the page whose code comes after the first screen's: there at once where the browser has its code and a
     reader is to see it whole (`now`), else in its turn once `wanted` says so, ahead of the parts out of the window where
@@ -1109,40 +1094,11 @@ function Stage(
       setSizePeek(undefined);
     };
   });
-  const formats = createFormats(props.live);
-  const copy = async (f: Format) => {
-    try {
-      const take = props.taken(props.stage);
-      await formats(made => made.copyFormat(f, take));
-      props.used("copy", f);
-      return true;
-    } catch (error) {
-      toast(
-        error instanceof Error && error.message === NO_IMAGE_CLIPBOARD
-          ? t("Images can't be copied here.")
-          : t("Couldn't copy the palette.")
-      );
-      return false;
-    }
-  };
-  const link = async (f: Format) => {
-    try {
-      const take = props.taken(props.stage);
-      await formats(made => made.copyLink(f, take));
-      props.used("copy", `link:${f}`);
-      return true;
-    } catch {
-      toast(t("Couldn't copy the palette."));
-      return false;
-    }
-  };
-  const download = (f: Format) => {
-    const take = props.taken(props.stage);
-    return formats(made => made.saveFormat(f, take)).then(
-      () => props.used("download", f),
-      () => toast(t("Couldn't download the file."))
-    );
-  };
+  const { copy, link, download } = createTakes({
+    live: props.live,
+    taken: () => props.taken(props.stage),
+    used: (action, format) => props.used(action, format)
+  });
   /* The effect's MP4, made in this browser as it is asked for: its making (video-download.ts) and its chip's ring
      (MakingIcon.tsx) come with the first press, never with the page. The chip shows how far along it is, and a press
      on it while it is made stops it, as the stage going does. A making is of the clip on the stage as the press found

@@ -416,6 +416,17 @@ export const aboutCard = (now = Date.now()) =>
     own pages hold an app's request or name an account in their addresses, which no metadata repeats. Privacy, Terms
     and the newsletter, whose issues are English, are indexed in English alone. */
 const FIXED = {
+  /* the page a search for a gradient generator is for: its title and its heading say the words, and it opens on the
+     tool. The home, a gallery, held those searches until Google's update of December 2026 (31 Dec 2026) */
+  generator: {
+    path: "/gradient-generator",
+    title: msg("CSS Gradient Generator & Maker"),
+    description: msg(
+      "Make a CSS gradient from 2 to 8 colors: linear, radial or angular, at any angle. Copy the CSS or save an SVG or PNG. Free, with no account."
+    ),
+    /* its share card (scripts/page-cards.ts) */
+    image: shareCard("gradient-generator.png")
+  },
   about: {
     path: "/about",
     title: msg("How Grabient makes smooth OKLCH gradients and color palettes"),
@@ -529,6 +540,7 @@ const TRANSLATED = new Set<Page["kind"]>([
   "home",
   "list",
   "collections",
+  "generator",
   "about",
   "bindings",
   "mcp",
@@ -708,15 +720,23 @@ const iso = (time: number) => {
   return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
 };
 
-/** The app the home is, which is free: what a search engine may show for the site. */
-const webApplication = (origin: string) => ({
+/** The app the home is, which is free: what a search engine may show for the site. The gradient generator is one of its
+    own, at its own page. */
+const webApplication = (
+  origin: string,
+  app: { name: string; path: string; description: string } = {
+    name: "Grabient",
+    path: "/",
+    description: t(
+      "CSS gradient generator and color palette finder. Browse and edit gradient palettes, then export them as CSS, SVG, PNG or a shader."
+    )
+  }
+) => ({
   "@context": SCHEMA,
   "@type": "WebApplication",
-  name: "Grabient",
-  url: pageUrl("/", origin),
-  description: t(
-    "CSS gradient generator and color palette finder. Browse and edit gradient palettes, then export them as CSS, SVG, PNG or a shader."
-  ),
+  name: app.name,
+  url: pageUrl(app.path, origin),
+  description: app.description,
   applicationCategory: "DesignApplication",
   operatingSystem: "Web",
   inLanguage: LOCALE_INFO[locale()].tag,
@@ -1268,6 +1288,19 @@ export function pageMeta(page: Page, origin = siteOrigin()): PageMeta {
           "imageAlt" in fixed
             ? t(fixed.imageAlt)
             : t("{name} on Grabient", { name: t(fixed.title) });
+      }
+      if (page.kind === "generator") {
+        const name = t("CSS gradient generator");
+        meta.structuredData.push(
+          {
+            ...webApplication(origin, { name, path, description: meta.description }),
+            isPartOf: website(origin)
+          },
+          breadcrumbs(origin, [
+            ["Grabient", "/"],
+            [name, path]
+          ])
+        );
       }
     }
   }

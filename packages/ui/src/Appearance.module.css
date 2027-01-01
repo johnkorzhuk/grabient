@@ -105,6 +105,16 @@
     box-shadow: var(--color-shadow-pop);
     -webkit-backdrop-filter: var(--glass);
     backdrop-filter: var(--glass);
+    &[data-flat] {
+      max-width: none;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
     &[data-floating] {
       --menu-gap: var(--space-s2);
       --menu-edge: var(--space-s4);
@@ -247,6 +257,10 @@
     text-align: center;
     [aria-pressed="true"] > & {
       color: var(--color-ink);
+    }
+    /* a page's pane has room for a longer language's words, where a menu over the page keeps its height */
+    [data-flat] & {
+      white-space: normal;
     }
   }
   /* the name's words wrap at its picture's width, a name longer than that taking a second line rather than lose its

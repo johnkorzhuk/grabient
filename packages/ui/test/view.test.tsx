@@ -81,6 +81,49 @@ describe("how a palette is drawn, on the server", () => {
     expect(radial).toContain('value="7"');
   });
 
+  test("steps that count up by more than one end on a count of theirs", () => {
+    const steps = (stepsMin: number, stepsBy?: number) =>
+      renderToString(() => (
+        <AppearanceMenu
+          options={APPEARANCE_OPTIONS}
+          style="linearGradient"
+          steps={stepsMin}
+          angle={null}
+          stepsMin={stepsMin}
+          stepsBy={stepsBy}
+          bg={bg}
+          onStyle={none}
+          onSteps={none}
+          onAngle={none}
+        />
+      )).match(/aria-label="Steps"[^>]*aria-valuemin="(\d+)"[^>]*aria-valuemax="(\d+)"/);
+    expect(steps(3)?.slice(1)).toEqual(["3", "100"]);
+    expect(steps(8, 7)?.slice(1)).toEqual(["8", "99"]);
+    expect(steps(5, 4)?.slice(1)).toEqual(["5", "97"]);
+  });
+
+  test("in a pane of its page the menu takes the pane's surface, and its name is one of the page's headings", () => {
+    const menu = (flat?: boolean) =>
+      renderToString(() => (
+        <AppearanceMenu
+          flat={flat}
+          options={APPEARANCE_OPTIONS}
+          style="linearGradient"
+          steps={7}
+          angle={90}
+          stepsMin={3}
+          bg={bg}
+          onStyle={none}
+          onSteps={none}
+          onAngle={none}
+        />
+      ));
+    expect(menu(true)).toContain("data-flat");
+    expect(menu(true)).toMatch(/<h2[^>]*>Appearance<\/h2>/);
+    expect(menu()).not.toContain("data-flat");
+    expect(menu()).not.toMatch(/<h2[^>]*>Appearance/);
+  });
+
   test("the size button says the size or Auto, and its sheet waits for a press", () => {
     const auto = renderToString(() => (
       <SizeControl value={null} auto={{ width: 1020, height: 771 }} onChange={none} />

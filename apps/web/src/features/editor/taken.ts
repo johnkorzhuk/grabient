@@ -1,3 +1,4 @@
+import type { ColorKind } from "@grabient/engine/css.ts";
 import type { Stop } from "@grabient/engine/curve.ts";
 import {
   type Effect,
@@ -71,6 +72,8 @@ export interface Taken {
   grain?: number;
   size: SizeChoice | null;
   pixels: Size;
+  /** the spelling its CSS is in where the page shows one of its own; the one chosen in Settings otherwise */
+  colors?: ColorKind;
   stops: readonly Stop[];
   /** the effect the picture plays in place of the gradient, which a copy or a download takes: moving where it moves
       (an SVG), its first frame otherwise */

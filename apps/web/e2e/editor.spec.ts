@@ -1482,6 +1482,39 @@ test("a number or a hex entered or put back keeps the keyboard on its field, who
   await expect(appearance).toBeFocused();
 });
 
+test("an undo in a field with nothing typed in it is the palette's, and reaches no other field", async ({
+  page
+}) => {
+  await open(page);
+  const start = page.getByRole("spinbutton", { name: /^(Lightness start|Start)$/ });
+  const opened = await start.inputValue();
+  await start.focus();
+  await page.keyboard.type("0.8");
+  await page.keyboard.press("Enter");
+  const typed = await start.inputValue();
+  expect(typed).not.toBe(opened);
+  await page.getByRole("option", { name: /^Keyframe 2,/ }).click();
+  const hex = page.getByRole("textbox", { name: "Hex color" });
+  const was = await hex.inputValue();
+  await hex.click();
+  // a color as a stylesheet writes it, here as in the generator
+  await page.keyboard.type("rebeccapurple");
+  await page.keyboard.press("Enter");
+  await expect(hex).toHaveValue("#663399");
+  // the field left and taken again: what it holds is the palette's, and so is the undo
+  await hex.blur();
+  await hex.click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(hex).toHaveValue(was);
+  await expect(hex).toBeFocused();
+  // the next takes back the number typed before it, whose field is read as the palette has it
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.getByRole("option", { name: /^Keyframe 2,/ }).click();
+  await expect(start).toHaveValue(opened);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(start).toHaveValue(typed);
+});
+
 test("Back leaves an edited palette in one press, and Forward brings it back with its undo", async ({
   page
 }) => {

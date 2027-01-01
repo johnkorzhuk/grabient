@@ -753,6 +753,26 @@
  },
  {
   "locale": "en",
+  "path": "/gradient-generator",
+  "facts": {},
+  "title": "CSS Gradient Generator & Maker | Grabient",
+  "description": "Make a CSS gradient from 2 to 8 colors: linear, radial or angular, at any angle. Copy the CSS or save an SVG or PNG. Free, with no account.",
+  "descriptionLength": 139,
+  "canonical": "https://grabient.com/gradient-generator",
+  "robots": "index,follow,max-image-preview:large",
+  "stagingRobots": "noindex,nofollow",
+  "image": "https://grabient.com/gradient-generator.png?v=2",
+  "imageAlt": "CSS Gradient Generator & Maker on Grabient",
+  "alternates": "17 (en ar de es fa fr id ja ko pt ru th tr uk vi zh x-default)",
+  "structuredData": [
+   "WebApplication",
+   "BreadcrumbList"
+  ],
+  "factsSent": null,
+  "icon": null
+ },
+ {
+  "locale": "en",
   "path": "/about",
   "facts": {},
   "title": "How Grabient makes smooth OKLCH gradients and color palettes",
@@ -1186,6 +1206,26 @@
   "imageAlt": "تدرجات ولوحات ألوان ⁨Blue⁩",
   "alternates": null,
   "structuredData": [],
+  "factsSent": null,
+  "icon": null
+ },
+ {
+  "locale": "ja",
+  "path": "/gradient-generator",
+  "facts": {},
+  "title": "CSS グラデーションジェネレーター：グラデーション作成 | Grabient",
+  "description": "2〜8色から CSS グラデーションを作成できます。線形、放射状、円錐を選び、角度も自由です。CSS をコピーするか、SVG や PNG で保存できます。無料、アカウント不要。",
+  "descriptionLength": 88,
+  "canonical": "https://grabient.com/ja/gradient-generator",
+  "robots": "index,follow,max-image-preview:large",
+  "stagingRobots": "noindex,nofollow",
+  "image": "https://grabient.com/gradient-generator.png?v=2",
+  "imageAlt": "Grabient のCSS グラデーションジェネレーター：グラデーション作成",
+  "alternates": "17 (en ar de es fa fr id ja ko pt ru th tr uk vi zh x-default)",
+  "structuredData": [
+   "WebApplication",
+   "BreadcrumbList"
+  ],
   "factsSent": null,
   "icon": null
  }

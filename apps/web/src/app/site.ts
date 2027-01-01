@@ -58,14 +58,15 @@ export function navLinks(
   ]);
 }
 
-/** The footer's links, the page on screen marked: the privacy policy, how an AI app is connected, what Grabient is,
-    then the code. The privacy policy stays on every page: Google's sign-in asks that the home page itself link it,
+/** The footer's links, the page on screen marked: the gradient generator, the privacy policy, how an AI app is
+    connected, what Grabient is, then the code. The privacy policy stays on every page: Google's sign-in asks that the home page itself link it,
     and California's law that a site taking email addresses link it there in the word privacy. The Terms are linked
     where they are agreed to, on the sign-in page (LoginPage.tsx), and nowhere else. About stands here because the
     account's menu, its only other way from a list, is drawn when a reader opens it: the footer is a plain link on
-    every page, which a search engine reads when it picks the links it shows under the site's result. */
+    every page, which a search engine reads when it picks the links it shows under the site's result, and by which it
+    knows what the generator's page is. */
 export function footerLinks(
-  current: "privacy" | "mcp" | "about" | null,
+  current: "generator" | "privacy" | "mcp" | "about" | null,
   stars: number | null,
   href: (to: string) => string
 ): FrameLink[] {
@@ -76,6 +77,7 @@ export function footerLinks(
     current: here
   });
   return marked([
+    own("/gradient-generator", t("Gradient generator"), current === "generator"),
     own("/privacy", t("Privacy"), current === "privacy"),
     own("/mcp-server", "MCP", current === "mcp"),
     own("/about", t("About"), current === "about"),

@@ -1,3 +1,4 @@
+import type { ColorKind } from "@grabient/engine/css.ts";
 import { isServer } from "@solidjs/web";
 import { colorFormat } from "../../lib/color-format.ts";
 import type { Drawn } from "../../lib/palette.ts";
@@ -16,12 +17,15 @@ export type UseSurface =
   | "collections"
   | "collection"
   | "selection"
-  | "editor";
+  | "editor"
+  | "generator";
 /** Where on the site: the kind of page, the search it shows, and whether this tab counted that search. */
 export interface UsePlace {
   surface: UseSurface;
   words?: string;
   searched?: boolean;
+  /** the spelling its CSS is in, where the page shows one of its own */
+  colors?: ColorKind;
 }
 /** Where on the page: the public collection the card stood under, and its place there or in the list, from 0. */
 export interface UseAt {
@@ -45,8 +49,7 @@ export function send(body: Record<string, unknown>) {
   }
 }
 /* CSS and its file's address follow Settings' color spelling: another than OKLCH says which (css:hex) */
-const spelled = (format: string) => {
-  const kind = colorFormat();
+const spelled = (format: string, kind: ColorKind = colorFormat()) => {
   return kind !== "oklch" && (format === "css" || format === "link:css")
     ? `${format}:${kind}`
     : format;
@@ -88,7 +91,7 @@ export function useTaken(
   at: UseAt = {}
 ): void {
   if (!palettes.length) return;
-  const as = spelled(format);
+  const as = spelled(format, place.colors);
   send({
     action,
     format: as,

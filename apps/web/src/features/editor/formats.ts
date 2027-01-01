@@ -175,7 +175,7 @@ export const stillSvg = async (p: Taken, grained: Size = p.pixels): Promise<stri
 /* the gradient's CSS: a soft view's blurred stops at their places, and the grain's tile carried in itself */
 async function gradientCss(p: Taken): Promise<string> {
   const drawn = await drawnSoon(p.stops, view(p));
-  return cssBlock(drawn.stops, drawn.style, p.angle, colorFormat(), {
+  return cssBlock(drawn.stops, drawn.style, p.angle, p.colors ?? colorFormat(), {
     ...(drawn.at ? { at: drawn.at } : {}),
     ...(p.grain ? { grain: `url("${await grainDataUrl(p.grain)}")` } : {})
   });
@@ -279,7 +279,7 @@ const pngOf = async (p: Taken): Promise<Blob> => {
 };
 /* the file's address the site serves, at the pixels the stage shows once the reader set a size; Auto names none */
 const fileUrl = (p: Taken, f: Format) =>
-  fileAddress({ seed: p.seed, ...view(p) }, f, sizeParam(p.size) ? p.pixels : undefined);
+  fileAddress({ seed: p.seed, ...view(p) }, f, sizeParam(p.size) ? p.pixels : undefined, p.colors);
 
 async function writeImage(png: Promise<Blob>): Promise<void> {
   if (!(await copyImage(png))) throw new Error(NO_IMAGE_CLIPBOARD);
@@ -449,7 +449,8 @@ export async function saveFormat(f: Format, p: Taken): Promise<void> {
       f,
       f === "md" && p.effect
         ? effectFileAddress(origin(), p.seed, p.effect, p.angle, "md", undefined, finishOf(p))
-        : undefined
+        : undefined,
+      p.colors
     );
   if (f === "svg")
     return downloadFile(
