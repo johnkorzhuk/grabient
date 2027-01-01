@@ -526,6 +526,7 @@ describe("searches scheduled to lead the tags", () => {
   it("keeps only what the vocabulary answers as one phrase, between sensible dates, and leads the row with it", async () => {
     const env = testEnv();
     const now = Date.now();
+    const day = (ahead: number) => new Date(now + ahead * DAY).toISOString().slice(0, 10);
     const label = unique("batch");
     const { scheduled, refused } = await scheduleSearches(
       env,
@@ -535,7 +536,7 @@ describe("searches scheduled to lead the tags", () => {
         { words: "zxqvyk wqrkk" },
         { words: "winter", from: "not a day" },
         { words: "spring", from: new Date(now + 401 * DAY).toISOString() },
-        { words: "summer", from: "2026-01-01", until: "2026-12-31" },
+        { words: "summer", from: day(0), until: day(200) },
         { words: "autumn", until: new Date(now - DAY).toISOString() }
       ],
       label,

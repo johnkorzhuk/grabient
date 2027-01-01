@@ -2597,17 +2597,17 @@ describe("the admins' tools", () => {
     const env = testEnv();
     const { token } = await connected(env, { admin: true });
     const label = unique("autumn");
+    // days a month from now, as an app names them: the last runs to its end
+    const [from, until, over] = [30, 32, 33].map(ahead =>
+      new Date(Date.now() + ahead * DAY).toISOString().slice(0, 10)
+    );
     const read = (await call(env, token, "search_tags")).value;
     expect(read.now).toHaveLength(24);
     expect(read.now).toContain("sunset");
     const added = (
       await call(env, token, "search_tags", {
         label,
-        add: [
-          { words: "Ocean" },
-          { words: "zzqx flurb" },
-          { words: "autumn", from: "2027-01-01", until: "2027-01-03" }
-        ]
+        add: [{ words: "Ocean" }, { words: "zzqx flurb" }, { words: "autumn", from, until }]
       })
     ).value;
     expect(added).toMatchObject({
@@ -2627,8 +2627,8 @@ describe("the admins' tools", () => {
       {
         id: expect.stringMatching(/^[a-z0-9]{20}$/),
         words: "autumn",
-        from: "2027-01-01T00:00:00.000Z",
-        until: "2027-01-04T00:00:00.000Z",
+        from: `${from}T00:00:00.000Z`,
+        until: `${over}T00:00:00.000Z`,
         label,
         showing: false
       }
