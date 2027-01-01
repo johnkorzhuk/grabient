@@ -65,10 +65,12 @@
 
   /* The picture: the first screen sized by the small viewport (a phone's toolbar showing), less the header, the strip
      and the sheet's name. It keeps its place while the strip and the sheet come up over it, so a scroll never draws
-     it again. On a touch screen its presses wait for a tap on it, or for focus inside. */
+     it again. On a touch screen its presses wait for a tap on it, or for focus inside: not for the way into the
+     selection's, which a finger's press focuses on Android as it lands, and the copies would be under it by its click. */
   .stage {
     --tools: 0;
     --tools-pe: none;
+    --rest-pe: auto;
     position: sticky;
     top: var(--head);
     z-index: 0;
@@ -86,10 +88,11 @@
         calc(100svh - var(--head) - var(--dock-h) - env(safe-area-inset-bottom, 0px))
       );
     }
-    &:focus-within,
+    &:focus-within:not(:has(.way:focus-within)),
     &[data-shown] {
       --tools: 1;
       --tools-pe: auto;
+      --rest-pe: none;
     }
     /* out of sight behind the bar: nothing there takes a key or is read */
     &[data-out] {
@@ -140,18 +143,31 @@
     border-radius: var(--radius-tight);
     box-shadow: var(--color-shadow);
   }
+  /* the picture's foot on a touch screen while its presses wait: its name at the start, and the way into the selection in
+     the corner it floats over once the page has moved */
+  .resting {
+    display: none;
+    @media (pointer: coarse) {
+      position: absolute;
+      z-index: 3;
+      bottom: var(--space-s4);
+      inset-inline: max(var(--space-s4), env(safe-area-inset-left), env(safe-area-inset-right));
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-s2);
+      pointer-events: none;
+    }
+  }
   /* On a touch phone the first screen is the picture and the strip alone, and the sheet's name row is under it: the
      name stands at the picture's foot instead, quiet on the art's glass, and gives way to the presses a tap brings to
-     the same corners. They are the first screen's words, which the browser's measure of the page's paint reads too. */
+     the same corners. They are the first screen's words, which the browser's measure of the page's paint reads too. A
+     long one takes a second line, beside the way into the selection most of all. */
   .caption {
     display: none;
     @media (max-width: 900px) and (pointer: coarse) {
-      position: absolute;
-      z-index: 2;
-      bottom: var(--space-s4);
-      inset-inline-start: max(var(--space-s4), env(safe-area-inset-left));
       display: block;
-      max-width: calc(100% - 2 * var(--space-s4));
+      min-width: 0;
       margin: 0;
       padding: var(--space-s2) var(--space-s3);
       border: var(--size-hairline) solid var(--color-art-edge);
@@ -161,17 +177,52 @@
       font-size: var(--font-fs2);
       font-weight: var(--font-medium);
       line-height: var(--font-lh-tight);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      pointer-events: none;
       opacity: calc(1 - var(--tools));
       transition: opacity var(--motion-fast) var(--motion-ease);
+    }
+  }
+  /* in a box of its own, since a third line would show in the chip's padding */
+  .captionLines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  /* the way into the selection: it waits for no tap, and goes up a row for the copies one brings. A picture too low for
+     three rows of presses has it at rest alone. */
+  .way {
+    flex: none;
+    margin-inline-start: auto;
+    pointer-events: auto;
+    translate: 0 calc(var(--tools) * -1 * (var(--size-touch) + var(--space-s2)));
+    transition:
+      translate var(--motion-fast) var(--motion-ease),
+      opacity var(--motion-fast) var(--motion-ease),
+      visibility var(--motion-fast) var(--motion-ease);
+    &[data-away] {
+      opacity: 0;
+      visibility: hidden;
+    }
+    &:empty {
+      display: none;
+    }
+    @container (max-height: 179px) {
+      translate: none;
+      opacity: calc(1 - var(--tools));
+      pointer-events: var(--rest-pe);
+    }
+  }
+  /* a mouse has it among the palette's own presses, which never wait */
+  .beside {
+    display: contents;
+    @media (pointer: coarse) {
+      display: none;
     }
   }
   /* a press that waits for the tap on a touch screen; a mouse always has it, and a keyboard and a reader reach it */
   .waits {
     display: inline-flex;
+    pointer-events: auto;
     transition: opacity var(--motion-fast) var(--motion-ease);
     @media (pointer: coarse) {
       opacity: var(--tools);
@@ -180,12 +231,16 @@
   }
   .topStart,
   .tools,
-  .bottomStart,
-  .bottomEnd {
+  .foot {
     position: absolute;
     z-index: 3;
     display: flex;
     gap: var(--space-s2);
+  }
+  .topStart,
+  .tools,
+  .bottomStart,
+  .bottomEnd {
     transition:
       opacity var(--motion-fast) var(--motion-ease),
       visibility var(--motion-fast) var(--motion-ease);
@@ -206,15 +261,30 @@
     inset-inline-end: max(var(--space-s4), env(safe-area-inset-right));
     align-items: flex-start;
   }
-  .bottomStart {
+  /* the copies at the foot's end and the size at its start: in one row, or the size in a row over them where a phone is
+     too narrow for both. A picture too low for three rows keeps them in one, and the copies scroll under their end. Its
+     boxes take no press: on a touch screen the way into the selection is under them while they wait. */
+  .foot {
     bottom: var(--space-s4);
-    inset-inline-start: max(var(--space-s4), env(safe-area-inset-left));
+    inset-inline: max(var(--space-s4), env(safe-area-inset-left), env(safe-area-inset-right));
+    flex-flow: row-reverse wrap-reverse;
+    align-items: center;
+    pointer-events: none;
+    @container (max-height: 179px) {
+      flex-wrap: nowrap;
+    }
+  }
+  .bottomStart,
+  .bottomEnd {
+    display: flex;
     align-items: center;
   }
+  .bottomStart {
+    margin-inline-end: auto;
+  }
   .bottomEnd {
-    bottom: var(--space-s4);
-    inset-inline-end: max(var(--space-s4), env(safe-area-inset-right));
-    align-items: center;
+    order: -1;
+    min-width: 0;
   }
   /* on paper the heart has no box: hung by its own padding, so the heart keeps the space the row's other gaps keep */
   .hung {

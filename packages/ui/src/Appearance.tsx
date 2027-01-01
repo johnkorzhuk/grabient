@@ -146,6 +146,8 @@ export interface AppearanceProps {
 
 /* the width a page lays its header out for a phone by, where the stylesheet places the menu alone */
 const PHONE = "(max-width: 800px)";
+/* where a floating menu stands over what it changes rather than beside it: a phone, upright or on its side */
+const COVERS = `${PHONE}, (max-height: 500px) and (pointer: coarse)`;
 
 export function AppearanceMenu(props: AppearanceProps) {
   let root!: HTMLDivElement;
@@ -205,8 +207,19 @@ export function AppearanceMenu(props: AppearanceProps) {
     () => !props.away,
     show => (show ? untrack(shown) : undefined)
   );
+  /* A tile pressed on a phone puts the menu away, so what was chosen is seen (John, 1 Jan 2027: "on mobile when a new
+     style is selected in the style options select menu should close"). The frame that answers the press has it, on the
+     tile and on the page under the menu; the menu goes in the turn after, before the route takes the choice in one of
+     its own. The fields keep it open. */
+  const done = () => {
+    if (!props.floating || !matchMedia(COVERS).matches) return;
+    inTurn(() => {
+      if (!untrack(() => props.away)) closeBack();
+    }, true);
+  };
   const choose = (s: Style) => {
     leave();
+    done();
     props.onStyle(auto() && props.style === s ? "auto" : s);
   };
   const reset = () => {

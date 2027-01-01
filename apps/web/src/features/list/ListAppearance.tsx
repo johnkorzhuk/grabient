@@ -182,9 +182,11 @@ export function ListAppearance() {
     if (v.angle !== "auto") parts.push(`${v.angle}°`);
     return parts.join(" · ");
   };
+  /* a field's value is the route's as the menu goes; a choice on its way there goes in its own turn, which the menu's
+     going does not wait for */
   const close = () => {
     look.setPeek(null);
-    settle();
+    if (!callOff) settle();
     setOpen(false);
   };
   return (

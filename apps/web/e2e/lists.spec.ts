@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from "@playwright/test";
 
 /* The gallery's lists as a reader sets how they are drawn: the header's control, the address it writes, what the feed
    keeps through a change and the view the tab remembers. Then the home searched, which reads the collections list's
@@ -435,4 +435,52 @@ test("with no connection the page in view, refreshed after a new build's worker 
   await expect(page.locator("main article").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Popular", level: 2 })).toBeVisible();
   await expect(page.locator("main").getByText("You're offline.")).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+  const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices["Pixel 7"];
+  test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
+
+  /* a tap before the page is live waits for it, and these time the menu, not the start */
+  const live = (page: Page) => page.waitForFunction(() => !("$_TSR" in window));
+
+  for (const [how, turned] of [
+    ["upright", false],
+    ["on its side", true]
+  ] as const)
+    test(`a style picked in the Appearance menu of a phone ${how} puts the menu away over the cards it changed`, async ({
+      page
+    }) => {
+      if (turned) await page.setViewportSize({ width: viewport.height, height: viewport.width });
+      await page.goto("/palettes");
+      await live(page);
+      const appearance = page.getByRole("button", { name: /^Appearance/ });
+      const menu = page.locator("#appearance-menu");
+      await appearance.tap();
+      await expect(menu).toBeVisible();
+      await menu.getByRole("button", { name: "Radial bands", exact: true }).tap();
+      await expect(menu).toBeHidden();
+      await expect(appearance).toHaveAccessibleName("Appearance: Radial bands");
+      await expect.poll(() => new URL(page.url()).searchParams.get("style")).toBe("radialSwatches");
+      // and the style chosen is let go the same way
+      await appearance.tap();
+      await menu.getByRole("button", { name: "Radial bands", exact: true }).tap();
+      await expect(menu).toBeHidden();
+      await expect(appearance).toHaveAccessibleName("Appearance: As saved");
+    });
+
+  test("on a tablet the Appearance menu stands beside the cards and stays for the next style", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/palettes");
+    await live(page);
+    const appearance = page.getByRole("button", { name: /^Appearance/ });
+    const menu = page.locator("#appearance-menu");
+    await appearance.tap();
+    await menu.getByRole("button", { name: "Radial", exact: true }).tap();
+    await expect(appearance).toHaveAccessibleName("Appearance: Radial");
+    await expect.poll(() => new URL(page.url()).searchParams.get("style")).toBe("radialGradient");
+    await expect(menu).toBeVisible();
+  });
 });

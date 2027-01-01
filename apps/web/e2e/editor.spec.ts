@@ -1935,38 +1935,100 @@ test.describe("on a phone", () => {
       .poll(() =>
         page.evaluate(() => (window as { largestPaints?: string[] }).largestPaints?.at(-1) ?? "")
       )
-      .toMatch(/_caption_/);
+      .toMatch(/_caption/);
     await page.getByRole("img", { name: "The gradient" }).tap();
     await expect(caption).toHaveCSS("opacity", "0");
   });
 
-  test("the way into the selection floats at the page's corner only once the page has moved", async ({
+  test("the way into the selection keeps the corner at the page's foot: on the picture at rest, over the copies a tap brings, and floating once the page has moved, never two at once", async ({
     page
   }) => {
     await open(page);
+    const picture = page.getByRole("img", { name: "The gradient" });
     // a tap on the picture shows its presses to a finger
-    await page.getByRole("img", { name: "The gradient" }).tap();
+    await picture.tap();
     await page.getByRole("button", { name: "Add to selection" }).first().tap();
-    const floating = page.locator("main > span").getByRole("button", {
-      name: /^Selection/,
-      includeHidden: true
-    });
-    await expect(floating).toHaveCount(1);
-    // at rest the picture's own presses hold the way in
-    await expect(floating).toBeHidden();
-    await expect(
-      page
-        .getByRole("group", { name: "Palette actions" })
-        .first()
-        .getByRole("button", {
-          name: /^Selection/
-        })
-    ).toBeVisible();
-    await page.evaluate(() => scrollTo(0, 400));
-    await expect(floating).toBeVisible();
-    await expect(floating).toBeInViewport();
+    /* the ways in a reader sees: how far each stands from the window's edge, and from the picture's foot */
+    const seen = () =>
+      page.evaluate(() => {
+        const foot = document.querySelector("[data-picture-stage]")!.getBoundingClientRect().bottom;
+        return [...document.querySelectorAll('[data-selection="open"] button')]
+          .filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .map(el => el.getBoundingClientRect())
+          .map(box => ({
+            end: Math.round(innerWidth - box.right),
+            foot: Math.round(foot - box.bottom),
+            floor: Math.round(innerHeight - box.bottom)
+          }));
+      });
+    /* over the row of the copies, which stand 16 from the foot, 44 tall, with 8 between */
+    await expect.poll(seen).toEqual([expect.objectContaining({ end: 16, foot: 68 })]);
+    // nothing stands over anything else on the picture, at the narrowest phone either
+    const over = () =>
+      page.evaluate(() => {
+        const parts = [
+          ...document.querySelectorAll(
+            "[data-picture-stage] button, [data-picture-stage] a, [data-picture-stage] p"
+          )
+        ]
+          .filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .filter(el => !el.closest('[class*="_strip_"], [class*="_formats_"]'))
+          .map(el => ({ el, box: el.getBoundingClientRect() }));
+        const both = (a: DOMRect, b: DOMRect) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        return parts.flatMap(({ el, box }, i) =>
+          parts
+            .slice(i + 1)
+            .filter(other => both(box, other.box))
+            .map(
+              other =>
+                `${el.textContent || el.ariaLabel} / ${other.el.textContent || other.el.ariaLabel}`
+            )
+        );
+      });
+    const wide = page.viewportSize()!;
+    for (const width of [wide.width, 320]) {
+      await page.setViewportSize({ ...wide, width });
+      expect(await over()).toEqual([]);
+    }
+    await page.setViewportSize(wide);
+    // put away, the presses leave it the corner
+    await picture.tap({ position: { x: 40, y: 200 } });
+    await expect.poll(seen).toEqual([expect.objectContaining({ end: 16, foot: 16 })]);
+    for (const y of [2, 30, 400]) {
+      await page.evaluate(top => scrollTo(0, top), y);
+      await expect.poll(seen).toEqual([expect.objectContaining({ end: 16, floor: 16 })]);
+    }
     await page.evaluate(() => scrollTo(0, 0));
-    await expect(floating).toBeHidden();
+    await expect.poll(seen).toEqual([expect.objectContaining({ end: 16, foot: 16 })]);
+    // and it opens the selection from there
+    await page.locator('[data-picture-stage] [data-selection="open"] button >> visible=true').tap();
+    await expect(page.getByRole("button", { name: "Close selection" })).toBeVisible();
+  });
+
+  test("a style picked in the Appearance menu puts the menu away, and a field keeps it open", async ({
+    page
+  }) => {
+    await open(page);
+    const appearance = page.getByRole("button", { name: /^Appearance/ });
+    const menu = page.locator("#appearance-menu");
+    await appearance.tap();
+    await expect(menu).toBeVisible();
+    await menu.getByRole("button", { name: "Radial", exact: true }).tap();
+    await expect(menu).toBeHidden();
+    await expect(appearance).toHaveAccessibleName("Appearance: Radial");
+    await appearance.tap();
+    await expect(menu.getByRole("button", { name: "Radial", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    const steps = menu.getByRole("spinbutton", { name: "Steps" });
+    await steps.focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(appearance).toHaveAccessibleName(/^Appearance: Radial, \d+ steps/);
+    await page.waitForTimeout(600);
+    await expect(menu).toBeVisible();
   });
 
   test("every color keeps a target's width on the strip: sixteen stand whole, and more scroll sideways in one row, fading where more wait", async ({

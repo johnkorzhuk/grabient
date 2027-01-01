@@ -87,8 +87,9 @@ const BUDGETS = {
   // paint (ui/spelled.module.css and ColorCodes.module.css), from 29.4 to 30.1 on 28 Dec 2026; the ad's scene in layers
   // the page moves (features/list/AdScene.module.css) and a finger's screen with nothing blurred (ui/base.css) to 30.3
   // on 30 Dec 2026; a plot's dots on a touch screen, and how far around it a finger reaches them (ui/Plot.module.css),
-  // a tenth further on 31 Dec 2026
-  stylesheet: 30.8,
+  // a tenth further on 31 Dec 2026; the foot of a palette's picture on a touch screen (editor/Editor.module.css), two
+  // tenths on 1 Jan 2027
+  stylesheet: 31.1,
   onDemand: 12,
   names: 285,
   // the Worker counts the pages browsers load with the admins' reader of those counts (server/visits,
