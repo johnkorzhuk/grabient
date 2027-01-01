@@ -37,6 +37,8 @@
       --fill: var(--color-paper3);
       color: var(--color-ink);
       @media (forced-colors: active) {
+        /* its own colors, or the browser lays a plate behind the words in the page's */
+        forced-color-adjust: none;
         background-color: Highlight;
         color: HighlightText;
       }

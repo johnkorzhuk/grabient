@@ -89,6 +89,16 @@ export function syncTheme(): void {
     setDevice(d);
     if (chosen === "system" && d !== pageTheme()) switchTheme(() => show(d));
   });
+  /* a browser prints a page without its ground, and the dark theme's pale words were lost on the paper */
+  let printed = false;
+  addEventListener("beforeprint", () => {
+    printed = pageTheme() === "dark";
+    if (printed) show("light");
+  });
+  addEventListener("afterprint", () => {
+    if (printed) show("dark");
+    printed = false;
+  });
   addEventListener("storage", e => {
     if (e.key !== KEY && e.key !== OLD_KEY && e.key !== null) return;
     chosen = stored();

@@ -63,8 +63,10 @@
     }
   }
   .paint {
-    /* a palette's colors are the content: forced colors leave them as they are */
+    /* a palette's colors are the content: forced colors leave them as they are, and paper has them */
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: absolute;
     inset: 0;
     border-radius: var(--radius-surface);
@@ -103,6 +105,7 @@
   .tools {
     bottom: var(--space-s3);
     inset-inline-end: var(--space-s3);
+    max-width: calc(100% - 2 * var(--space-s3));
   }
   /* the negative end margin lets the like's own padding reach the picture's edge */
   .meta {

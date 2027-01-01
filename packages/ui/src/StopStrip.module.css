@@ -63,8 +63,10 @@
     }
   }
   .chip {
-    /* a palette's colors are the content: forced colors leave them as they are */
+    /* a palette's colors are the content: forced colors leave them as they are, and paper has them */
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: relative;
     display: flex;
     flex-grow: var(--span);
@@ -124,6 +126,10 @@
         top: var(--space-s2);
       }
     }
+    &[data-told] {
+      z-index: 3;
+      overflow: visible;
+    }
     /* the bottom row reaches beneath a phone's home indicator, its label kept above it */
     &[data-inset] {
       box-sizing: content-box;
@@ -136,6 +142,9 @@
     font-size: var(--sw);
     line-height: var(--font-lh-none);
     white-space: nowrap;
+    /* its size is the largest its chip holds: a phone's own larger text cut both ends off it */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     pointer-events: none;
     [data-read] > &,
     [data-read] > .fit > & {
@@ -146,6 +155,34 @@
     }
     &[data-hide] {
       display: none;
+    }
+    /* where a phone's chip is too narrow for the word across it: what was copied and that it was, a line each, in the
+       chip's own color over the chips beside it, and inside the strip at its ends. A mark lies under it while it stands */
+    [data-told] & {
+      position: absolute;
+      inset-block: 0;
+      left: 50%;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      width: max-content;
+      padding-inline: var(--space-s3);
+      background-color: var(--paint);
+      font-size: var(--font-fs1);
+      line-height: var(--font-lh-tight);
+      text-align: center;
+      white-space: pre;
+      writing-mode: horizontal-tb;
+      translate: -50% 0;
+    }
+    [data-told]:first-of-type & {
+      left: 0;
+      translate: none;
+    }
+    [data-told]:last-of-type:not(:first-of-type) & {
+      left: auto;
+      right: 0;
+      translate: none;
     }
   }
   .mark {
@@ -253,9 +290,9 @@
       }
     }
   }
-  /* a phone's row of 52px has no room for an upright hex: one across stands at the least size with 4px each side of it,
-     and under 51.17px a chip there is none. A box is laid out to a sixty-fourth of a pixel, down, so the styles ask for
-     that much less than the script does (engine/strip.ts) */
+  /* on a phone's row of 52px a hex across its chip stands at the least size with 4px each side of it, and under 51.17px
+     a chip it stands upright, with as much over it and under it. A box is laid out to a sixty-fourth of a pixel, down, so
+     the styles ask for that much less than the script does (engine/strip.ts) */
   @media (max-width: 900px) {
     .still .label {
       font-size: clamp(
@@ -265,6 +302,12 @@
       );
     }
     @container chip (width < 51.15px) {
+      .still .label {
+        writing-mode: vertical-rl;
+        font-size: var(--fit-least);
+      }
+    }
+    @container chip (width < 19px) {
       .still .label {
         display: none;
       }

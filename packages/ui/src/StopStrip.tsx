@@ -6,7 +6,7 @@ import {
   type StripLayout,
   type StripStop
 } from "@grabient/engine/strip.ts";
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { announce } from "./announce.ts";
 import { copyText } from "./copy.ts";
 import { createDone } from "./done.ts";
@@ -78,11 +78,17 @@ function createWalk(host: () => HTMLElement, count: () => number) {
   return { current, set: (i: number) => setAt(i), walk };
 }
 
+/* A chip's words: its hex, and as it is copied the word for that, under the hex where the chip itself has no room for
+   it. One text either way: a press made before the page is live writes its word in it (features/editor/boot.ts). */
+const said = (hex: string, copied: string | null | undefined, told: boolean) =>
+  copied !== hex ? hex : told ? `${hex}\n${t("Copied")}` : t("Copied");
+
 /* The palette's stops as one perforated strip: chips fused edge to edge, each hex in black or white, whichever reads,
    the seams and the foot dashed in the paper's color as cuts through to it. Rows and label size come from the engine's
    layoutStops. A press copies a chip's hex. Each step keeps a target's width (--least) on every pointer, since a
    finger's would leave a phone's strip room for eight colors; rows that cannot hold every step at that scroll
-   sideways, the strip keeping its height, and an edge with colors past it fades out. While a plot or the path reads a
+   sideways, the strip keeping its height, and an edge with colors past it fades out. A phone's chip too narrow for a
+   word across it, as every one of eight is, says what was copied over its neighbors. While a plot or the path reads a
    place (`reading`), the chip nearest it rises 8px out of the strip and nothing else moves. It is a big picture, so
    it paints through the flash guard: a change that would turn a flash back sooner than a quarter second after it
    waits. Left to right in every language, as the gradient runs. */
@@ -176,6 +182,8 @@ export function StopStrip(props: {
               {(cell, i) => {
                 const tip = tooltip(() => t("Copy"));
                 const lit = () => read() === `${r}:${i}`;
+                const told = () =>
+                  copied() === cell().hex && (!lay().show || (!!props.short && lay().vertical));
                 return (
                   <button
                     ref={tip}
@@ -185,6 +193,7 @@ export function StopStrip(props: {
                     data-seam={(r > 0 ? i < row().length - 1 : i > 0) ? "" : undefined}
                     data-read={lit() ? "" : undefined}
                     data-inset={props.inset && r === lay().rows.length - 1 ? "" : undefined}
+                    data-told={told() ? "" : undefined}
                     style={{
                       "--span": String(cell().span),
                       "--paint": cell().paint,
@@ -198,9 +207,9 @@ export function StopStrip(props: {
                     <span
                       class={styles.label}
                       data-vertical={lay().vertical ? "" : undefined}
-                      data-hide={lay().show ? undefined : ""}
+                      data-hide={lay().show || told() ? undefined : ""}
                     >
-                      {copied() === cell().hex ? t("Copied") : cell().hex}
+                      {said(cell().hex, copied(), told())}
                     </span>
                   </button>
                 );
@@ -293,6 +302,24 @@ export function PageStrip(props: {
   );
   const count = () => (two() ? twoRows() : oneRow()).rows.reduce((n, row) => n + row.length, 0);
   const { copied, copy } = createStripCopy(hex => props.onCopy?.(hex));
+  /* a color just copied whose chip has no room for the word across it, on a phone */
+  const tells = (hex: string) => {
+    const at = sized();
+    return copied() === hex && !!at && (!at.show || (!!props.short && at.vertical));
+  };
+  /* a strip that runs past a phone's edge brings a keyframe held into sight: its last colors stood out of it, and a
+     change to them was not seen */
+  createEffect(
+    () => (scrolls() ? props.marks?.[0]?.t : undefined),
+    at => {
+      if (at === undefined) return;
+      const { x } = placeMark(untrack(oneRow), untrack(stops).length, at);
+      const stands = (host.scrollWidth * x) / 100;
+      const from = stands - host.scrollLeft;
+      if (from > 0 && from < host.clientWidth) return;
+      host.scrollTo({ left: stands - host.clientWidth / 2, behavior: "instant" });
+    }
+  );
   const stop = createWalk(() => host, count);
   const rowsOf = (lay: () => StripLayout) => {
     const read = createMemo(() => {
@@ -334,6 +361,7 @@ export function PageStrip(props: {
                     data-ink={cell().ink}
                     data-seam={(r > 0 ? i < row().length - 1 : i > 0) ? "" : undefined}
                     data-read={read() === `${r}:${i}` ? "" : undefined}
+                    data-told={tells(cell().hex) ? "" : undefined}
                     style={{
                       "--span": String(cell().span),
                       "--hex": cell().hex,
@@ -348,9 +376,9 @@ export function PageStrip(props: {
                       <span
                         class={styles.label}
                         data-vertical={sized()?.vertical ? "" : undefined}
-                        data-hide={sized()?.show === false ? "" : undefined}
+                        data-hide={sized()?.show === false && !tells(cell().hex) ? "" : undefined}
                       >
-                        {copied() === cell().hex ? t("Copied") : cell().hex}
+                        {said(cell().hex, copied(), tells(cell().hex))}
                       </span>
                     </span>
                   </button>

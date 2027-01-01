@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack }
 import styles from "./Appearance.module.css";
 import { BarRim } from "./BarRim.tsx";
 import { Button } from "./Button.tsx";
-import { focusLeft, pressOutside, typingIn } from "./dismiss.ts";
+import { backCloses, focusLeft, pressOutside, shieldPlace, typingIn } from "./dismiss.ts";
 import { Icon } from "./Icon.tsx";
 import { msg, t } from "./i18n.ts";
 import joined from "./joined.module.css";
@@ -55,7 +55,7 @@ export function AppearanceButton(props: {
   const tipReset = tooltip(() => t("Reset"));
   return (
     <span class={styles.host}>
-      <span class={joined.part}>
+      <span class={joined.part} data-press="">
         <BarRim square={props.onReset ? "end" : undefined} />
         {/* on a phone the button is its swatch alone, so its name says what it opens, then what is set */}
         <button
@@ -93,7 +93,7 @@ export function AppearanceButton(props: {
         </button>
       </span>
       <Show when={props.onReset}>
-        <span class={[joined.part, styles.clear]}>
+        <span class={[joined.part, styles.clear]} data-press="">
           <BarRim square="start" />
           <button
             ref={tipReset}
@@ -141,7 +141,8 @@ export interface AppearanceProps {
   /** made and laid out, and not shown yet: a floating menu before its button is pressed, and after it is put away */
   away?: boolean;
   /** absent where the menu is part of its page: no Close, and the keys stay the page's */
-  onClose?: () => void;
+  /** `left` where the browser's Back has led on from the page the menu was opened on */
+  onClose?: (left?: boolean) => void;
 }
 
 /* the width a page lays its header out for a phone by, where the stylesheet places the menu alone */
@@ -198,9 +199,11 @@ export function AppearanceMenu(props: AppearanceProps) {
           () => props.onClose?.()
         )
       : () => {};
+    const back = props.floating ? backCloses(left => props.onClose?.(left)) : () => {};
     return () => {
       document.removeEventListener("keydown", onEscape, true);
       away();
+      back();
     };
   };
   createEffect(
@@ -214,7 +217,9 @@ export function AppearanceMenu(props: AppearanceProps) {
   const done = () => {
     if (!props.floating || !matchMedia(COVERS).matches) return;
     inTurn(() => {
-      if (!untrack(() => props.away)) closeBack();
+      if (untrack(() => props.away)) return;
+      shieldPlace(root);
+      closeBack();
     }, true);
   };
   const choose = (s: Style) => {

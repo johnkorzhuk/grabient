@@ -114,6 +114,9 @@
   /* the collections, after a collection's glyph, each a link; under the pointer or the keyboard one floats its colors
      under its name as coins, which take no room, a little into the link's own height */
   .links {
+    position: relative;
+    /* the glyph and its gap */
+    padding-inline-start: calc(var(--size-icon-sm) + var(--space-s3));
     display: flex;
     flex: 1 1 auto;
     flex-wrap: wrap;
@@ -122,16 +125,24 @@
     min-width: 0;
     color: var(--color-ink3);
   }
-  /* cut short where a phone's line is narrow, rather than pushing on the presses that end it there */
+  /* cut short where the line is narrow, rather than pushing on the presses that end it there */
   .credit {
     flex: 0 1 auto;
     min-width: 0;
     margin-inline-start: auto;
     color: var(--color-ink3);
   }
+  /* it hangs before the names, which stand in one column where they take several lines, and is never alone on one */
   .glyph {
-    display: inline-flex;
-    flex-shrink: 0;
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    height: var(--size-control);
+    @media (pointer: coarse) {
+      height: var(--size-touch);
+    }
   }
   .link {
     --below: calc(-1 * var(--space-s1));
@@ -370,6 +381,35 @@
       [data-footed] > & {
         padding-bottom: var(--space-s16);
       }
+    }
+  }
+  /* A phone's collections stand one to a line: the first beside the palette's presses, which keep that line however many
+     follow, and the rest as wide as the sheet. Who brought the palette had a letter or two of room beside them, and the
+     names broke their lines anew as it came. */
+  @container sheet (max-width: 599px) {
+    .head {
+      /* the presses' width: a heart with four figures, the plus and their gaps */
+      --presses: 132px;
+      grid-template-areas: "name name" "links links" "about about";
+    }
+    .takes {
+      grid-area: links;
+      align-self: start;
+      justify-self: end;
+    }
+    .links {
+      flex-flow: column nowrap;
+      align-items: flex-start;
+    }
+    .glyph + .link,
+    .credit {
+      max-width: calc(100% - var(--presses));
+    }
+    .credit {
+      margin-inline-start: 0;
+    }
+    .links + .credit {
+      display: none;
     }
   }
 }

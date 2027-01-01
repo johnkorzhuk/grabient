@@ -7,6 +7,7 @@ import {
   type Route,
   test
 } from "@playwright/test";
+import { live } from "./live.ts";
 
 /* The editor at a palette's address: the static page the server sends, the editor the browser draws over it, the
    address that follows each edit in place, the undo the entry keeps, and what the page asks the server. */
@@ -1715,6 +1716,137 @@ test("an old id nobody can read is a page not found, never a page named by the i
   await expect(page.getByRole("complementary", { name: "Editor" })).toHaveCount(0);
 });
 
+test("a low laptop's window holds the whole of the editor's side, a held keyframe's hex with it", async ({
+  page
+}) => {
+  for (const size of [
+    { width: 1366, height: 650 },
+    { width: 1280, height: 620 }
+  ]) {
+    await page.setViewportSize(size);
+    await open(page, `/${SEED}?style=linearGradient`);
+    await page.getByRole("option").first().click();
+    const hex = page.locator("main aside").getByRole("textbox", { name: "Hex" });
+    await expect(hex).toBeVisible();
+    await expect
+      .poll(async () => {
+        const at = await hex.boundingBox();
+        return at ? at.y + at.height : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(size.height);
+  }
+});
+
+test("a palette is printed in its colors, and its words dark on the paper in either theme", async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, `/${SEED}?style=linearGradient`);
+  const theme = page.locator("html");
+  await expect(theme).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "dark", media: "print" });
+  for (const colors of [
+    page.getByRole("img", { name: /gradient$/ }).first(),
+    page.getByRole("group", { name: "Palette colors" }).getByRole("button").first()
+  ])
+    await expect(colors).toHaveCSS("print-color-adjust", "exact");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toHaveCount(0);
+  await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+  await expect(theme).toHaveAttribute("data-theme", "light");
+  await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  await expect(theme).toHaveAttribute("data-theme", "dark");
+});
+
+test("the size menu keeps its Width and Height under the header however low the window", async ({
+  page
+}) => {
+  for (const size of [
+    { width: 1366, height: 650 },
+    { width: 1280, height: 620 },
+    // a laptop's page read at 200%
+    { width: 640, height: 360 }
+  ]) {
+    await page.setViewportSize(size);
+    await open(page, `/${SEED}?style=linearGradient`);
+    await page.getByRole("button", { name: /^Preview size/ }).click();
+    const menu = page.getByRole("dialog", { name: "Preview size" });
+    const [head, sheet, width] = await Promise.all([
+      page.locator("header").first().boundingBox(),
+      menu.boundingBox(),
+      menu.getByText("Width", { exact: true }).boundingBox()
+    ]);
+    expect(sheet!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
+    expect(width!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
+    await expect(menu.getByRole("option").first()).toBeInViewport();
+  }
+});
+
+test("the color picker is whole in a page read at 400%, by a scroll of its own, and the picture's presses stand apart there", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await open(page, `/${SEED}?style=linearGradient`);
+  await page.getByRole("button", { name: "Add to selection" }).first().click();
+  const spots = await Promise.all(
+    [
+      page.getByRole("link", { name: /^Palettes like/ }).first(),
+      page.getByRole("button", { name: /^Like/ }).first(),
+      page.getByRole("button", { name: "Selection 1" }).first()
+    ].map(press => press.boundingBox())
+  );
+  for (const [i, spot] of spots.entries())
+    if (i) expect(spot!.x).toBeGreaterThanOrEqual(spots[i - 1]!.x + spots[i - 1]!.width);
+  await page.getByRole("option").first().click();
+  const coin = page.getByRole("button", { name: "Color picker", exact: true }).first();
+  await coin.scrollIntoViewIfNeeded();
+  await coin.click();
+  const picker = page.getByRole("dialog", { name: "Color picker" });
+  await expect(picker).toBeVisible();
+  const box = (await picker.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(256);
+  const hex = picker.getByRole("textbox", { name: "Hex color" });
+  await hex.scrollIntoViewIfNeeded();
+  await expect(hex).toBeInViewport();
+});
+
+test("the keyboard's focus is never behind the strip pinned under the header, and the arrows along it leave the page where it is", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 790 });
+  await open(page, `/${SEED}?style=linearGradient`);
+  const strip = page.getByRole("group", { name: "Palette colors" });
+  const like = page.locator("main li a[href]");
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      return like.count();
+    })
+    .toBeGreaterThan(4);
+  // a palette like this one, far down, and back up the page from it
+  await like.last().focus();
+  const foot = (await strip.boundingBox())!;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const at = await page.evaluate(() => {
+      const on = document.activeElement!;
+      const box = on.getBoundingClientRect();
+      const apart = on.closest('header, aside, [role="group"][aria-label="Palette colors"]');
+      return apart ? null : box.bottom;
+    });
+    if (at !== null) expect(at).toBeGreaterThan(foot.y + foot.height);
+  }
+  await page.evaluate(() => scrollTo(0, 700));
+  await strip
+    .getByRole("button")
+    .first()
+    .evaluate(el => el.focus({ preventScroll: true }));
+  const before = await page.evaluate(() => scrollY);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await expect(strip.getByRole("button").nth(4)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+});
+
 test("the selection's export screen takes the page's place, and Escape closes it", async ({
   page
 }) => {
@@ -2005,6 +2137,197 @@ test.describe("on a phone", () => {
     // and it opens the selection from there
     await page.locator('[data-picture-stage] [data-selection="open"] button >> visible=true').tap();
     await expect(page.getByRole("button", { name: "Close selection" })).toBeVisible();
+  });
+
+  for (const size of [
+    { width: 820, height: 1080 },
+    { width: 1180, height: 746 },
+    { width: 844, height: 340 }
+  ])
+    test(`one way into the selection is on a touch screen ${size.width} by ${size.height} at every depth of a palette's page, and nothing lies over it`, async ({
+      page
+    }) => {
+      await page.setViewportSize(size);
+      await open(page, `/${SEED}?style=linearGradient`);
+      await page.touchscreen.tap(size.width / 4, 200);
+      await page.getByRole("button", { name: "Add to selection" }).first().tap();
+      const ways = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('[data-selection="open"] button')].flatMap(el => {
+            const seen = el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+            const box = el.getBoundingClientRect();
+            if (!seen || box.bottom <= 0 || box.top >= innerHeight) return [];
+            const points = [0.1, 0.5, 0.9].map(x =>
+              document.elementFromPoint(box.left + box.width * x, box.top + box.height / 2)
+            );
+            return [points.every(at => el.contains(at)) ? "clear" : "covered"];
+          })
+        );
+      // nor does it lie over the press beside it that leads down the page, and up
+      const corner = page.getByRole("button", { name: /^(Scroll down|Back to top)$/ });
+      for (const y of [0, 3, 60, 150, 300, 500, 1400, 99_999]) {
+        await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+        await expect.poll(ways).toEqual(["clear"]);
+        if (await corner.count())
+          await expect
+            .poll(() =>
+              corner.first().evaluate(el => {
+                const box = el.getBoundingClientRect();
+                return [0.1, 0.5, 0.9].every(at =>
+                  el.contains(
+                    document.elementFromPoint(box.left + box.width / 2, box.top + box.height * at)
+                  )
+                );
+              })
+            )
+            .toBe(true);
+      }
+    });
+
+  test("ten colors on a phone show their codes upright, and one copied says which it was, and that it was, across its neighbors and inside the strip", async ({
+    page,
+    context
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page, `/${SEED}?style=linearSwatches&steps=10`);
+    const chips = page.getByRole("group", { name: "Palette colors" }).getByRole("button");
+    await expect(chips).toHaveCount(10);
+    const words = (i: number) => chips.nth(i).locator('[class*="_label_"]');
+    for (const i of [0, 4, 9]) {
+      const hex = ((await chips.nth(i).getAttribute("aria-label")) ?? "").replace("Copy ", "");
+      const chip = (await chips.nth(i).boundingBox())!;
+      // the code stands whole inside its chip
+      await expect(words(i)).toHaveText(hex);
+      const code = (await words(i).boundingBox())!;
+      expect(code.height).toBeGreaterThan(code.width);
+      expect(code.y).toBeGreaterThanOrEqual(chip.y);
+      expect(code.y + code.height).toBeLessThanOrEqual(chip.y + chip.height);
+      await chips.nth(i).tap();
+      await expect(words(i)).toHaveText(new RegExp(`${hex}\\s*Copied`));
+      const told = (await words(i).boundingBox())!;
+      expect(told.width).toBeGreaterThan(chip.width);
+      expect(told.x).toBeGreaterThanOrEqual(-0.5);
+      expect(told.x + told.width).toBeLessThanOrEqual(390.5);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hex);
+      await expect(words(i)).toHaveText(hex);
+    }
+  });
+
+  test("the selection's Clear stands clear of its Close, whose tap a hair low must not empty it", async ({
+    page
+  }) => {
+    await open(page, `/${SEED}?style=linearGradient`);
+    await page.getByRole("img", { name: "The gradient" }).tap();
+    await page.getByRole("button", { name: "Add to selection" }).first().tap();
+    await page.locator('[data-picture-stage] [data-selection="open"] button >> visible=true').tap();
+    const close = page.getByRole("button", { name: "Close selection" });
+    await expect(close).toBeVisible();
+    for (const size of [
+      { width: 390, height: 664 },
+      { width: 320, height: 454 },
+      { width: 844, height: 340 }
+    ]) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(200);
+      const [above, below] = await Promise.all([
+        close.boundingBox(),
+        page.getByRole("button", { name: "Clear", exact: true }).boundingBox()
+      ]);
+      expect(below!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  test("Random's name has room round it in every language, on a line of its own where the other edits leave too little", async ({
+    page
+  }) => {
+    for (const [width, lang] of [
+      [390, ""],
+      [412, ""],
+      [390, "/de"],
+      [360, "/ja"],
+      [320, "/fr"]
+    ] as const) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`${lang}/${SEED}`);
+      await live(page);
+      const edits = page.locator('[role="group"]:has(> [class*="_lead_"])').first();
+      // the rows come one after another, each as its reader nears it
+      await expect
+        .poll(async () => {
+          await page.evaluate(() => scrollBy(0, innerHeight / 3));
+          return edits.count();
+        })
+        .toBe(1);
+      await edits.scrollIntoViewIfNeeded();
+      const room = await edits.evaluate(row => {
+        const press = row.querySelector("button")!;
+        const words = document.createRange();
+        words.selectNodeContents(press);
+        const [box, text] = [press.getBoundingClientRect(), words.getBoundingClientRect()];
+        const all = [...row.querySelectorAll("button")].map(b => b.getBoundingClientRect());
+        return {
+          side: Math.min(text.left - box.left, box.right - text.right),
+          // every press of the row stands inside it, and none over another
+          inside: all.every(
+            b => b.left >= row.getBoundingClientRect().left - 1 && b.right <= innerWidth - 15
+          ),
+          apart: all.every((a, i) =>
+            all.slice(i + 1).every(b => b.left >= a.right - 1 || b.top >= a.bottom - 1)
+          )
+        };
+      });
+      expect(room.side, `${width} ${lang}`).toBeGreaterThanOrEqual(10);
+      expect(room).toMatchObject({ inside: true, apart: true });
+    }
+  });
+
+  test("the collections that hold a palette stand one to a line on a phone, the first beside its presses and none cut short by who brought it", async ({
+    page,
+    request
+  }) => {
+    const { items } = (await (await request.get("/api/collections")).json()) as {
+      items: { slug: string }[];
+    };
+    /* the palette that most of the first collections hold */
+    const held = new Map<string, number>();
+    for (const { slug } of items.slice(0, 16)) {
+      const answer = await request.get(`/${slug}.json`);
+      const text = answer.ok() ? await answer.text() : "";
+      for (const seed of new Set([...text.matchAll(/"seed":\s*"(k[\w-]+)"/g)].map(m => m[1]!)))
+        held.set(seed, (held.get(seed) ?? 0) + 1);
+    }
+    const [found] = [...held].sort((x, y) => y[1] - x[1])[0] ?? [];
+    if (!found) throw new Error("no collection holds a palette");
+    await page.setViewportSize({ width: 360, height: 700 });
+    await open(page, `/${found}?style=linearGradient`);
+    await page.touchscreen.tap(120, 250);
+    const names = page.getByRole("navigation", { name: "In these collections" });
+    // what stands under the first screen comes as its reader nears it
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => scrollBy(0, innerHeight));
+        return names.count();
+      })
+      .toBe(1);
+    await names.scrollIntoViewIfNeeded();
+    const shape = await names.evaluate(nav => {
+      const links = [...nav.querySelectorAll("a")].map(a => a.getBoundingClientRect());
+      const glyph = nav.querySelector("svg")!.getBoundingClientRect();
+      const presses = nav
+        .closest('[class*="_head_"]')!
+        .querySelector('[role="group"]')!
+        .getBoundingClientRect();
+      const middle = (b: DOMRect) => b.top + b.height / 2;
+      return {
+        starts: new Set(links.map(b => Math.round(b.left))).size,
+        lines: new Set(links.map(b => Math.round(b.top))).size === links.length,
+        glyph: Math.abs(middle(glyph) - middle(links[0]!)) < 4,
+        presses: Math.abs(middle(presses) - middle(links[0]!)) < 6,
+        clear: links[0]!.right <= presses.left
+      };
+    });
+    expect(shape).toEqual({ starts: 1, lines: true, glyph: true, presses: true, clear: true });
   });
 
   test("a style picked in the Appearance menu puts the menu away, and a field keeps it open", async ({

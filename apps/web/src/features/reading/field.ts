@@ -4,7 +4,7 @@ import { onSettled } from "solid-js";
 import { searchOf } from "../../lib/route.ts";
 import { inOrder, inView, type ListView, viewParams } from "../list/appearance.ts";
 import { askSearch, searched } from "../search/asked.ts";
-import { noteSearched, wordsOf } from "./frame.ts";
+import { byFinger, noteSearched, wordsOf } from "./frame.ts";
 import { loadTyped } from "./parts.ts";
 import { openFrom, searchPageAt } from "./place.ts";
 import type { StillTags } from "./typed.tsx";
@@ -112,7 +112,10 @@ export function createStillField(o: {
     reading()
       .then(({ arrivedWhole }) => {
         if (input.value !== text) return;
-        if (arrivedWhole(text, was)) return void submit(false);
+        if (arrivedWhole(text, was)) {
+          if (byFinger()) input.blur();
+          return void submit(false);
+        }
         return o.tags().then(row => row?.answer(text));
       })
       // the field still searches at Enter
@@ -127,6 +130,8 @@ export function createStillField(o: {
       e => {
         e.preventDefault();
         void submit(true);
+        // a phone's keyboard stands over the answers until the field lets it go
+        if (byFinger()) input.blur();
       },
       on
     );

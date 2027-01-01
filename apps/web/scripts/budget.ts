@@ -25,13 +25,17 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* the lists and the collections as the server draws them, each page its own document (features/reading/, the same
      day): what a page starts with is the frame and what answers on it as it stands, and its components, what names a
      palette and the editor's own come as a reader reaches for them. It took this one from 278.0 to 188.9 */
-  "/": { route: "src/routes/index.tsx", budget: 190.5 },
+  /* an audit on every kind of device (1 Jan 2027), 0.6 KB: a tab's answer to its press (app/navigation.ts), the depth of
+     a page noted as it is hidden, which a tab a phone let go comes back to (features/reading/depth.ts), and what a
+     panel over the page does with a second tap in its place and with Back (ui/dismiss.ts). It took this one from 190.4
+     to 191.1, and a palette's, with what its own page mends, by 1.5 */
+  "/": { route: "src/routes/index.tsx", budget: 191.2 },
   /* the same, as "/", took it from 288.1 to 281.2, and its page as the server draws it to 188.9 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 190.5 },
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 191.2 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.48 KB of the start every page shares, took it from 282.47 KB to 284.95 */
   /* the changes of 30 Dec 2026, as "/", took it from 285.4 to 278.3, and its page as the server draws it to 188.9 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 190.5 },
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 191.2 },
   /* the slow-press report (app/slow-press.ts, 6 Dec 2026), installed before the app starts so a press that waits on the
      start is told, 2.49 KB of the start every page shares, took it from 278.76 KB to 281.25 */
   /* the lower part of its page made anew (28 Dec 2026, John: "feels sloppily done ... perhaps we should add a toggle here
@@ -42,13 +46,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      the page is idle (strips-draw.ts) */
   /* the changes of 30 Dec 2026, as "/", took it from 282.5 to 275.9, and its page as the server draws it to 189.3: its
      own code is no more a part of its start */
-  "a collection": { route: "src/routes/$id/index.tsx", budget: 191 },
+  "a collection": { route: "src/routes/$id/index.tsx", budget: 191.7 },
   /* the first screen, which the server draws and the browser takes up in place, and nothing that follows it (30 Dec 2026:
      features/editor/Editor.tsx) */
   "a palette": {
     route: "src/routes/$id/index.tsx",
     also: ["src/features/editor/Editor.tsx"],
-    budget: 267.5
+    budget: 269.1
   },
   /* and once it stands, each in its turn: the side's rows and the rail, the sheet, and what makes the copies and the
      files. All of it was counted with the page while it started with all of it: the editor's code was asked for as the
@@ -69,13 +73,13 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        of its own, to 336.4 */
     /* a plot's dot taken by a finger that rests on it, and passed by one that scrolls (ui/Plot.tsx, 31 Dec 2026), took
        it to 338.4 */
-    budget: 338.7
+    budget: 340.5
   },
   /* the changes of 30 Dec 2026, as "/", took it from 221.8 to 218.5, and what names a palette, the pages' heads and the
      lists' own code out of every page's start to 193.8 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 195.5 },
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 196.1 },
   /* the same took it from 245.1 to 240.7 and 247.1, and its plots' dots under a finger to 248.8 on 31 Dec 2026 */
-  "/about": { route: "src/routes/about.tsx", budget: 249.1 }
+  "/about": { route: "src/routes/about.tsx", budget: 250.4 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -89,7 +93,8 @@ const BUDGETS = {
   // on 30 Dec 2026; a plot's dots on a touch screen, and how far around it a finger reaches them (ui/Plot.module.css),
   // a tenth further on 31 Dec 2026; the foot of a palette's picture on a touch screen (editor/Editor.module.css), two
   // tenths on 1 Jan 2027
-  stylesheet: 31.1,
+  // what the audit on every kind of device mended (1 Jan 2027), in twenty components, took it from 31.0 to 31.8
+  stylesheet: 32,
   onDemand: 12,
   names: 285,
   // the Worker counts the pages browsers load with the admins' reader of those counts (server/visits,
@@ -117,7 +122,8 @@ const BUDGETS = {
   // the versions of 30 Dec 2026 took it to 164.1, and a collection's page read in one trip (server/collections/page.ts),
   // a still card's own markup (ui/PaletteCard.still.ts) and a choice drawn before the route takes it to 166.8; the lists'
   // and the palette's components, which load with the first page of theirs and no longer with the router, took it to 154.9
-  firstRequest: 155.3
+  // what every page's frame does since the audit (1 Jan 2027: app/navigation.ts) took it from 155.0 to 156.0
+  firstRequest: 156.4
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

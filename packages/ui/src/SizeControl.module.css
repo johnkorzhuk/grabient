@@ -3,7 +3,9 @@
     position: relative;
     display: inline-flex;
   }
-  /* the sheet opens above the button, on glass */
+  /* the sheet opens above the button, on glass, and as tall as the picture it stands on leaves it, a hair under its
+     top: past that Width and Height went under the header on a laptop, where nothing reached them. The rows give way
+     first, and scroll; in a window of two rows the sheet does */
   .sheet {
     position: absolute;
     bottom: calc(100% + var(--space-s2));
@@ -14,16 +16,25 @@
     gap: var(--space-s2);
     width: 320px;
     max-width: calc(100vw - var(--space-s8));
+    --under: calc(var(--size-touch) + var(--space-s2) + var(--space-s5));
+    max-height: calc(100cqh - var(--under));
     padding: var(--space-s2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--color-glass-edge);
     border-radius: var(--radius-surface);
     background-color: var(--color-glass);
     box-shadow: var(--color-shadow-pop);
     -webkit-backdrop-filter: var(--glass);
     backdrop-filter: var(--glass);
+    /* on a phone too narrow for both, its button stands in a row over the copies */
+    @media (max-width: 480px) and (pointer: coarse) {
+      --under: calc(2 * (var(--size-touch) + var(--space-s2)) + var(--space-s5));
+    }
   }
   .pair {
     display: grid;
+    flex-shrink: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-s2);
   }
@@ -31,13 +42,14 @@
   .rows {
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    min-height: calc(2 * var(--size-touch));
   }
   /* scrolls past what fits, as on a short phone at touch height; it holds the focus only while its rows change, so it
      draws no ring of its own */
   .list {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     max-height: min(58vh, 500px);
     overflow-y: auto;
     overscroll-behavior: contain;

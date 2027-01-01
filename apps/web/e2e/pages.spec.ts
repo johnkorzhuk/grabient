@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
+import { live } from "./live.ts";
 
 /* The account's pages, the newsletter's and the contact form, each as its document arrives and once it has started:
    what the server draws for anyone, and what only the browser fills in. */
@@ -657,6 +658,72 @@ test("a new avatar saves with the display name field empty: an account without a
   await expect(field).toHaveValue("ada");
   expect(uploads).toBe(2);
   expect(named).toEqual([]);
+});
+
+test("a browser that writes no WebP, as Safari does, sends its avatar as a JPEG", async ({
+  page
+}) => {
+  const account = {
+    id: "e2e-jpeg",
+    name: "Ada",
+    email: "ada@grabient.test",
+    emailVerified: true,
+    image: null as string | null,
+    username: "ada",
+    createdAt: Date.UTC(2026, 6, 15)
+  };
+  // asked for WebP it hands back a PNG, and says so
+  await page.addInitScript(() => {
+    const write = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+      write.call(this, done, type === "image/webp" ? "image/png" : type, quality);
+    };
+  });
+  await page.route("**/api/me/**", route => route.fulfill({ status: 404, json: {} }));
+  await page.route("**/api/auth/get-session*", route =>
+    route.fulfill({ json: { session: { id: "e2e", userId: account.id }, user: account } })
+  );
+  await page.route("**/api/me/credit", route => route.fulfill({ json: { on: false } }));
+  const sent: { type?: string; start: number[] }[] = [];
+  await page.route("**/api/settings/avatar", route => {
+    const body = route.request().postDataBuffer();
+    sent.push({
+      type: route.request().headers()["content-type"],
+      start: [...(body ?? [])].slice(0, 3)
+    });
+    account.image = `https://uploads.grabient.test/avatars/${account.id}/1.jpg`;
+    return route.fulfill({ json: { imageUrl: account.image } });
+  });
+  await page.goto("/settings");
+  await live(page);
+  const profile = page.locator("#profile");
+  const chooser = page.waitForEvent("filechooser");
+  await profile.getByRole("button", { name: "Change avatar" }).click();
+  await (await chooser).setFiles(
+    fileURLToPath(new URL("../public/android-chrome-192x192.png", import.meta.url))
+  );
+  await profile.getByRole("button", { name: "Save" }).click();
+  await expect(profile).toContainText("Saved.");
+  expect(sent).toEqual([{ type: "image/jpeg", start: [0xff, 0xd8, 0xff] }]);
+});
+
+test("the sign-in form asks for a whole address in the browser's own words, before anything is sent", async ({
+  page
+}) => {
+  const sent: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/auth/sign-in")) sent.push(request.url());
+  });
+  await page.goto("/login");
+  await live(page);
+  const email = page.getByRole("textbox", { name: "Email" });
+  await email.fill("ada@gmail");
+  await page.keyboard.press("Enter");
+  expect(await email.evaluate((el: HTMLInputElement) => el.validity.patternMismatch)).toBe(true);
+  await page.waitForTimeout(300);
+  expect(sent).toEqual([]);
+  await email.fill("ada@gmail.com");
+  expect(await email.evaluate((el: HTMLInputElement) => el.validity.valid)).toBe(true);
 });
 
 test("on a Settings page loaded whole, a newsletter save that fails says so and goes back, and a second press is sent", async ({

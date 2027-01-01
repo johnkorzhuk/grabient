@@ -15,6 +15,7 @@ import { Like } from "@grabient/ui/Like.tsx";
 import { createLive, printing } from "@grabient/ui/live.ts";
 import { reducesNow } from "@grabient/ui/motion.ts";
 import { bandOf, PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
+import { phrased } from "@grabient/ui/phrases.tsx";
 import { SizeControl } from "@grabient/ui/SizeControl.tsx";
 import { PageStrip } from "@grabient/ui/StopStrip.tsx";
 import { size, space } from "@grabient/ui/tokens.ts";
@@ -699,7 +700,7 @@ function Page(props: PageProps) {
           ref={el => {
             sheet = el;
           }}
-          title={parts()?.title() ?? props.name()}
+          title={phrased(parts()?.title() ?? props.name())}
           titleAs={unsure() ? "div" : undefined}
           onBand={height => setBand(height)}
           resting={!raised()}
@@ -715,7 +716,7 @@ function Page(props: PageProps) {
         shown={!narrow() || docked()}
         resting={!docked()}
         down={!nearer()}
-        raised={selection().length > 0}
+        raised={selection().length > 0 && moved()}
         onDown={() => go(reach())}
         onUp={() => go(0)}
       />

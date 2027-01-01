@@ -4,6 +4,7 @@ import { focusMain, landFocus } from "@grabient/ui/SkipLink.tsx";
 import { type AnyRouter, type HistoryLocation, useRouterState } from "@tanstack/solid-router";
 import { createSignal, untrack } from "solid-js";
 import { landView } from "../features/list/appearance.ts";
+import { keepDepth } from "../features/reading/depth.ts";
 import { afterPress } from "./after-press.ts";
 import { openedOutside } from "./framed.ts";
 import { goThrough } from "./go.ts";
@@ -154,11 +155,19 @@ const shown = (selector: string) =>
 
 /** The router's ways in: link presses, landings and their undo. Returns the way out. */
 export function watchNavigation(router: AnyRouter): () => void {
+  const stopKeeping = keepDepth();
   const stopWaiting = afterPress(router);
   const stopGoing = goThrough(router);
   const placeOf = (location: HistoryLocation) => location.state.__TSR_index ?? 0;
   /* the link a page was left by, by its entry: Back lands the focus on it again, at the depth the reader left */
   const leftBy = new Map<number, string>();
+  /* The tab of a list has its place from the press on (`data-going`, Segmented.module.css), and its list comes when it
+     comes: on a slow connection that was seconds later, and nothing said the press was taken */
+  let going: Element | undefined;
+  const arrive = () => {
+    going?.removeAttribute("data-going");
+    going = undefined;
+  };
   const onClick = (e: MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
       return;
@@ -168,15 +177,20 @@ export function watchNavigation(router: AnyRouter): () => void {
     const href = a.getAttribute("href") ?? "";
     if (!isPagePath(href) || /^\/[_~]/.test(delocalizePath(href).path)) return;
     e.preventDefault();
-    if (openedOutside(href)) return;
+    if (openedOutside(href)) return arrive();
     void router.navigate({ href });
   };
   document.addEventListener("click", onClick);
   /* noted as it is pressed, whatever answers the press: a card's Edit answers its own */
   const noteLink = (e: MouseEvent) => {
     const a = (e.target as Element | null)?.closest?.("main a[href]");
-    if (a && e.button === 0)
-      leftBy.set(placeOf(router.history.location), a.getAttribute("href") ?? "");
+    if (!a || e.button !== 0) return;
+    leftBy.set(placeOf(router.history.location), a.getAttribute("href") ?? "");
+    arrive();
+    if (!a.matches("nav a:not([aria-current])") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+      return;
+    going = a;
+    a.setAttribute("data-going", "");
   };
   document.addEventListener("click", noteLink, true);
 
@@ -233,6 +247,7 @@ export function watchNavigation(router: AnyRouter): () => void {
     }
   );
   const leaveResolved = router.subscribe("onResolved", () => {
+    arrive();
     watchPulse();
     /* an address reached in the app that no page here answers loads whole: the Worker leads an old form of an address
        to its page (/saved, /newest, a slug's case), and answers the rest with its own 404 */
@@ -242,6 +257,7 @@ export function watchNavigation(router: AnyRouter): () => void {
     moved = false;
   });
   return () => {
+    stopKeeping();
     stopGoing();
     stopWaiting();
     document.removeEventListener("click", onClick);

@@ -49,6 +49,8 @@
     font-weight: var(--font-medium);
     font-size: var(--font-fs3);
     line-height: var(--font-lh-none);
+    /* what it searches is said in its placeholder, which a narrow phone has no room for in every language */
+    text-overflow: ellipsis;
     outline: none;
     transition: border-color var(--motion-fast) var(--motion-ease);
     &::placeholder {

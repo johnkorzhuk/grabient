@@ -349,99 +349,101 @@ export function Actions(props: { editor: PaletteEditor; save?: PaletteSave }) {
           <Icon name="dice" size={14} /> {t("Random")}
         </Button>
       </span>
-      <span class={styles.kind}>
-        <span
-          class={styles.cell}
-          onPointerEnter={event => {
-            if (event.pointerType === "touch") return;
-            setStraight(true);
-            e.setPeek(e.straightened());
-          }}
-          onPointerLeave={() => {
-            setStraight(false);
-            e.setPeek(null);
-          }}
-        >
-          <Button
-            icon
-            disabled={!e.canStraighten()}
-            keep
-            aria-label={t("Straighten lightness")}
-            tip={t("Straighten lightness")}
-            onClick={() => {
+      <span class={styles.glyphs}>
+        <span class={styles.kind}>
+          <span
+            class={styles.cell}
+            onPointerEnter={event => {
+              if (event.pointerType === "touch") return;
+              setStraight(true);
+              e.setPeek(e.straightened());
+            }}
+            onPointerLeave={() => {
               setStraight(false);
               e.setPeek(null);
-              e.straighten();
             }}
           >
-            <Spark
-              palette={straight() ? e.straightened() : e.palette()}
-              a={Math.max(0, span().a)}
-              b={Math.min(e.K() - 1, span().b)}
-            />
-          </Button>
+            <Button
+              icon
+              disabled={!e.canStraighten()}
+              keep
+              aria-label={t("Straighten lightness")}
+              tip={t("Straighten lightness")}
+              onClick={() => {
+                setStraight(false);
+                e.setPeek(null);
+                e.straighten();
+              }}
+            >
+              <Spark
+                palette={straight() ? e.straightened() : e.palette()}
+                a={Math.max(0, span().a)}
+                b={Math.min(e.K() - 1, span().b)}
+              />
+            </Button>
+          </span>
+          <Previewed editor={e} show={() => (e.canReverse() ? e.reversed() : null)}>
+            <Button
+              icon
+              disabled={!e.canReverse()}
+              keep
+              aria-label={t("Reverse")}
+              tip={named(t("Reverse"), keyOf("reverse"))}
+              onClick={() => {
+                e.setPeek(null);
+                e.reverse();
+              }}
+            >
+              <Icon name="flip" size={14} />
+            </Button>
+          </Previewed>
+          <Previewed editor={e} show={e.inverted}>
+            <Button
+              icon
+              aria-label={t("Invert")}
+              tip={named(t("Invert"), keyOf("invert"))}
+              onClick={() => {
+                e.setPeek(null);
+                e.invert();
+              }}
+            >
+              <Icon name="contrast" size={14} />
+            </Button>
+          </Previewed>
         </span>
-        <Previewed editor={e} show={() => (e.canReverse() ? e.reversed() : null)}>
-          <Button
-            icon
-            disabled={!e.canReverse()}
-            keep
-            aria-label={t("Reverse")}
-            tip={named(t("Reverse"), keyOf("reverse"))}
-            onClick={() => {
-              e.setPeek(null);
-              e.reverse();
-            }}
-          >
-            <Icon name="flip" size={14} />
-          </Button>
-        </Previewed>
-        <Previewed editor={e} show={e.inverted}>
-          <Button
-            icon
-            aria-label={t("Invert")}
-            tip={named(t("Invert"), keyOf("invert"))}
-            onClick={() => {
-              e.setPeek(null);
-              e.invert();
-            }}
-          >
-            <Icon name="contrast" size={14} />
-          </Button>
-        </Previewed>
-      </span>
-      {/* the editor's own undo: it walks this palette's edits and the page's steps, and never leaves the page */}
-      <span class={styles.kind}>
-        <Previewed editor={e} show={e.undoValue}>
-          <Button
-            icon
-            disabled={!e.canUndo()}
-            keep
-            aria-label={t("Undo", { $context: "edit" })}
-            tip={named(t("Undo", { $context: "edit" }), keyOf("undo", 0))}
-            onClick={() => {
-              e.setPeek(null);
-              e.undo();
-            }}
-          >
-            <Icon name="undo" size={14} />
-          </Button>
-        </Previewed>
-        <Previewed editor={e} show={e.redoValue}>
-          <Button
-            icon
-            disabled={!e.canRedo()}
-            keep
-            aria-label={t("Redo", { $context: "edit" })}
-            tip={named(t("Redo", { $context: "edit" }), keyOf("undo", 1))}
-            onClick={() => {
-              e.setPeek(null);
-              e.redo();
-            }}
-          >
-            <Icon name="redo" size={14} />
-          </Button>
-        </Previewed>
+        {/* the editor's own undo: it walks this palette's edits and the page's steps, and never leaves the page */}
+        <span class={styles.kind}>
+          <Previewed editor={e} show={e.undoValue}>
+            <Button
+              icon
+              disabled={!e.canUndo()}
+              keep
+              aria-label={t("Undo", { $context: "edit" })}
+              tip={named(t("Undo", { $context: "edit" }), keyOf("undo", 0))}
+              onClick={() => {
+                e.setPeek(null);
+                e.undo();
+              }}
+            >
+              <Icon name="undo" size={14} />
+            </Button>
+          </Previewed>
+          <Previewed editor={e} show={e.redoValue}>
+            <Button
+              icon
+              disabled={!e.canRedo()}
+              keep
+              aria-label={t("Redo", { $context: "edit" })}
+              tip={named(t("Redo", { $context: "edit" }), keyOf("undo", 1))}
+              onClick={() => {
+                e.setPeek(null);
+                e.redo();
+              }}
+            >
+              <Icon name="redo" size={14} />
+            </Button>
+          </Previewed>
+        </span>
       </span>
       {/* an admin's Save: the palette on screen in the place of the one this page opened, wherever that stands */}
       <Show when={props.save?.admin() && props.save}>

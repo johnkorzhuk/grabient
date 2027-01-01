@@ -220,6 +220,11 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* on a phone three share the width, and a name of two words takes a second line rather than lose its end */
+    @media (max-width: 560px) {
+      white-space: normal;
+      text-wrap: balance;
+    }
     [aria-pressed="true"] > & {
       color: var(--color-ink);
     }

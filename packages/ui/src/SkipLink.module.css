@@ -27,6 +27,9 @@
     @media (pointer: coarse) {
       min-height: var(--size-touch);
     }
+    @media print {
+      display: none;
+    }
   }
   /* the page's content under the keyboard is no control, so it wears no ring of its own */
   .landed,

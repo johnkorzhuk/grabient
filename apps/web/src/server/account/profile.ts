@@ -144,9 +144,16 @@ async function renamedCredit(
 }
 
 const ascii = (bytes: Uint8Array, at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+/* what Settings makes of a picture, told by its first bytes: WebP, and JPEG from a browser that writes none (Safari) */
+const isWebp = (bytes: Uint8Array) => ascii(bytes, 0) === "RIFF" && ascii(bytes, 8) === "WEBP";
+const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+const AVATAR_KINDS = [
+  { type: "image/webp", end: "webp", is: isWebp },
+  { type: "image/jpeg", end: "jpg", is: isJpeg }
+] as const;
 
-/** POST /api/settings/avatar, the picture's WebP bytes: kept in R2 at an address of its own, kept for good, and every
-    earlier picture of the account deleted. Counted before the body is read. */
+/** POST /api/settings/avatar, the picture's WebP or JPEG bytes: kept in R2 at an address of its own, kept for good, and
+    every earlier picture of the account deleted. Counted before the body is read. */
 export async function uploadAvatar(request: Request, env: Env): Promise<Response> {
   const session = await writer(request, env);
   if (session instanceof Response) return session;
@@ -160,14 +167,14 @@ export async function uploadAvatar(request: Request, env: Env): Promise<Response
   ]);
   if (over) return over;
   const invalid = () => json({ error: msg("Invalid image.") }, 400);
-  if (!request.headers.get("Content-Type")?.startsWith("image/webp")) return invalid();
+  const said = request.headers.get("Content-Type") ?? "";
+  const kind = AVATAR_KINDS.find(({ type }) => said.startsWith(type));
+  if (!kind) return invalid();
   const bytes = await readBytes(request, AVATAR_MAX);
-  if (!bytes || bytes.byteLength < 12 || ascii(bytes, 0) !== "RIFF" || ascii(bytes, 8) !== "WEBP") {
-    return invalid();
-  }
-  const key = `avatars/${id}/${Date.now()}.webp`;
+  if (!bytes || bytes.byteLength < 12 || !kind.is(bytes)) return invalid();
+  const key = `avatars/${id}/${Date.now()}.${kind.end}`;
   await env.UPLOADS.put(key, bytes, {
-    httpMetadata: { contentType: "image/webp", cacheControl: "public, max-age=31536000, immutable" }
+    httpMetadata: { contentType: kind.type, cacheControl: "public, max-age=31536000, immutable" }
   });
   const imageUrl = `${env.R2_PUBLIC_URL}/${key}`;
   try {

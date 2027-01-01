@@ -225,4 +225,20 @@
       clip-path: inset(50%);
     }
   }
+  /* seven on paper, a collection's files, are wider at a fingertip each than the narrowest phone's page, which they
+     widened: there they are their icons, and a hair narrower */
+  @container page (max-width: 345px) {
+    .strip[data-variant="paper"][data-size="md"] {
+      & .chip {
+        min-width: var(--size-control-big);
+      }
+      & .name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
 }

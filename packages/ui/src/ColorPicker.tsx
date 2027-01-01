@@ -290,12 +290,14 @@ export function ColorPicker(props: ColorPickerProps) {
     const press = at.getBoundingClientRect();
     const w = host.offsetWidth;
     const h = host.offsetHeight;
-    const ceiling =
+    const floor = innerHeight - EDGE;
+    const under =
       [...document.querySelectorAll("header")].reduce((most, head) => {
         const r = head.getBoundingClientRect();
         return r.top <= 0 && r.bottom > most ? r.bottom : most;
       }, 0) + EDGE;
-    const floor = innerHeight - EDGE;
+    /* on a phone on its side it does not fit under the header, and its hex was out of the window: it stands over it */
+    const ceiling = h > floor - under ? EDGE : under;
     const keep = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
     let x: number | null = null;
     let y = 0;

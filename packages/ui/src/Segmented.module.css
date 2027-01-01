@@ -62,14 +62,18 @@
     /* the ring on the chosen one is drawn in its own label's ink: the ring's usual ink is the fill's. Forced colors
        take the fill away, so the chosen one wears the system's own mark for what is chosen */
     &[aria-checked="true"],
-    &[aria-current="page"] {
+    &[aria-current="page"],
+    &[data-going] {
       --fill: var(--color-ink);
       color: var(--color-on-ink);
       --detail: var(--color-on-ink2);
       outline-color: var(--color-on-ink);
       @media (forced-colors: active) {
+        /* its own colors, or the browser lays a plate behind the words in the page's */
+        forced-color-adjust: none;
         background-color: Highlight;
         color: HighlightText;
+        --detail: HighlightText;
       }
     }
     &:disabled,
@@ -85,6 +89,12 @@
         min-width: var(--size-touch);
       }
     }
+  }
+  /* a page pressed has the place while it is on its way, and the page it is left from gives it up */
+  .track:has(> [data-going]) > [aria-current]:not([data-going]) {
+    --fill: transparent;
+    color: var(--color-ink2);
+    --detail: var(--color-ink3);
   }
   /* on the narrowest phones a choice trades padding for its words, which run long in some languages */
   @container page (max-width: 380px) {

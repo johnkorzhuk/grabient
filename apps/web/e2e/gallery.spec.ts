@@ -582,7 +582,10 @@ test.describe("on a phone", () => {
       }).observe(el, { attributes: true, attributeFilter: ["style"] });
     });
     await tile.tap();
-    await expect(tile).toHaveAttribute("aria-pressed", "true");
+    // the menu goes as it is answered, its tile pressed
+    await expect(
+      page.getByRole("button", { name: "Radial", exact: true, includeHidden: true })
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/[?&]style=radialGradient/);
     await expect(card(page, 0).locator('a[aria-label^="Edit "]')).toHaveAttribute(
       "href",

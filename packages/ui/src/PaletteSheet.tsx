@@ -26,7 +26,7 @@ export const bandOf = (sheet: HTMLElement) =>
    loads later and hands in as the slots below, each into the place kept for it. */
 export function PaletteSheet(props: {
   /** the palette's title, the page's name: a written one reads in its author's direction */
-  title: string;
+  title: Element;
   /** the title's element where the document has another heading for now: a heading once nothing is said */
   titleAs?: "div";
   /** the palette's own presses: its heart, its place in the selection */

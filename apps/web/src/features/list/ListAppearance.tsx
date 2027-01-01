@@ -16,6 +16,7 @@ import {
 import { rewriteInPlace, rewriteQuietly } from "../../app/navigation.ts";
 import { RESTING } from "../../app/water.ts";
 import { hexesOf } from "../../lib/palette.ts";
+import { paletteId } from "../../lib/words.ts";
 import {
   AppearanceContext,
   drafted,
@@ -141,7 +142,10 @@ export function ListAppearance() {
     const taken = returnedView(own);
     // the address is read as it stands, as a press reads it
     if (taken) rewriteInPlace(untrack(() => href(taken)));
-    else rememberView(own);
+    /* with no connection a palette's address is drawn over the kept document of a list, whose view that is not */ else if (
+      !paletteId(untrack(location).pathname.slice(1))
+    )
+      rememberView(own);
   });
   onCleanup(drop);
   /* a press that comes before the route has a choice finds it settled, so a link leads on from the page as it is now */
@@ -183,10 +187,11 @@ export function ListAppearance() {
     return parts.join(" · ");
   };
   /* a field's value is the route's as the menu goes; a choice on its way there goes in its own turn, which the menu's
-     going does not wait for */
-  const close = () => {
+     going does not wait for. One whose page Back has led on from stays with that page */
+  const close = (left?: boolean) => {
     look.setPeek(null);
-    if (!callOff) settle();
+    if (left) drop();
+    else if (!callOff) settle();
     setOpen(false);
   };
   return (

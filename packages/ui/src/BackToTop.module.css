@@ -35,4 +35,12 @@
       bottom: calc(var(--floor) + var(--size-touch) + var(--space-s3));
     }
   }
+  /* and on a wider touch screen where the page has its button float there too, by as much as it says (--corner-lift) */
+  @container page (min-width: 801px) {
+    .corner[data-raised] {
+      @media (pointer: coarse) {
+        bottom: calc(var(--floor) + var(--corner-lift, 0px));
+      }
+    }
+  }
 }

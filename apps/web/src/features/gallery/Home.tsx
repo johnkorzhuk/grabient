@@ -53,7 +53,7 @@ import { createAccountSearch } from "./account.ts";
 import { type ListParams, listHref, listSearch, withView } from "./address.ts";
 import { createCuration } from "./curate.tsx";
 import { homePaint, madeItems, minuteOf, relativeAge } from "./drawing.ts";
-import { Find } from "./Find.tsx";
+import { Find, readTags } from "./Find.tsx";
 import { createFeed, FIRST_SCREEN, inPlace, joinNext, preloadHref } from "./feed.ts";
 import { GalleryCard } from "./GalleryCard.tsx";
 import styles from "./gallery.module.css";
@@ -507,7 +507,14 @@ export function Home(props: { params: ListParams }) {
               {message() || said()}
             </Status>
             <Show when={headError()}>
-              <Button size="sm" onClick={() => void head.refetch()}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  // the tags' row went with the list
+                  void readTags(client, words(), true);
+                  void head.refetch();
+                }}
+              >
                 {t("Retry")}
               </Button>
             </Show>

@@ -3,6 +3,9 @@ import { BarRim } from "./BarRim.tsx";
 import styles from "./Field.module.css";
 import { Label } from "./Label.tsx";
 
+/* a browser takes ada@gmail for an address, and no mail server does */
+const EMAIL = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+";
+
 /** A labeled 40px text input: the buttons' radius, solid on any surface, with an edge. Its rim is the wordmark's bar,
     faint under the pointer and whole with focus; nothing else reacts. The help line under it is the one place for
     validation, so the row keeps its height, and a screen reader hears it as it changes. A value the browser fills in
@@ -50,6 +53,7 @@ export function Field(props: {
           placeholder={props.placeholder}
           autocomplete={props.autocomplete}
           inputmode={props.inputmode}
+          pattern={props.type === "email" ? EMAIL : undefined}
           required={props.required}
           disabled={props.disabled}
           maxlength={props.maxlength}

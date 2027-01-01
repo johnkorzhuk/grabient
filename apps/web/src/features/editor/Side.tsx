@@ -29,9 +29,11 @@ import { createNear, trail } from "./trail.ts";
    comes after the first screen's. The page (Editor.tsx) keeps the side's place; the rows come into it one at a time,
    and each reads the palette through a trail (trail.ts), so one out of the window never holds a press back. */
 
-/* the plots' height where the controls follow the strip, and the least and most beside the page */
+/* the plots' height where the controls follow the strip, and the least and most beside the page. The least lets a low
+   window hold the whole side, a laptop's of 650 pixels and an iPad's on its side: at 96 Random, undo and the hex stood
+   under its edge, and nothing said so */
 const PLOT_FLOW = 132;
-const PLOT_LEAST = 96;
+const PLOT_LEAST = 56;
 const PLOT_MOST = 220;
 /* a field typed in on a touch screen: how far down the window it may stand and be over any keyboard, the room the side
    gives its rows to rise there (more than any keyboard is tall), and the least a row keeps under the side's top */

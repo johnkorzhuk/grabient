@@ -71,10 +71,13 @@ export function layoutStops(
   const run = 7 * 7.4;
   const fit = (along: number, across: number) =>
     Math.min(13, Math.floor((12 * (along - 10)) / run), Math.floor((across - 8) / 1.1));
-  /* a hex too wide for its chip by that much stands on a phone's row all the same with 4px each side of it, at the least
-     size there is: seven colors on a screen of 360px, one phone in seven, showed no code at all */
-  const across = Math.max(fit(narrow, rowHeight), short && narrow >= (run * 10) / 12 + 8 ? 10 : 0);
-  const upright = fit(rowHeight, narrow);
+  /* a hex too long for its chip by that much stands on a phone's row all the same with 4px at each end of it, at the
+     least size there is, across its chip or up it: seven colors on a screen of 360px, one phone in seven, showed no code
+     at all, and eight or more on none */
+  const least = (along: number, breadth: number) =>
+    short && along >= (run * 10) / 12 + 8 && breadth >= 19 ? 10 : 0;
+  const across = Math.max(fit(narrow, rowHeight), least(narrow, rowHeight));
+  const upright = Math.max(fit(rowHeight, narrow), least(rowHeight, narrow));
   const vertical = upright >= 10 && (across < 10 || upright > across * 1.25);
   const size = vertical ? upright : across;
   return { rows, two, vertical, size, show: size >= 10 };

@@ -66,7 +66,7 @@ import { ItemCard } from "./ItemCard.tsx";
 import { rememberList } from "./navigation.ts";
 import { collectionGone, forgetPalette, paletteGone } from "./overlay.ts";
 import { type ListPlace, listKey, listPath, listSearch, viewWith } from "./params.ts";
-import { collectionQuery, collectionsQuery, ownQuery } from "./queries.ts";
+import { collectionQuery, collectionsQuery, ownQuery, tagsQuery } from "./queries.ts";
 import { listMeta, listPaint } from "./route.ts";
 import type { CollectionPage, CollectionPreview, CollectionSummary } from "./types.ts";
 
@@ -146,6 +146,8 @@ export function CollectionsPage(props: {
     return asked && read?.id === JSON.stringify(asked) ? read.page : undefined;
   };
   const retry = () => {
+    // the tags' row went with the list
+    void client.prefetchQuery(tagsQuery(mine() ? "" : props.place.query));
     const asked = ownKey();
     if (!mine()) void publicList.refetch();
     else if (asked) void readOwn(asked, true);
