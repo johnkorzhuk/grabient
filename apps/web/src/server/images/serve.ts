@@ -6,12 +6,10 @@
    In front of the drawing: the edge cache (the pipeline's), then, for a share card or a sheet, R2. A card is kept in
    the UPLOADS bucket under cards/{version}/{key}.png the first time it is drawn, so each card is drawn once for every
    data center and every deploy until its version changes, or until the bucket's lifecycle rule deletes it 30 days
-   after it was written; the glass's still (still.ts), a WebP, is kept there too, as .webp. A collection's sheet, which
-   its page shows, is kept under sheets/, which no rule empties: drawn
-   again, it could be refused while a day's allowance is spent, and nothing stands in for it. A palette's picture, or
-   several palettes' at a size the asker chose, lives at the edge alone: kept for good, the few asked twice would cost
-   more to store than to draw. A Preview keeps nothing: it may draw differently from staging under the same version,
-   and shares staging's bucket. */
+   after it was written; the glass's still (still.ts), a WebP, is kept there too, as .webp. A palette's
+   picture, or several palettes' at a size the asker chose, lives at the edge alone: kept for good, the few asked twice
+   would cost more to store than to draw. A Preview keeps nothing: it may draw differently from staging under the same
+   version, and shares staging's bucket. */
 
 import type { Env } from "@grabient/server/env.ts";
 import { flagOff, pausedBy } from "@grabient/server/flags/flags.ts";
@@ -29,10 +27,6 @@ export type PictureEnv = Pick<Env, "DB" | "DEPLOYMENT"> &
 /** Work that may finish after the answer is sent: the Worker's `waitUntil`. */
 export type Keep = (work: Promise<unknown>) => void;
 
-/** Where R2 keeps a picture: cards/, which the bucket's lifecycle rule empties of what is 30 days old, or sheets/,
-    which it never empties. */
-export type Folder = "cards" | "sheets";
-
 export interface Picture {
   /** What was asked for, as the usage counts say it: a still is an effect's first frame, which a page paints before
       the effect plays (still.ts). */
@@ -41,11 +35,11 @@ export interface Picture {
   type?: "png" | "webp";
   /** The site's day a drawing counts against in place of its asker's and the large pictures': a still's own. */
   day?: LimitCheck;
-  /** A share card: kept in R2 under cards/, and the site's card stands in when it cannot be drawn. */
+  /** A share card: kept in R2, and the site's card stands in when it cannot be drawn. */
   branded: boolean;
-  /** Kept in R2 in this folder, with nothing standing in: a sheet, which crawlers ask for at its page's address, so a
-      deploy or a cold data center reads it rather than drawing it again. */
-  kept?: Folder;
+  /** Kept in R2 as a card is, with nothing standing in: a collection's sheet, which crawlers ask for at its page's
+      address, so a deploy or a cold data center reads it rather than drawing it again. */
+  kept?: boolean;
   /** A palette's own picture: the address of its SVG in the same view and size, which stands in while drawing is off. */
   svg?: string;
   /** Everything the pixels depend on, in order: the key is their hash, so one picture has one key. */
@@ -167,7 +161,7 @@ export async function answerPicture(
   if (request.method === "HEAD") return new Response(null, { headers });
   const store =
     (picture.branded || picture.kept) && env.DEPLOYMENT !== "preview" ? env.UPLOADS : undefined;
-  const name = `${picture.kept ?? "cards"}/${CARD_VERSION}/${hash}.${type}`;
+  const name = `cards/${CARD_VERSION}/${hash}.${type}`;
   const kept = await store?.get(name).catch(() => null);
   if (kept) {
     countUsage(env, "image", picture.kind, "cache");

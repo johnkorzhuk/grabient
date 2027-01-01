@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.hoisted(() => Object.assign(globalThis, { __BUILD_ID__: "b1" }));
 
@@ -493,11 +493,8 @@ describe("an old grabient.com link", () => {
     expect(asked).toHaveLength(1);
   });
 
-  /* A limiter whose day of fits is spent, and whose other limits have room: the site's ceilings count the page an
-     unfitted link gets (ceiling.ts), and none of their sampled points is drawn here. */
-  afterEach(() => vi.restoreAllMocks());
+  /* a limiter whose day of fits is spent, and whose other limits have room */
   const fitsSpent = () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5);
     const answer = (refused: boolean) =>
       Response.json(
         { success: !refused, limit: 1, remaining: 0, reset: Date.now() / 1000 + 60, results: [] },

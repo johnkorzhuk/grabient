@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/palettes")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        // the record loads with the first list asked for, as the ceiling loads it: no first-request chunk holds it
+        // the record loads with the first list asked for: no first-request chunk holds it
         const { freshFor, listQueryOf, listTtl, publicList } = await import(
           "../../server/gallery/cache.ts"
         );

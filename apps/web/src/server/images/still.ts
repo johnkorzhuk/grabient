@@ -28,7 +28,7 @@ export async function stillAnswer(
       kind: "still",
       type: "webp",
       branded: false,
-      kept: "cards",
+      kept: true,
       day: ["still-day", "stillRenderDaily"],
       parts: [STILL_DRAWING, angle, shape, colors],
       width: STILL_SIZE,

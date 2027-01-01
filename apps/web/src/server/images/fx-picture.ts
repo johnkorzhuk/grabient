@@ -42,7 +42,7 @@ export async function fxPictureAnswer(
       kind: "still",
       type: "webp",
       branded: false,
-      kept: "cards",
+      kept: true,
       day: ["fx-still-day", "fxStillRenderDaily"],
       parts: [
         `fx-picture-${FX_PICTURE_VERSION}`,

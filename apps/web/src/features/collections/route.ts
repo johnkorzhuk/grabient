@@ -4,7 +4,6 @@ import type { QueryClient } from "@tanstack/solid-query";
 import { redirect } from "@tanstack/solid-router";
 import { createIsomorphicFn } from "@tanstack/solid-start";
 import { getRequest } from "@tanstack/solid-start/server";
-import { sentFrame } from "../../app/build-watch.ts";
 import type { FramedData } from "../../app/shell.ts";
 import { DEFAULT_FRAME } from "../../lib/orders.ts";
 import { type CollectionFacts, type Page, pageHead, paletteAddress } from "../../lib/page-meta.ts";
@@ -185,34 +184,11 @@ export async function loadCollection(
     };
   }
   if (here) return { status: 404, robots: "noindex,follow", signedOut: noSession() };
-  if (!isServer) {
-    // a document the server did not send as the frame loads the address whole each time, as the server answers it
-    if (at.preload || sentFrame() === false || reloadsWhole(at.publicHref))
-      throw redirect({ href: at.publicHref, reloadDocument: true });
-    return { status: 404, robots: "noindex,follow" };
-  }
+  if (!isServer) throw redirect({ href: at.publicHref, reloadDocument: true });
   throw redirect({
     href: localHref(wordsSearch(at.slug, at.order, at.searchStr)),
     statusCode: 302
   });
-}
-
-const RELOADS_APART_MS = 10_000;
-const RELOADED = "grabient-collection-reloaded";
-
-/* Whether the frame, which found nothing at a one-segment address, loads it whole: once in ten seconds for an address,
-   noted in sessionStorage, and never without the note. The server answers what lives there now, but past the site's
-   ceiling that may be the frame again, from a read of the collection a moment older than the browser's. */
-function reloadsWhole(href: string): boolean {
-  try {
-    const [at, last] = (sessionStorage.getItem(RELOADED) ?? "").split("\n");
-    if (last === href && Date.now() - Number(at) < RELOADS_APART_MS) return false;
-    sessionStorage.setItem(RELOADED, `${Date.now()}\n${href}`);
-    return true;
-  } catch {
-    // a frame that keeps no note would load the address whole again each time
-    return false;
-  }
 }
 
 /* A list this tab read holds the collection's summary: its page shows it at once, provisional and never fresh, while

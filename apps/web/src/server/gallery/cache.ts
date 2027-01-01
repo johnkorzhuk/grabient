@@ -123,10 +123,9 @@ async function record(key: Request, query: ListQuery): Promise<KeptPage | null> 
 const fresh = (page: AnsweredPage, query: ListQuery) =>
   Date.now() - page.fetchedAt < listTtl(query.sort) * 1000;
 
-/** A public list page from the record cache, or from the database through `list`, which its callers hand in: the
-    ceiling loads this module on demand (ceiling.ts), and a start module it imported would leave the chunk it shares.
-    Its palettes' kept names go to the cards that say them, through `list` too. `keep` holds the request open for the
-    copy kept. */
+/** A public list page from the record cache, or from the database through `list`, which its callers hand in, so this
+    module, loaded on demand, pulls no start module into a chunk of its own. Its palettes' kept names go to the cards
+    that say them, through `list` too. `keep` holds the request open for the copy kept. */
 export async function publicList(
   env: Pick<Env, "DB">,
   request: Request,
@@ -157,12 +156,4 @@ export async function publicList(
     keep(cache.put(key, kept).catch(() => {}));
   }
   return answered(page);
-}
-
-/** Whether the record cache holds the list API's page at `url` fresh, which it answers from with no database read:
-    no work for the site's ceilings to count (ceiling.ts). */
-export async function listHeld(url: URL): Promise<boolean> {
-  const query = listQueryOf(url.searchParams);
-  const page = await record(recordKey(url.origin, query), query);
-  return !!page && fresh(page, query);
 }

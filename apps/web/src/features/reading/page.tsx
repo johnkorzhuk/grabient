@@ -18,7 +18,6 @@ import {
   Show,
   untrack
 } from "solid-js";
-import { sentFrame } from "../../app/build-watch.ts";
 import { offline } from "../../app/connection.ts";
 import { takeEarly } from "../../app/early.ts";
 import { needed } from "../../app/needed.ts";
@@ -144,11 +143,6 @@ const pictured = (search: Record<string, unknown>): boolean => {
 const asksLife = (page: Reading, search: Record<string, unknown>): boolean =>
   page.host.querySelector("main[data-wake]") !== null || pictured(search);
 
-/* The app's frame stands where the server just refused to draw this page (server/ceiling.ts), and would refuse its
-   document again: the browser draws it from its data, as the frame is sent for. A page has stood here by the next. */
-let stood = false;
-const refused = (): boolean => !stood && !!sentFrame();
-
 /** The browser's side of a loader: the page's own document, or the live page where it has to be alive. */
 export const loadReading =
   (live: () => Promise<Live>) =>
@@ -156,7 +150,7 @@ export const loadReading =
     const { location } = at;
     const asked = location.search as Record<string, unknown>;
     let since = 0;
-    if ((!account() || offline()) && !pictured(asked) && !refused()) {
+    if ((!account() || offline()) && !pictured(asked)) {
       const now = Date.now();
       try {
         const [path = "", search = ""] = location.publicHref.split(/(?=\?)/);
@@ -205,7 +199,6 @@ export const readingPage: (live: () => Promise<Live>) => () => Element = live =>
   const router = useRouter();
   const at = () => [placeOf(location()), entryOf(location())] as const;
   const first = firstReading(...untrack(at));
-  stood = true;
   /* The page the entry has of its own, as it was left, else the one its loader read, which may be one read ahead of a
    press the reader never made. It stays while its address changes in place, and until the next one's page has come */
   const shown = createMemo((was?: { by: Read; page: Reading | null }) => {

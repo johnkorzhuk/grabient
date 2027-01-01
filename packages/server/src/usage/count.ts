@@ -20,9 +20,6 @@ import type { Env } from "../env.ts";
      visit         what (landing, load, framed, use, search), page, language, country, device, browser, system, network,
                    signals, referrer, source, medium, campaign, visitor: a page a browser loaded, or a palette used or
                    a search made on one, under its visitor's code as its index
-     render        what (page, data), lane (anyone, verified, signed-in, http3, preview), answer (drawn, watch,
-                   stand-in, unmetered), the kind of page or of data: work no cache held, as the site's ceilings met it
-                   (apps/web/src/server/ceiling.ts), one answer in twenty, weighted 20 in its double
      press         the slowest press of a page's visit (apps/web/src/server/slow-press): page, phase (start, moved,
                    settled), kind (pointer, keyboard), what was pressed, how long it took as a band, device, browser,
                    system, country, memory, cores, the script of the longest frame it waited on, and how many presses
@@ -43,8 +40,7 @@ export type UsageEvent =
   | "failure"
   | "visit"
   | "press"
-  | "ga4"
-  | "render";
+  | "ga4";
 
 const BLOB_MAX = 96;
 

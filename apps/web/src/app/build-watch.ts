@@ -12,16 +12,8 @@ const buildOf = (entry: PerformanceEntry | undefined) =>
     timing => timing.name === "build"
   )?.description ?? "";
 
-/* what answered with this page */
-const ownAnswer = () =>
-  performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-/* its build */
-const ownBuild = () => buildOf(ownAnswer());
-
-/** Whether the server sent this document as the app's frame, past the site's ceiling (server/ceiling.ts), whose answer
-    names it so, for the browser to draw its page into; undefined in a browser that does not say. */
-export const sentFrame = (): boolean | undefined =>
-  ownAnswer()?.serverTiming?.some(timing => timing.name === "frame");
+/* the build that answered with this page */
+const ownBuild = () => buildOf(performance.getEntriesByType("navigation")[0]);
 
 /** Whether the Worker has answered from another build than this page's. */
 export const newerBuild = () => newer;

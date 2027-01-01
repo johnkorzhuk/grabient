@@ -15,8 +15,6 @@ import { PAUSED } from "@grabient/server/flags/flags.ts";
 import { clientAddress } from "@grabient/server/limits/address.ts";
 import { checkLimits } from "@grabient/server/limits/check.ts";
 import { countUsage } from "@grabient/server/usage/count.ts";
-import { isCollectionSlug } from "../features/collections/address.ts";
-import { wordsSearch } from "../features/collections/params.ts";
 import { BUILD } from "../lib/build.ts";
 import { NO_STORE } from "../lib/cache.ts";
 import { TRACKING_PARAM } from "../lib/links.ts";
@@ -24,7 +22,6 @@ import { PRODUCTION_ORIGIN } from "../lib/page-meta.ts";
 import { json, redirect, withHeaders } from "../lib/responses.ts";
 import { cacheKey } from "./cache-keys.ts";
 import { canonicalRedirect, sameButOrder } from "./canonical.ts";
-import { collectionVisibility } from "./collections/read.ts";
 import { isCrawler, isLinkPreview, sortsQuery } from "./crawlers.ts";
 import { edgeCached, keepFor } from "./edge-cache.ts";
 import { addressParams } from "./files/address.ts";
@@ -32,17 +29,13 @@ import { countFile } from "./files/count.ts";
 import { siteCard } from "./images/serve.ts";
 import { readyLocale } from "./languages.ts";
 import {
-  ceilingPath,
   connectPath,
   consentPath,
   listingPath,
   methodsPath,
   privatePath,
   publicFile,
-  searchJsonPath,
-  searchPicturePath,
   serverFunctionPath,
-  suggestionPath,
   uncachedPath
 } from "./paths.ts";
 import { AGENT_SEARCH_PATH } from "./seo/agent-search.ts";
@@ -61,29 +54,13 @@ import { countPage } from "./visits/count.ts";
    5. An address of the MCP server or the authorization server is the app's to answer as it stands. A private one is
       answered directly and never kept; every other GET goes through the edge cache. An old link no map holds is
       answered there with its fit (seo/legacy-fit.ts). A list, a search or the home that no cache holds reads the
-      database or runs the search: an address may make sixty of those a minute. Every page, address no route serves
-      and read of the lists' and searches' data that no cache holds counts against the site's ceilings, past which
-      something stands in while an admin has draw-past-ceiling off (ceiling.ts).
+      database or runs the search: an address may make sixty of those a minute.
    6. The headers every answer carries.
    7. A page a browser loaded for a reader is counted as a visit, after its answer (visits/visits.ts).
    Everything after step 3 reads the path without the language, and every address handed out gets it back. */
 
 /** What answers behind the pipeline: Start, and ahead of it the MCP and authorization servers (server.ts). */
 export type App = (request: Request) => Promise<Response>;
-
-/* What the site's ceilings read of an address and of a collection, handed to them with the work (ceiling.ts): a module
-   their own chunk imported would leave the start chunk it shares for one of its own, which each isolate loads apart. */
-const CEILING_READS = {
-  ceilingPath,
-  collectionVisibility,
-  isCollectionSlug,
-  listingPath,
-  searchJsonPath,
-  searchPicturePath,
-  suggestionPath,
-  wordsSearch
-};
-export type CeilingReads = typeof CEILING_READS;
 
 const PRODUCTION_HOSTS = new Set(["grabient.com", "www.grabient.com"]);
 /** The partner that embeds the site may frame its public pages. */
@@ -188,29 +165,6 @@ async function route(
   const page = isPagePath(path);
   const address = path + url.search;
   const at = (to: string, language = locale) => new URL(localizePath(to, language), url).toString();
-  /* What stands in for work no cache holds past the site's ceilings (ceiling.ts), or null: drawn. It loads on demand,
-     for work it counts alone, and anything that fails in it draws the work. `refused` is the wait of an address past
-     its listings' minute. */
-  const ceiling = (refused?: number): Promise<Response | null> | null =>
-    env.DEPLOYMENT === "development" || !env.RATE_LIMITER || !ceilingPath(path, url.searchParams)
-      ? null
-      : import("./ceiling.ts")
-          .then(c =>
-            c.ceiling({
-              env,
-              ctx,
-              sent,
-              request,
-              url,
-              path,
-              locale,
-              app,
-              refused,
-              reads: CEILING_READS
-            })
-          )
-          .catch(() => null);
-
   // an empty first segment is no address of the site's, which a URL reads as another host (//host/path), and the app
   // has no server functions for Start's endpoint to call
   if (path.startsWith("//") || serverFunctionPath(path)) {
@@ -307,8 +261,7 @@ async function route(
   }
   if (connectPath(path)) return app(request);
   // counted here: an account's pages and the old analytics beacon's address, which no route serves; no private API
-  if (privatePath(path))
-    return withHeaders((read && (await ceiling())) || (await answer(request, app)), NO_STORE);
+  if (privatePath(path)) return withHeaders(await answer(request, app), NO_STORE);
   countFile(env, request, path);
   // an old page the Worker does not fit is the app's to answer, whose page the reader's browser fits, and an old card
   // is the site's card, never a blank preview; under `vite dev` nothing is kept
@@ -318,9 +271,7 @@ async function route(
     const fit = async () => {
       const redirect = await fittedRedirect(env, request, old, at);
       fitted = redirect !== null;
-      return (
-        redirect ?? (old.card ? siteCard(request) : ((await ceiling()) ?? answer(request, app)))
-      );
+      return redirect ?? (old.card ? siteCard(request) : answer(request, app));
     };
     if (env.DEPLOYMENT === "development") return fit();
     /* a fitted 301 outlives a deploy under the fit's key, so a crawler's walk of old links is fitted once; the page or
@@ -337,9 +288,7 @@ async function route(
   // under `vite dev` nothing is kept or counted: a page kept from before an edit would hydrate against the edited code
   if (!read || env.DEPLOYMENT === "development") return answer(request, app);
   const render = async () =>
-    (listingPath(path) && (await overListing(env, request, ceiling))) ||
-    (await ceiling()) ||
-    answer(request, app);
+    (listingPath(path) && (await overListing(env, request))) || answer(request, app);
   /* a link preview of an animated SVG, the bands' or an effect's, gets a page of its own (files/preview.ts), which no
      cache keeps or answers */
   const asked = addressParams(url.searchParams);
@@ -371,21 +320,13 @@ function splitTracking(search: string): { rest: string; tracking: string } {
   return { rest: rest.length ? `?${rest.join("&")}` : "", tracking: tracking.join("&") };
 }
 
-/** The refusal of a list, a search or the home past the address's sixty reads a minute in this isolate, or null: a
-    page's is what stands in past the ceiling, where one does. */
-async function overListing(
-  env: Env,
-  request: Request,
-  ceiling: (refused?: number) => Promise<Response | null> | null
-): Promise<Response | null> {
+/** The refusal of a list, a search or the home past the address's sixty reads a minute in this isolate, or null. */
+async function overListing(env: Env, request: Request): Promise<Response | null> {
   const counted = await checkLimits(env, [
     [`list-miss:${clientAddress(request) ?? "local"}`, "listMiss"]
   ]);
   if (counted?.success) return null;
-  return (
-    (await ceiling(60)) ??
-    json({ error: msg("Too many requests. Try again later.") }, { status: 429 })
-  );
+  return json({ error: msg("Too many requests. Try again later.") }, { status: 429 });
 }
 
 /** A browser's page navigation from outside the site: a search result, another site, a typed address or a bookmark.

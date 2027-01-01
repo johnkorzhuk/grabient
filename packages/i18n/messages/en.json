@@ -1604,12 +1604,6 @@
       "apps/web/src/features/newsletter/NewsletterPage.tsx:157"
     ]
   },
-  "Draw every page and list for every reader past the site's ten-minute ceilings. When off, past them, readers who aren't signed in get the page drawn in their browser, and crawlers Cloudflare verifies are always drawn.": {
-    "note": "Admin: line under Pages past the ceiling. When off, a reader who isn't signed in gets the app's empty frame, and their browser draws the page into it. Cloudflare is a company's name.",
-    "refs": [
-      "apps/web/src/features/account/settings/flags.ts:92"
-    ]
-  },
   "Draw share cards and PNG files on the server. When off, links show the site's card.": {
     "note": "Admin: line under Share images.",
     "refs": [
@@ -3094,9 +3088,9 @@
       "apps/web/src/server/newsletter/routes.ts:132",
       "apps/web/src/server/newsletter/routes.ts:136",
       "apps/web/src/server/newsletter/routes.ts:65",
-      "apps/web/src/server/pipeline.ts:217",
-      "apps/web/src/server/pipeline.ts:239",
-      "apps/web/src/server/pipeline.ts:250"
+      "apps/web/src/server/pipeline.ts:171",
+      "apps/web/src/server/pipeline.ts:193",
+      "apps/web/src/server/pipeline.ts:204"
     ]
   },
   "Not in the gallery or a collection": {
@@ -3393,12 +3387,6 @@
       "apps/web/src/features/collections/CollectionsPage.tsx:403",
       "apps/web/src/features/gallery/Home.tsx:271",
       "apps/web/src/features/gallery/Palettes.tsx:349"
-    ]
-  },
-  "Pages past the ceiling": {
-    "note": "Admin feature switch: drawing every page on the server once the site has drawn as many as it allows in ten minutes. The ceiling is that allowance.",
-    "refs": [
-      "apps/web/src/features/account/settings/flags.ts:91"
     ]
   },
   "Palette": {
@@ -4335,8 +4323,7 @@
       "apps/web/src/app/Shell.tsx:166",
       "apps/web/src/features/account/settings/Profile.tsx:288",
       "apps/web/src/lib/page-meta.ts:522",
-      "apps/web/src/lib/page-meta.ts:640",
-      "apps/web/src/server/ceiling.ts:533"
+      "apps/web/src/lib/page-meta.ts:640"
     ]
   },
   "Saved palettes for {query}": {
@@ -4429,7 +4416,6 @@
   "Search is busy. Try again later.": {
     "note": "Error: the site's daily search budget is spent.",
     "refs": [
-      "apps/web/src/server/ceiling.ts:428",
       "apps/web/src/server/search/model.ts:221"
     ]
   },
@@ -4967,7 +4953,7 @@
       "apps/web/src/lib/query.ts:141",
       "apps/web/src/server/editor/facts.ts:135",
       "apps/web/src/server/gallery/credit.ts:120",
-      "apps/web/src/server/pipeline.ts:154"
+      "apps/web/src/server/pipeline.ts:131"
     ]
   },
   "Sources by month": {
@@ -5758,9 +5744,7 @@
     "refs": [
       "apps/web/src/lib/query.ts:71",
       "apps/web/src/routes/api/saved.ts:28",
-      "apps/web/src/server/ceiling.ts:429",
-      "apps/web/src/server/ceiling.ts:476",
-      "apps/web/src/server/pipeline.ts:387"
+      "apps/web/src/server/pipeline.ts:330"
     ]
   },
   "Too many searches. Try again in a moment.": {

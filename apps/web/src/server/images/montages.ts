@@ -12,14 +12,7 @@ import { json } from "../../lib/responses.ts";
 import { addressParams, type Saved, viewAt } from "../files/address.ts";
 import { MONTAGE_PALETTES } from "./montage-address.ts";
 import { drawSheet, drawWedges, lookOf, sheetRow } from "./paint.ts";
-import {
-  answerPicture,
-  drawingPaused,
-  type Folder,
-  failure,
-  type Keep,
-  type PictureEnv
-} from "./serve.ts";
+import { answerPicture, drawingPaused, failure, type Keep, type PictureEnv } from "./serve.ts";
 import { sheetSvg } from "./sheet-svg.ts";
 import { CARD, montageSize, SHEET } from "./size.ts";
 
@@ -176,13 +169,12 @@ const drawnRow = ({ palette, view }: ReturnType<typeof sheetRows>[number]) =>
 
 /** A sheet's answer: refused while drawing is off, as a montage is, else its palettes read once per `key` in this
     isolate and the first eight drawn as rows, each as it was saved: a search's first eight, or the eight that show a
-    collection best (answers.ts). It is kept in R2 under `folder`. */
+    collection best (answers.ts). */
 export async function sheetAnswer(
   request: Request,
   env: PictureEnv,
   key: string,
   read: () => Promise<MontagePalette[]>,
-  folder: Folder,
   keep: Keep
 ): Promise<Response> {
   const paused = await drawingPaused(request, env, { branded: false });
@@ -196,7 +188,7 @@ export async function sheetAnswer(
     {
       kind: "sheet",
       branded: false,
-      kept: folder,
+      kept: true,
       parts: [
         SHEET_DRAWING,
         shown.map(({ seed, view }) => [seed, view.style, view.steps, view.angle]),

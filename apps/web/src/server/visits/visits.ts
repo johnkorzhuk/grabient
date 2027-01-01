@@ -180,9 +180,7 @@ export function pageVisit(
 ): Visit | null {
   if (request.method !== "GET" || !isPagePath(path)) return null;
   const html = answered.headers.get("Content-Type")?.startsWith("text/html");
-  // the app's frame past the site's ceiling (ceiling.ts), which the browser draws the page into, is the page's visit
-  const shell = answered.headers.get("X-Grabient-Cache") === "SHELL";
-  if (!((answered.status === 200 || shell) && html) && answered.status !== 304) return null;
+  if (!(answered.status === 200 && html) && answered.status !== 304) return null;
   if (!navigated(request)) return null;
   const url = new URL(request.url);
   const page = pageKind(path, url.searchParams);

@@ -388,66 +388,24 @@ describe("a collection page's loader", () => {
   });
 });
 
-describe("a collection page's loader in a browser, where nothing lives", () => {
-  const at = (preload?: boolean) => ({
+describe("a collection page's loader in a browser", () => {
+  const at = () => ({
     slug: "ocean-depths",
     order: "popular" as const,
     searchStr: "",
-    publicHref: "/ocean-depths",
-    preload
+    publicHref: "/ocean-depths"
   });
-  const load = (preload?: boolean) =>
-    loadCollection(
-      cacheOf({ "collection ocean-depths": { doc: null, fetchedAt: 0 } }),
-      at(preload)
-    );
   const reload = { redirect: { href: "/ocean-depths", reloadDocument: true } };
-  const NOW = Date.UTC(2026, 9, 30, 12);
-  /** The document's own answer as the browser read it, which names the app's frame in Server-Timing. */
-  const answered = (framed: boolean) =>
-    vi
-      .spyOn(performance, "getEntriesByType")
-      .mockReturnValue([
-        { serverTiming: [...(framed ? [{ name: "frame" }] : []), { name: "build" }] }
-      ] as unknown as PerformanceEntryList);
-
   beforeEach(() => {
     request.server = false;
-    const noted = new Map<string, string>();
-    vi.stubGlobal("sessionStorage", {
-      getItem: (key: string) => noted.get(key) ?? null,
-      setItem: (key: string, value: string) => void noted.set(key, value)
-    });
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
   });
   afterEach(() => {
     request.server = true;
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
-  test("loads the address whole each time in a document the server drew for the address it was loaded at", async () => {
-    answered(false);
-    await expect(load()).rejects.toEqual(reload);
-    vi.setSystemTime(NOW + 5000);
-    await expect(load()).rejects.toEqual(reload);
-  });
-
-  test("loads it whole once in ten seconds in the app's frame, and in between says nothing is here", async () => {
-    answered(true);
-    await expect(load()).rejects.toEqual(reload);
-    vi.setSystemTime(NOW + 5000);
-    expect(await load()).toEqual({ status: 404, robots: "noindex,follow" });
-    vi.setSystemTime(NOW + 16_000);
-    await expect(load()).rejects.toEqual(reload);
-  });
-
-  test("leaves no note of a read ahead of a press, which the press then loads whole", async () => {
-    answered(true);
-    await expect(load(true)).rejects.toEqual(reload);
-    await expect(load()).rejects.toEqual(reload);
+  test("loads an address where nothing lives whole, as the server answers it", async () => {
+    const cache = cacheOf({ "collection ocean-depths": { doc: null, fetchedAt: 0 } });
+    await expect(loadCollection(cache, at())).rejects.toEqual(reload);
   });
 
   test("shows what the list knows of a collection whose read ahead of the press failed, as of one not read yet", async () => {
@@ -488,39 +446,5 @@ describe("a collection page's loader in a browser, where nothing lives", () => {
     await expect(loadCollection(cache, woken)).rejects.toEqual(reload);
     expect(await loadCollection(cache, { ...woken, private: true })).toMatchObject({ status: 404 });
     expect(cache.getQueryData(["collection", "ocean-depths"])).toMatchObject({ private: true });
-  });
-
-  test.each([
-    [
-      "throws",
-      () => ({
-        getItem: () => {
-          throw new Error("The operation is insecure.");
-        },
-        setItem: () => {
-          throw new Error("The operation is insecure.");
-        }
-      })
-    ],
-    ["is not there", () => null]
-  ])(
-    "says nothing is here at once in the app's frame where sessionStorage %s",
-    async (_, storage) => {
-      answered(true);
-      vi.stubGlobal("sessionStorage", storage());
-      for (const at of [0, 1000, 2000]) {
-        vi.setSystemTime(NOW + at);
-        expect(await load()).toEqual({ status: 404, robots: "noindex,follow" });
-      }
-    }
-  );
-
-  test("loads it whole once in ten seconds where the browser does not say whether the server sent the frame", async () => {
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      {}
-    ] as unknown as PerformanceEntryList);
-    await expect(load()).rejects.toEqual(reload);
-    vi.setSystemTime(NOW + 1000);
-    expect(await load()).toEqual({ status: 404, robots: "noindex,follow" });
   });
 });

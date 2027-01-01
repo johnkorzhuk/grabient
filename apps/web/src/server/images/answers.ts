@@ -127,11 +127,11 @@ const collectionSheetRows =
     return representatives(held, SHEET_PALETTES).map(i => held[i]);
   };
 
-/** A public collection's sheet, kept for good: its page shows it. */
+/** A public collection's sheet. */
 function collectionSheetAnswer(request: Request, env: PictureEnv, keep: Keep, slug: string) {
   const changed = changedOf(request);
   const key = collectionSheetKey(slug, changed);
-  return sheetAnswer(request, env, key, collectionSheetRows(env, slug, changed), "sheets", keep);
+  return sheetAnswer(request, env, key, collectionSheetRows(env, slug, changed), keep);
 }
 
 /** /{slug}.svg and /@{handle}/{slug}.svg: a public collection's sheet as SVG, titled with the collection's title. */
@@ -183,7 +183,7 @@ export function searchPictureAnswer(
   const search = searchFirst(request, env);
   if (!search) return json({ error: "Invalid search query." }, { status: 400 });
   if (!branded && SEARCH_SHEET.test(pathOf(request))) {
-    return sheetAnswer(request, env, search.key, search.read, "cards", keep);
+    return sheetAnswer(request, env, search.key, search.read, keep);
   }
   return montageAnswer(request, env, branded, search.key, search.read, keep);
 }
