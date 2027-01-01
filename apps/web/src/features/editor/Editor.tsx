@@ -26,13 +26,18 @@ import { announce } from "@grabient/ui/announce.ts";
 import { BackToTop } from "@grabient/ui/BackToTop.tsx";
 import { Button } from "@grabient/ui/Button.tsx";
 import { keepKeyboard } from "@grabient/ui/dismiss.ts";
-import { FormatStrip, type StripMaking, SWATCH_CHIPS } from "@grabient/ui/FormatStrip.tsx";
+import {
+  type Format,
+  FormatStrip,
+  type StripMaking,
+  SWATCH_CHIPS
+} from "@grabient/ui/FormatStrip.tsx";
 import { createFlashGuard } from "@grabient/ui/flash.ts";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { keyRow } from "@grabient/ui/keymap.ts";
 import { matches, rowKeys, typing } from "@grabient/ui/keys.ts";
 import { Like } from "@grabient/ui/Like.tsx";
-import { createLive, createMedia, printing } from "@grabient/ui/live.ts";
+import { createLive, printing } from "@grabient/ui/live.ts";
 import { reducesNow } from "@grabient/ui/motion.ts";
 import { bandOf, PaletteSheet } from "@grabient/ui/PaletteSheet.tsx";
 import { phrased } from "@grabient/ui/phrases.tsx";
@@ -110,7 +115,7 @@ import {
   SheetPart,
   SidePart
 } from "./page.ts";
-import { pressed } from "./pressed.ts";
+import { createFormats, pressed } from "./pressed.ts";
 import { createRest, type Rest } from "./rest.ts";
 import { createReturn } from "./return.ts";
 import { StaticPart } from "./StaticPalette.tsx";
@@ -118,6 +123,7 @@ import { createPaletteSave, type PaletteSave } from "./save.ts";
 import {
   clipAddress,
   effectCopyFormats,
+  NO_IMAGE_CLIPBOARD,
   NO_VIDEO_HERE,
   STRIP_COPY,
   STRIP_FILES,
@@ -125,7 +131,6 @@ import {
   stageLinkFormats,
   type Taken
 } from "./taken.ts";
-import { createTakes } from "./takes.ts";
 import { createNear, trail } from "./trail.ts";
 
 /* The editor, at a palette's address. A side that never leaves the window holds the controls: the keyframes, then
@@ -168,6 +173,16 @@ const SaveSelection = lazy(() =>
 const SHEET_CODE_MS = 3000;
 /* how soon after a press that turned the palette its new name is the press's to say: a page's undo lands later */
 const TURN_SAID_MS = 1500;
+/** Whether the window answers a media query, followed while the calling component is mounted: no until the page is
+    live, since the server that drew it knows no window. */
+function createMedia(query: string, live: () => boolean) {
+  const media = isServer ? null : matchMedia(query);
+  const [matches, setMatches] = createSignal(!!media?.matches);
+  const follow = (event: MediaQueryListEvent) => setMatches(event.matches);
+  media?.addEventListener("change", follow);
+  onCleanup(() => media?.removeEventListener("change", follow));
+  return () => live() && matches();
+}
 
 /** A part of the page whose code comes after the first screen's: there at once where the browser has its code and a
     reader is to see it whole (`now`), else in its turn once `wanted` says so, ahead of the parts out of the window where
@@ -372,7 +387,7 @@ export default function Editor(props: { data: PaletteData; first: PaletteData })
   createEffect(
     () => {
       const data = props.data;
-      const late = data.facts ? undefined : factsOf(data.page.seed);
+      const late = data.facts || data.page.generator ? undefined : factsOf(data.page.seed);
       return late?.written ? paletteTitle(data.page, late) : undefined;
     },
     title => {
@@ -459,9 +474,11 @@ export default function Editor(props: { data: PaletteData; first: PaletteData })
   /* the server's heading is the page's while its palette, style, steps and effect are: a written title names the
      palette drawn as it was saved, which a turn of its angle leaves standing, and its colors' name says the style or
      the effect it is drawn as, the glass over an address that names none too. A page the server drew is called as its
-     address is until this browser's own choice of effect is known. */
+     address is until this browser's own choice of effect is known. The generator's is no palette's: an undo back to its
+     gradient is at the palette's address, under the palette's name. */
   const heading = () => {
     if (
+      first.page.generator ||
       told.seed() !== first.page.seed ||
       told.style() !== first.page.view.style ||
       told.steps() !== first.page.view.steps
@@ -471,9 +488,22 @@ export default function Editor(props: { data: PaletteData; first: PaletteData })
     const kind = told.effects.known() ? told.effects.kind() : named;
     return kind === named ? first.heading : kind === "glass" ? first.laid : undefined;
   };
+  /* at the generator's address the page is the generator's until the gradient, or how it is drawn, is changed */
+  const generating = () => {
+    const { generator, seed, view } = props.data.page;
+    return (
+      !!generator &&
+      told.seed() === seed &&
+      told.style() === view.style &&
+      told.steps() === view.steps &&
+      !told.effects.kind()
+    );
+  };
   /* the name the page shows for the palette, read once a change by the sheet's name row, the picture's caption and the
      press to palettes like it */
-  const name = createMemo(() => paletteName(told, heading(), facts()));
+  const name = createMemo(() =>
+    generating() ? t("Gradient generator") : paletteName(told, heading(), facts())
+  );
   /* Both names a page may have while it does not know whether its reader plays the glass over an address that names no
      style: the styles choose one before the first paint, as they choose the picture, so the name and the room it takes
      are right from there on. */
@@ -1095,11 +1125,40 @@ function Stage(
       setSizePeek(undefined);
     };
   });
-  const { copy, link, download } = createTakes({
-    live: props.live,
-    taken: () => props.taken(props.stage),
-    used: (action, format) => props.used(action, format)
-  });
+  const formats = createFormats(props.live);
+  const copy = async (f: Format) => {
+    try {
+      const take = props.taken(props.stage);
+      await formats(made => made.copyFormat(f, take));
+      props.used("copy", f);
+      return true;
+    } catch (error) {
+      toast(
+        error instanceof Error && error.message === NO_IMAGE_CLIPBOARD
+          ? t("Images can't be copied here.")
+          : t("Couldn't copy the palette.")
+      );
+      return false;
+    }
+  };
+  const link = async (f: Format) => {
+    try {
+      const take = props.taken(props.stage);
+      await formats(made => made.copyLink(f, take));
+      props.used("copy", `link:${f}`);
+      return true;
+    } catch {
+      toast(t("Couldn't copy the palette."));
+      return false;
+    }
+  };
+  const download = (f: Format) => {
+    const take = props.taken(props.stage);
+    return formats(made => made.saveFormat(f, take)).then(
+      () => props.used("download", f),
+      () => toast(t("Couldn't download the file."))
+    );
+  };
   /* The effect's MP4, made in this browser as it is asked for: its making (video-download.ts) and its chip's ring
      (MakingIcon.tsx) come with the first press, never with the page. The chip shows how far along it is, and a press
      on it while it is made stops it, as the stage going does. A making is of the clip on the stage as the press found

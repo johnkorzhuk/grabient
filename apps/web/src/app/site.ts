@@ -66,7 +66,7 @@ export function navLinks(
     every page, which a search engine reads when it picks the links it shows under the site's result, and by which it
     knows what the generator's page is. */
 export function footerLinks(
-  current: "generator" | "privacy" | "mcp" | "about" | null,
+  current: "privacy" | "mcp" | "about" | null,
   stars: number | null,
   href: (to: string) => string
 ): FrameLink[] {
@@ -77,7 +77,7 @@ export function footerLinks(
     current: here
   });
   return marked([
-    own("/gradient-generator", t("Gradient generator"), current === "generator"),
+    own("/gradient-generator", t("Gradient generator")),
     own("/privacy", t("Privacy"), current === "privacy"),
     own("/mcp-server", "MCP", current === "mcp"),
     own("/about", t("About"), current === "about"),

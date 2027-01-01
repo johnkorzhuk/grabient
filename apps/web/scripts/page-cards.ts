@@ -6,13 +6,12 @@
    sends. The picture carries the wordmark at its top left, as every share card does. build-icons.ts draws each into
    public/{page}.png. */
 import { readFile } from "node:fs/promises";
-import { canonical } from "@grabient/engine/codec.ts";
-import { gradientCss, oklchOf } from "@grabient/engine/css.ts";
-import { sampleStops } from "@grabient/engine/curve.ts";
-import { anchorsFromHexes } from "@grabient/engine/spec.ts";
+import { oklchOf } from "@grabient/engine/css.ts";
+import { sampleLCH, sampleStops } from "@grabient/engine/curve.ts";
+import { C_MAX } from "@grabient/engine/palette.ts";
 import { ICONS, type IconName } from "@grabient/ui/icons.data.ts";
 import { color, font, radius, size, space } from "@grabient/ui/tokens.ts";
-import { FIRST } from "../src/features/generator/starts.ts";
+import { readEditorPage } from "../src/features/editor/address.ts";
 import { type AboutDraw, aboutDraw, cardPage, seeded } from "./about-card.ts";
 
 /** Each page's card: the file it is drawn into, and the seed of its palette's draw. The gradient generator's is the
@@ -120,25 +119,35 @@ function contactPane(hexes: readonly string[], theme: Theme) {
   };
 }
 
-/* The gradient generator: its two colors as fields, the styles as tiles, the one chosen ringed, and the press */
+/* The gradient generator: the editor's side, its colors as chips over the curves of their lightness, chroma and hue */
 function generatorPane(draw: AboutDraw, theme: Theme) {
   const c = color[theme];
-  const hexes = sampleStops(draw.palette, 12).map(s => s.hex);
-  const tile = (bg: string, on = false) =>
-    `<span class="tile${on ? " on" : ""}" style="background:${bg}"></span>`;
+  const P = draw.palette;
+  const at = Array.from({ length: 61 }, (_, i) => sampleLCH(P, i / 60));
+  const stops = sampleStops(P, 9)
+    .map((s, i) => `<stop offset="${i / 8}" stop-color="${s.hex}"/>`)
+    .join("");
+  const ends = sampleStops(P, P.anchors.length).map(s => s.hex);
+  const [W, H, R] = [456, 92, 8];
+  const plot = (axis: 0 | 1 | 2) => {
+    const values = at.map(lch => lch[axis]);
+    /* lightness and chroma over their whole ranges, hue from end to end */
+    const [lo, hi] =
+      axis === 2 ? [Math.min(...values), Math.max(...values)] : [0, axis ? C_MAX : 1];
+    const x = (i: number) => (R + (i / 60) * (W - 2 * R)).toFixed(1);
+    const y = (v: number) => (H - R - ((v - lo) / (hi - lo || 1)) * (H - 2 * R)).toFixed(1);
+    const line = values.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`).join("");
+    const dots = ends.map((hex, k) => {
+      const i = Math.round((k / (ends.length - 1)) * 60);
+      return `<circle cx="${x(i)}" cy="${y(values[i] ?? 0)}" r="6" fill="${hex}" stroke="${c.paper2}" stroke-width="2.5"/>`;
+    });
+    return `<svg class="plot" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ramp${axis}">${stops}</linearGradient></defs><path d="${line}L${x(60)} ${H}L${x(0)} ${H}Z" fill="url(#ramp${axis})" opacity="${axis === 2 ? 0 : 0.28}"/><path d="${line}" fill="none" stroke="url(#ramp${axis})" stroke-width="3" stroke-linecap="round"/>${dots.join("")}</svg>`;
+  };
   return {
-    html: `<div class="pair">${FIRST.map(hex => `<div class="field"><span class="dot" style="background:${hex}"></span><span class="grow mono end">${hex}</span></div>`).join("")}</div>
-<div class="tiles">${tile(gradientCss(hexes, "linearGradient", 135), true)}${tile(gradientCss(hexes, "radialGradient"))}${tile(gradientCss(hexes, "angularGradient", 0))}</div>
-<div class="code mono">linear-gradient(135deg in oklch, ${FIRST.join(", ")})</div>
-<div class="field main">${icon("code", 16)}CSS</div>`,
-    css: `.pair{display:grid;grid-template-columns:1fr 1fr;gap:${space.s3}px}
-.dot{width:22px;height:22px;border-radius:${radius.tight}px;box-shadow:${c.rim}}
-.end{text-align:end;color:${c.ink}}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:${space.s3}px}
-.tile{height:64px;border-radius:${radius.control}px;box-shadow:${c.rim}}
-.tile.on{box-shadow:${c.rim},0 0 0 2px ${c.ink}}
-.code{padding:${space.s3}px;border:${size.hairline}px solid ${c.edge};border-radius:${radius.control}px;background:${c.paper};color:${c.ink2};font-size:${font.fs2}px;line-height:1.7}
-.main{justify-content:center;border-color:transparent;background:${c.ink};color:${c.onInk};font-weight:${font.bold}}`
+    html: `<div class="chips">${ends.map(hex => `<span class="chip" style="background:${hex}"></span>`).join("")}</div>${plot(0)}${plot(1)}${plot(2)}`,
+    css: `.chips{display:flex;gap:${space.s3}px}
+.chip{flex:1;height:40px;border-radius:${radius.control}px;box-shadow:${c.rim}}
+.plot{display:block;width:100%;height:auto;border:${size.hairline}px solid ${c.edge2};border-radius:${radius.control}px;background:${c.paper2}}`
   };
 }
 
@@ -153,7 +162,7 @@ export async function pageCardHtml(
     page === "generator"
       ? {
           ...drawn,
-          palette: canonical(anchorsFromHexes(FIRST)!),
+          palette: readEditorPage("gradient-generator", new URLSearchParams())!.palette,
           style: "linearGradient",
           angle: 135
         }

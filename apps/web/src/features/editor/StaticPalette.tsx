@@ -44,6 +44,8 @@ function Words(props: { data: PaletteData }) {
           ...(size() ? { "aspect-ratio": `${size()?.width} / ${size()?.height}` } : {})
         }}
       />
+      {/* the generator's page says what it is for, in the words its result in a search has */}
+      <Show when={page().generator && props.data.meta}>{meta => <p>{meta().description}</p>}</Show>
       <p>{facts()}</p>
       <p>
         {t(
@@ -97,7 +99,9 @@ function Words(props: { data: PaletteData }) {
         <a href={`/${page().seed}.md${view()}`} rel={relTo(`/${page().seed}.md`)}>
           {t("Markdown")}
         </a>
-        <a href={localHref("/gradient-generator")}>{t("Gradient generator")}</a>
+        <Show when={!page().generator}>
+          <a href={localHref("/gradient-generator")}>{t("Gradient generator")}</a>
+        </Show>
         <a href={localHref("/about")}>{t("How it works")}</a>
       </p>
     </div>

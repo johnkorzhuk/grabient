@@ -416,16 +416,20 @@ export const aboutCard = (now = Date.now()) =>
     own pages hold an app's request or name an account in their addresses, which no metadata repeats. Privacy, Terms
     and the newsletter, whose issues are English, are indexed in English alone. */
 const FIXED = {
-  /* the page a search for a gradient generator is for: its title and its heading say the words, and it opens on the
-     tool. The home, a gallery, held those searches until Google's update of December 2026 (31 Dec 2026) */
+  /* the page a search for a gradient generator is for: its title and its heading say the words, and it is the editor, on
+     a gradient to begin with (features/editor/address.ts). The home, a gallery, held those searches until Google's
+     update of December 2026, and its title keeps the words "CSS Gradient Generator": this one takes the plain ones, which
+     more people say, 1.5 to 4 times as many by the source, and which brought five times the clicks that autumn
+     (1 Jan 2027) */
   generator: {
     path: "/gradient-generator",
-    title: msg("CSS Gradient Generator & Maker"),
+    title: msg("Gradient Generator & Maker: CSS, SVG, PNG"),
     description: msg(
       "Make a CSS gradient from 2 to 8 colors: linear, radial or angular, at any angle. Copy the CSS or save an SVG or PNG. Free, with no account."
     ),
     /* its share card (scripts/page-cards.ts) */
-    image: shareCard("gradient-generator.png")
+    image: shareCard("gradient-generator.png"),
+    imageAlt: msg("Gradient generator")
   },
   about: {
     path: "/about",
@@ -1290,7 +1294,7 @@ export function pageMeta(page: Page, origin = siteOrigin()): PageMeta {
             : t("{name} on Grabient", { name: t(fixed.title) });
       }
       if (page.kind === "generator") {
-        const name = t("CSS gradient generator");
+        const name = t("Gradient generator");
         meta.structuredData.push(
           {
             ...webApplication(origin, { name, path, description: meta.description }),

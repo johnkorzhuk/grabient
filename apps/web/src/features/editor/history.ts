@@ -4,7 +4,14 @@ import type { ParsedLocation, useRouter } from "@tanstack/solid-router";
 import { createEffect, onSettled, untrack } from "solid-js";
 import { rewriteQuietly } from "../../app/navigation.ts";
 import { TRACKING_PARAM } from "../../lib/links.ts";
-import { readSeedPage, type SeedPage, sameAddress, seedAddress, seedSearch } from "./address.ts";
+import {
+  readEditorPage,
+  readSeedPage,
+  type SeedPage,
+  sameAddress,
+  seedAddress,
+  seedSearch
+} from "./address.ts";
 import type { PaletteEditor } from "./editor.ts";
 import { searchReader } from "./page.ts";
 
@@ -55,7 +62,7 @@ const addressOf = (e: PaletteEditor) => {
 
 /** The palette page the router's location names, or null where it names none. */
 export const pageAt = (location: ParsedLocation): SeedPage | null =>
-  readSeedPage(
+  readEditorPage(
     location.pathname.slice(1),
     searchReader(location.search as Record<string, unknown>)
   );
@@ -179,8 +186,11 @@ export function followAddress(
       return;
     }
     const address = seedAddress(page);
-    /* an address written another way than the canonical (a link from elsewhere) is rewritten in place */
-    let write = !sameAddress(address, at.pathname + at.searchStr);
+    /* an address written another way than the canonical (a link from elsewhere) is rewritten in place. The generator's
+       is its own while the page is as it opens, and the palette's from the first change on */
+    let write = page.generator
+      ? address !== `/${page.seed}`
+      : !sameAddress(address, at.pathname + at.searchStr);
     if (address !== shown) {
       cancel();
       shown = address;

@@ -4,6 +4,8 @@ import {
   canonicalSeedAddress,
   isSeed,
   openedFrom,
+  opensEditor,
+  readEditorPage,
   readSeedPage,
   sameAddress,
   seedAddress,
@@ -45,6 +47,26 @@ test("anything but a seed is another rule's", () => {
   expect(canonicalSeedAddress("/kAAA")).toBeNull();
   expect(canonicalSeedAddress(`/${SEED}/rising`)).toBeNull();
   expect(canonicalSeedAddress("/palettes?q=blue")).toBeNull();
+});
+
+test("the generator's address opens the editor on a gradient of its own, and is no palette's in any other way", () => {
+  const none = new URLSearchParams();
+  const page = readEditorPage("gradient-generator", none)!;
+  expect(page).toMatchObject({ generator: true, styled: true, effect: null, selection: false });
+  expect(page.view).toEqual(readSeedPage(page.seed, none)!.view);
+  /* its gradient's own address is the palette's, which says nothing of the generator */
+  expect(seedAddress(page)).toBe(`/${page.seed}`);
+  expect(readEditorPage(page.seed, none)).not.toHaveProperty("generator");
+  /* the selection opens over it as over any palette */
+  expect(readEditorPage("gradient-generator", new URLSearchParams("selection"))?.selection).toBe(
+    true
+  );
+  expect(
+    ["gradient-generator", page.seed, "ocean-gradients", "generator"].map(opensEditor)
+  ).toEqual([true, true, false, false]);
+  /* the rules that read a seed know nothing of it: the Worker keeps it where it is */
+  expect(readSeedPage("gradient-generator", none)).toBeNull();
+  expect(canonicalSeedAddress("/gradient-generator")).toBeNull();
 });
 
 test("the router's search object keeps the canonical order", () => {

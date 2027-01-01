@@ -27,7 +27,7 @@ import {
   viewSearch
 } from "@grabient/engine/view.ts";
 import type { HistoryState } from "@tanstack/solid-router";
-import { TRACKING_PARAM } from "../../lib/links.ts";
+import { GENERATOR, TRACKING_PARAM } from "../../lib/links.ts";
 
 /** A seed's shape in an address. Whether it decodes is the codec's to say. */
 export const SEED_SHAPE = /^k[A-Za-z0-9_-]{8,49}$/;
@@ -54,6 +54,8 @@ export interface SeedPage {
   locks: Locks;
   /** the selection of palettes has the stage, with the export column beside it */
   selection: boolean;
+  /** opened at the generator's address, which is the page's until the gradient is changed */
+  generator?: boolean;
 }
 
 const WORDS: Readonly<Record<Lock, string>> = { l: "lightness", c: "chroma", h: "hue" };
@@ -101,6 +103,20 @@ export function readSeedPage(id: string, params: ParamReader): SeedPage | null {
     locks: { lock: locksIn(params.get("lock")), unlock: locksIn(params.get("unlock")) },
     selection: params.get("selection") !== null
   };
+}
+
+/* what the generator's address opens on: blue and orange, from opposite sides of the wheel, which CSS blends into gray */
+const GENERATOR_SEED = "kAR87_3_ij0";
+/** Whether an address's one segment is the generator's (/gradient-generator): the editor, on a gradient to begin with. */
+const isGenerator = (id: string): boolean => `/${id}` === GENERATOR;
+/** Whether an address's one segment opens the editor: a palette's seed, or the generator's name. */
+export const opensEditor = (id: string): boolean => isGenerator(id) || isSeed(id);
+/** The page the editor opens for an address's one segment: a palette's, or the generator's own gradient, blended whatever
+    the reader plays over other palettes. Null where it opens none. */
+export function readEditorPage(id: string, params: ParamReader): SeedPage | null {
+  if (!isGenerator(id)) return readSeedPage(id, params);
+  const page = readSeedPage(GENERATOR_SEED, params);
+  return page && { ...page, styled: true, generator: true };
 }
 
 type Addressed = Pick<SeedPage, "seed" | "view"> &

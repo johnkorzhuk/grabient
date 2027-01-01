@@ -1,5 +1,12 @@
 import type { Palette } from "@grabient/engine";
-import { COLOR_KINDS, colorKind, colorsText } from "@grabient/engine/css.ts";
+import {
+  COLOR_KINDS,
+  type ColorKind,
+  colorKind,
+  colorsText,
+  cssBlock,
+  cssWide
+} from "@grabient/engine/css.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
 import { effectAddressParts } from "@grabient/engine/effect.ts";
 import { paletteMarkdown } from "@grabient/engine/markdown.ts";
@@ -20,8 +27,7 @@ import { createSignal } from "solid-js";
 import { colorFormat } from "../../lib/color-format.ts";
 import { namesNow, preciseNames } from "../../lib/color-names.ts";
 import { drawn as drawnNow } from "../../lib/picture.ts";
-import { GRAIN_SHOWN, grainPictureUrl } from "./copy-finish.ts";
-import { cssSource } from "./css-source.ts";
+import { GRAIN_SHOWN, grainDataUrl, grainPictureUrl } from "./copy-finish.ts";
 import type { PaletteFacts } from "./facts.ts";
 import type { Rest } from "./rest.ts";
 import type { Taken } from "./taken.ts";
@@ -48,6 +54,7 @@ interface View {
   grain?: number;
 }
 
+const CSS_SPELLINGS = (["oklch", "hex", "rgb", "hsl"] as const).map(id => ({ id, label: id }));
 const origin = () => (typeof location === "undefined" ? "https://grabient.com" : location.origin);
 
 /* the files read from the server, by address, the latest few: a reader opens a handful of palettes from cards */
@@ -197,15 +204,25 @@ export function codeSources(
       ...(effectTabsNow()?.effectSources(P, seed, effect, taken, origin()) ?? []),
       markdownSource(() => t("The palette as Markdown: colors, names and the tags that play it."))
     ];
-  /* a soft view's blurred stops at their places (engine/soft.ts), as the CSS, the SVG and the shader draw them */
+  /* the CSS draws a soft view's blurred stops at their places (engine/soft.ts), and the grain's tile over them, shown
+     elided and copied whole */
   const painted = drawnNow(stops, v);
   const cssStops = painted.stops;
+  const over = (grain?: string) => ({
+    ...(painted.at ? { at: painted.at } : {}),
+    ...(v.grain ? { grain: `url("${grain ?? GRAIN_SHOWN}")` } : {})
+  });
+  const cssText = (kind: ColorKind, grain?: string) =>
+    cssBlock(cssStops, painted.style, v.angle, kind, over(grain));
   const svgText = (grain?: string) =>
     artworkSvg(cssStops, v, seed, origin(), taken?.pixels ?? DEFAULT_SIZE, {
       style: painted.style,
       at: painted.at,
       grain
     });
+  /* the second sentence where the CSS carries a Display-P3 line under its media query */
+  const p3 = (note: string) =>
+    cssWide(cssStops) ? `${note} ${t("Plus a Display P3 line.")}` : note;
   const soft = !!painted.at;
   /* the shader draws a soft view's stops as the CSS does, and lays the grain over them */
   const shaderFinish = {
@@ -214,11 +231,52 @@ export function codeSources(
       : {}),
     ...(v.grain ? { grain: v.grain } : {})
   };
+  const cssNote = (kind: ColorKind) =>
+    soft
+      ? t(
+          "{count, plural, one {# stop, blurred along the line} other {# stops, blurred along the line}}.",
+          {
+            count: cssStops.length
+          }
+        )
+      : kind === "oklch"
+        ? bands
+          ? t("{count, plural, one {# hard band} other {# hard bands}} as oklch().", { count: n })
+          : t(
+              "{count, plural, one {# stop, blended in OKLCH} other {# stops, blended in OKLCH}} as oklch().",
+              { count: n }
+            )
+        : kind === "hex"
+          ? bands
+            ? t("{count, plural, one {# sRGB hard band} other {# sRGB hard bands}} as hex.", {
+                count: n
+              })
+            : t("{count, plural, one {# sRGB stop} other {# sRGB stops}} as hex.", { count: n })
+          : bands
+            ? t("{count, plural, one {# sRGB hard band} other {# sRGB hard bands}} as {fn}.", {
+                count: n,
+                fn: `${kind}()`
+              })
+            : t("{count, plural, one {# sRGB stop} other {# sRGB stops}} as {fn}.", {
+                count: n,
+                fn: `${kind}()`
+              });
   /* CSS and Colors open in the spelling the reader chose in Settings */
   const initial = colorFormat();
   return [
     seedSource,
-    cssSource(stops, v, { painted }),
+    {
+      id: "css",
+      label: "CSS",
+      spellings: CSS_SPELLINGS,
+      initial,
+      text: s => cssText(colorKind(s)),
+      take: s =>
+        v.grain
+          ? grainDataUrl(v.grain).then(data => cssText(colorKind(s), data))
+          : Promise.resolve(cssText(colorKind(s))),
+      note: s => p3(cssNote(colorKind(s)))
+    },
     {
       id: "colors",
       label: msg("Colors"),

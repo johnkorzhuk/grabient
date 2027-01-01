@@ -221,7 +221,7 @@ A list's page for a person (the home page, \`/palettes\`, a search, \`/collectio
 ## Optional
 
 - [Full reference](${base}/llms-full.txt): the palette model, what the routes take and return, the tools, limits and redirects
-- [Gradient generator](${base}/gradient-generator): a page for a person who wants to make a gradient by hand, from 2 to 8 colors typed, picked or taken from an image, linear, radial or angular, copied as CSS, SVG or PNG
+- [Gradient generator](${base}/gradient-generator): the editor on a gradient to begin with, for a person who wants to make one by hand: 2 to 8 colors, linear, radial or angular, copied as CSS, SVG or PNG
 - [About Grabient](${base}/about): how Grabient makes smooth OKLCH gradients: keyframes as color stops, a curve each for lightness, chroma and hue, steps, hue shift past 360°, colors out of gamut and the seed
 - [Sitemap](${base}/sitemap.xml): pages, searches, collections and palettes
 `;

@@ -154,8 +154,6 @@ export interface AppearanceProps {
   angle: number | "auto" | null;
   /** the fewest stops this route can ask for */
   stepsMin: number;
-  /** what the stops count up by from the fewest, where a count between would pass a color by; 1 where left out */
-  stepsBy?: number;
   /** a tile's paint: the palette at hand drawn that way */
   bg: (s: Style) => string;
   onStyle: (s: StyleChoice) => void;
@@ -167,8 +165,6 @@ export interface AppearanceProps {
   onReset?: () => void;
   /** floating over the page: a press anywhere else puts it away */
   floating?: boolean;
-  /** standing in a pane of its page, whose surface it takes instead of one of its own */
-  flat?: boolean;
   /** made and laid out, and not shown yet: a floating menu before its button is pressed, and after it is put away */
   away?: boolean;
   /** absent where the menu is part of its page: no Close, and the keys stay the page's */
@@ -315,8 +311,6 @@ export function AppearanceMenu(props: AppearanceProps) {
     );
   };
   const stepsFloor = () => props.stepsMin - (auto() ? 1 : 0);
-  const stepsBy = () => props.stepsBy ?? 1;
-  const stepsMost = () => STEPS_MAX - ((STEPS_MAX - props.stepsMin) % stepsBy());
   const angleFloor = () => (auto() ? -1 : 0);
   /* the styles' fields: Steps, and Angle where the style takes one */
   const pair = () => (
@@ -324,10 +318,9 @@ export function AppearanceMenu(props: AppearanceProps) {
       <Scrub
         label={t("Steps")}
         min={stepsFloor()}
-        max={stepsMost()}
-        step={stepsBy()}
-        grain={stepsBy()}
-        from={props.stepsMin}
+        max={STEPS_MAX}
+        step={1}
+        grain={1}
         def={7}
         fmt={v => (v < props.stepsMin ? t("Auto") : String(Math.round(v)))}
         value={props.steps === "auto" ? stepsFloor() : props.steps}
@@ -386,7 +379,6 @@ export function AppearanceMenu(props: AppearanceProps) {
       class={styles.menu}
       data-away={props.away ? "" : undefined}
       data-floating={props.floating ? "" : undefined}
-      data-flat={props.flat ? "" : undefined}
       data-keys={props.floating ? "menu" : undefined}
       onPointerLeave={off}
       onFocusOut={e => {
@@ -394,10 +386,7 @@ export function AppearanceMenu(props: AppearanceProps) {
       }}
     >
       <div class={styles.head}>
-        {/* in a pane of its page it is one of the pane's own parts */}
-        <Text variant="h3" as={props.flat ? "h2" : undefined}>
-          {t("Appearance")}
-        </Text>
+        <Text variant="h3">{t("Appearance")}</Text>
         <span class={styles.tools}>
           <Show when={props.onReset}>
             <Button variant="ghost" size="sm" onClick={reset}>

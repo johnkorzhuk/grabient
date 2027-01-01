@@ -36,8 +36,7 @@ export const USE_SURFACES = [
   "collections",
   "collection",
   "selection",
-  "editor",
-  "generator"
+  "editor"
 ] as const;
 export type UseAction = (typeof USE_ACTIONS)[number];
 export type UseSurface = (typeof USE_SURFACES)[number];

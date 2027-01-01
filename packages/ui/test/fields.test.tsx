@@ -75,32 +75,6 @@ describe("the editor's side, drawn on the server", () => {
     expect(picking).not.toContain('role="dialog"');
   });
 
-  test("a hex field in a list says which it is, its picker too, and takes a press of its own at its end", () => {
-    const listed = renderToString(() => (
-      <HexField
-        label="2"
-        name="Color 2"
-        value="#f9c251"
-        onCommit={() => true}
-        onPick={none}
-        end={<button type="button">Remove</button>}
-      />
-    ));
-    expect(listed).toContain('aria-label="Color 2"');
-    expect(listed).toContain('aria-label="Color 2: color picker"');
-    expect(listed).toContain("data-ended");
-    /* the press stands in the box, after what is typed, and once */
-    expect(listed).toMatch(/<input[^>]*>[\s\S]*Remove<\/button>/);
-    expect(count(listed, "Remove</button>")).toBe(1);
-    /* with no name it is named by its label, and with no press it keeps its box's own end */
-    const lone = renderToString(() => (
-      <HexField label="Start" value="#f9c251" onCommit={() => true} onPick={none} />
-    ));
-    expect(lone).toContain('aria-label="Start color"');
-    expect(lone).toContain('aria-label="Color picker"');
-    expect(lone).not.toContain("data-ended");
-  });
-
   test("the keyframes are a listbox of options, the held ones selected, and the count stops at its limits", () => {
     const html = renderToString(() => (
       <Keyframes

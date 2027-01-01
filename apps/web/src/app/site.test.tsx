@@ -36,7 +36,6 @@ describe("the footer's links", () => {
 
   test("mark the page on screen, About's as the privacy policy's and MCP's", () => {
     for (const [page, at] of [
-      ["generator", "/gradient-generator"],
       ["privacy", "/privacy"],
       ["mcp", "/mcp-server"],
       ["about", "/about"]

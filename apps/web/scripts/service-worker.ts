@@ -22,7 +22,6 @@ const OFFLINE_ROUTES = [
   "routes/@{$handle}/$slug/rising.tsx",
   "routes/$id/index.tsx",
   "routes/$id/rising.tsx",
-  "routes/gradient-generator.tsx",
   "routes/about.tsx",
   "routes/settings.tsx",
   "routes/bindings.tsx",

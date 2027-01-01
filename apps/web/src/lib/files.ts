@@ -1,5 +1,5 @@
 import { decodePalette } from "@grabient/engine";
-import { type ColorKind, paletteCss } from "@grabient/engine/css.ts";
+import { paletteCss } from "@grabient/engine/css.ts";
 import { sampleStops } from "@grabient/engine/curve.ts";
 import type { Namer } from "@grabient/engine/precise-names.ts";
 import {
@@ -62,8 +62,7 @@ export async function copySwatches(
 export async function saveFile(
   p: Shown,
   format: "md" | "css" | SwatchFormat,
-  address?: string,
-  colors: ColorKind = colorFormat()
+  address?: string
 ): Promise<void> {
   const name = `grabient-${p.seed}`;
   if (format === "md") {
@@ -77,7 +76,7 @@ export async function saveFile(
     if (!palette) throw cannot();
     const stops = sampleStops(palette, Math.max(p.steps, palette.anchors.length));
     const page = `${location.origin}/${p.seed}${viewSearch({ ...p, steps: stops.length })}`;
-    const css = paletteCss(stops, p, page, colors);
+    const css = paletteCss(stops, p, page, colorFormat());
     return downloadFile(`${name}.css`, new Blob([css], { type: "text/css;charset=utf-8" }));
   }
   const palette = swatchesOf(p, await namesWithin());
@@ -88,19 +87,14 @@ export async function saveFile(
 }
 
 /** The address of the file the site serves for a palette in a format, drawn in its view: a picture at `pixels` where a
-    size is set (the Worker's w and h), CSS in `colors`, the spelling chosen in Settings, where that is not OKLCH. */
-export function fileAddress(
-  p: View & { seed: string },
-  format: Format,
-  pixels?: Size,
-  colors: ColorKind = colorFormat()
-): string {
+    size is set (the Worker's w and h), CSS in the spelling chosen in Settings where that is not OKLCH. */
+export function fileAddress(p: View & { seed: string }, format: Format, pixels?: Size): string {
   const query = new URLSearchParams(viewSearch(p).slice(1));
   if (pixels && (format === "png" || format === "svg")) {
     query.set("w", String(pixels.width));
     query.set("h", String(pixels.height));
   }
-  if (format === "css" && colors !== "oklch") query.set("colors", colors);
+  if (format === "css" && colorFormat() !== "oklch") query.set("colors", colorFormat());
   const ending = isSwatchFormat(format) ? SWATCH_FILES[format].extension : format;
   return `${location.origin}/${p.seed}.${ending}${query.size ? `?${query}` : ""}`;
 }

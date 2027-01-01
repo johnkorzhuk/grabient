@@ -12,7 +12,7 @@ import { createIsomorphicFn } from "@tanstack/solid-start";
 import { createEffect, Errored, Loading, lazy, Match, Show, Switch, untrack } from "solid-js";
 import { needed } from "../../app/needed.ts";
 import { isCollectionSlug } from "../../features/collections/address.ts";
-import { isSeed } from "../../features/editor/address.ts";
+import { opensEditor } from "../../features/editor/address.ts";
 import { booting, endBoot } from "../../features/editor/boot.ts";
 import { EditorCorner, editing } from "../../features/editor/EditorCorner.tsx";
 import { ListAppearance } from "../../features/list/ListAppearance.tsx";
@@ -22,13 +22,15 @@ import { later, pageHeadOf } from "../../lib/head.ts";
 import { answerWith, drawnSearch } from "../../lib/route.ts";
 import { finishReady } from "../../lib/soft-load.ts";
 
-/* Every one-segment address: a palette's seed, a collection's slug, an old grabient.com link, or words that lead to a
-   search. A palette's page is the editor: the server draws its first screen, which the browser takes up where it
-   stands, and the static page crawlers and readers without JavaScript read, which a reader with JavaScript never sees
-   (features/editor/boot.ts). A collection is a reading page, which the server alone draws (features/reading/page.tsx),
+/* Every one-segment address: a palette's seed, the gradient generator's name, a collection's slug, an old grabient.com
+   link, or words that lead to a search. A palette's page is the editor: the server draws its first screen, which the
+   browser takes up where it stands, and the static page crawlers and readers without JavaScript read, which a reader
+   with JavaScript never sees (features/editor/boot.ts). The generator is the same editor on a gradient to begin with,
+   under a name and at an address of its own; its first change is a palette like any other, and one route for both lets
+   the page stand through it. A collection is a reading page, which the server alone draws (features/reading/page.tsx),
    and the collections' loader decides its slug: the collection there, the 404 page of a private one, or the palette
-   search for its words. An old link the Worker neither maps nor fits (server/seo/legacy-fit.ts) is a 404 to the server; the
-   browser fits the ones it can read, and the address becomes the palette's. */
+   search for its words. An old link the Worker neither maps nor fits (server/seo/legacy-fit.ts) is a 404 to the server;
+   the browser fits the ones it can read, and the address becomes the palette's. */
 /* a collection loads none of a palette's code: each import stands whole in its lazy, which reads from it what the server
    tells the browser to have before it takes the page up */
 type PageCode = typeof import("../../features/editor/page.ts");
@@ -73,7 +75,7 @@ export const Route = createFileRoute("/$id/")({
     /* A navigation in the browser keeps the page it leaves until the editor can draw, so nothing is drawn between the
        two: its code is asked for at once, with what its first screen's parts and picture are drawn with. Where that does
        not come the page loads whole, or with no connection says so itself, where it renders. */
-    const seed = isSeed(params.id);
+    const seed = opensEditor(params.id);
     const code =
       isServer || !seed
         ? null
@@ -90,7 +92,7 @@ export const Route = createFileRoute("/$id/")({
       const palette = (await paletteData(params.id, deps.search))!;
       /* a palette nothing asked about before the press is asked about now, after the read that waits only for an
          answer asked for before it, and is named by its colors until the answer lands */
-      if (code) askFacts(params.id, location.state);
+      if (code) askFacts(palette.page.seed, location.state);
       /* and a soft picture's blur, on the server too, which draws the first screen with it (lib/picture.ts) */
       const [whole] = await Promise.all([code, finishReady(palette.page.view)]);
       if (isRedirect(whole)) throw whole;

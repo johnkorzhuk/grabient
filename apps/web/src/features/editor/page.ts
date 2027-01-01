@@ -7,16 +7,16 @@ import {
   isVectorKind
 } from "@grabient/engine/effect.ts";
 import type { ParamReader } from "@grabient/engine/view.ts";
-import { DEFAULT_LOCALE, locale } from "@grabient/i18n";
+import { DEFAULT_LOCALE, locale, t } from "@grabient/i18n";
 import { isServer } from "@solidjs/web";
 import { createIsomorphicFn } from "@tanstack/solid-start";
 import { createStore } from "solid-js";
 import { DEFAULT_FRAME, type RisingFrame } from "../../lib/orders.ts";
-import { heading, headOf, type PageMeta, pageMeta } from "../../lib/page-meta.ts";
+import { heading, headOf, type Page, type PageMeta, pageMeta } from "../../lib/page-meta.ts";
 import { getJson } from "../../lib/query.ts";
 import { paletteFacts } from "../../server/editor/facts.ts";
 import { framesOffered } from "../../server/gallery/home.ts";
-import { isSeed, readSeedPage, type SeedPage } from "./address.ts";
+import { isSeed, readEditorPage, type SeedPage } from "./address.ts";
 import { PaletteFacts } from "./facts.ts";
 import { metaPage, STATIC_CSS } from "./static-page.ts";
 
@@ -93,6 +93,10 @@ export function askFacts(seed: string, state?: unknown): void {
 /* the reader's own choice for an address that names no style, until they pick another (effects.ts) */
 const LAID: Effect = { kind: "glass", ...EFFECT_PLAY, look: EFFECT_LOOK };
 
+/** The page as its head says it: the generator's, whose own words its palette has none of, or the palette's. */
+const headPage = (page: SeedPage, facts: PaletteFacts | null): Page =>
+  page.generator ? { kind: "generator" } : metaPage(page, facts);
+
 /* The server reads the facts and names the palette once, for the head and the static page, and the page carries
    them: naming a palette takes a phone a moment, which the browser starting on the page spends on nothing. Where the
    address names no style it names it as the glass plays it too, which is what most readers' pages call it. A palette
@@ -108,7 +112,7 @@ const read = createIsomorphicFn()
     return {
       facts,
       frames,
-      meta: pageMeta(meta),
+      meta: pageMeta(headPage(page, facts)),
       heading: heading(meta),
       ...(page.styled || facts?.written ? {} : { laid: heading({ ...meta, effect: LAID }) })
     };
@@ -138,15 +142,21 @@ export async function paletteData(
   id: string,
   search: Readonly<Record<string, unknown>>
 ): Promise<PaletteData | null> {
-  const page = readSeedPage(id, searchReader(search));
-  return page && { page, ...(await read(page)) };
+  const page = readEditorPage(id, searchReader(search));
+  return (
+    page && {
+      page,
+      ...(await read(page)),
+      ...(page.generator ? { heading: t("Gradient generator") } : {})
+    }
+  );
 }
 
 /** The page's head: its title, description, canonical, card and structured data, from its palette and view, with the
     server's facts while they are this palette's: those its page was read with, or those the tab was told since. */
 export const paletteHead = (data: PaletteData) => ({
   ...headOf(
-    data.meta ?? pageMeta(metaPage(data.page, data.facts ?? factsOf(data.page.seed) ?? null))
+    data.meta ?? pageMeta(headPage(data.page, data.facts ?? factsOf(data.page.seed) ?? null))
   ),
   styles: [{ children: STATIC_CSS }]
 });

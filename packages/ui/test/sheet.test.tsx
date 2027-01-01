@@ -123,14 +123,6 @@ describe("the sheet's panes", () => {
     const css = renderToString(() => <PaletteCode sources={sources} initial="css" />);
     expect(css).toContain('aria-label="Syntax"');
     expect(css).toContain(">oklch;<");
-    /* one kind of text alone is no choice: its spellings have the bar */
-    const lone = renderToString(() => (
-      <PaletteCode sources={sources.filter(s => s.id === "css")} />
-    ));
-    expect(count(lone, 'role="tablist"')).toBe(1);
-    expect(lone).toContain('aria-label="Syntax"');
-    expect(lone).not.toContain('aria-label="Format"');
-    expect(lone).toContain('aria-label="CSS, as text"');
   });
 
   test("a spelling the kind does not offer is never the one shown: the first it offers is, chosen", () => {

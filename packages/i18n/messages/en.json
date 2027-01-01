@@ -6,7 +6,7 @@
       "packages/ui/src/Button.tsx:95",
       "packages/ui/src/CodeTabs.tsx:139",
       "packages/ui/src/Footer.tsx:60",
-      "packages/ui/src/Menu.tsx:270",
+      "packages/ui/src/Menu.tsx:282",
       "packages/ui/src/NavLink.tsx:40"
     ]
   },
@@ -73,13 +73,13 @@
   "A collection of color palettes on Grabient.": {
     "note": "Collection page description before it is known.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1029"
+      "apps/web/src/lib/page-meta.ts:1033"
     ]
   },
   "A color palette's path through the OKLCH color space": {
     "note": "Alt text of About's share image: a random palette's gradient beside its path through the color solid, as the editor's Color space pane draws it.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:439"
+      "apps/web/src/lib/page-meta.ts:443"
     ]
   },
   "A desktop screen with the palette as its wallpaper": {
@@ -91,7 +91,7 @@
   "A free CSS gradient generator and color palette finder for designers and developers.": {
     "note": "The site's description in search results and in emails.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:758",
+      "apps/web/src/lib/page-meta.ts:762",
       "packages/email/src/partner.ts:143"
     ]
   },
@@ -99,12 +99,6 @@
     "note": "About: paragraph.",
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:606"
-    ]
-  },
-  "A linear gradient runs in a straight line: from left to right at 90°, from top to bottom at 180°. A radial gradient spreads out from the center. An angular gradient turns around it, and CSS calls it conic. Bands draw each step as one flat color.": {
-    "note": "Gradient generator page (/gradient-generator): what each style is. conic is CSS's own word (conic-gradient) and stays as it is. Bands are the hard-edged styles.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:380"
     ]
   },
   "A new palette each time": {
@@ -128,8 +122,8 @@
   "About": {
     "note": "The About page and links to it.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:121",
-      "apps/web/src/app/AccountMenu.tsx:132",
+      "apps/web/src/app/AccountMenu.tsx:123",
+      "apps/web/src/app/AccountMenu.tsx:134",
       "apps/web/src/app/site.ts:37",
       "apps/web/src/app/site.ts:83"
     ]
@@ -149,8 +143,8 @@
   "Account": {
     "note": "Settings section and account menu name.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:236",
-      "apps/web/src/app/AccountMenu.tsx:262",
+      "apps/web/src/app/AccountMenu.tsx:238",
+      "apps/web/src/app/AccountMenu.tsx:264",
       "apps/web/src/features/account/settings/Account.tsx:31"
     ]
   },
@@ -163,7 +157,7 @@
   "Actions": {
     "note": "Screen reader name of the editor's row of presses.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:345"
+      "apps/web/src/features/editor/Controls.tsx:340"
     ]
   },
   "Ad": {
@@ -181,7 +175,7 @@
   "Add Grabient to an AI app like Claude, ChatGPT or Cursor. It searches and makes palettes with no sign-in, and saves them to your account.": {
     "note": "MCP page description in search results. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:456"
+      "apps/web/src/lib/page-meta.ts:460"
     ]
   },
   "Add Grabient to an AI app like Claude. It can search and make palettes with no sign-in, and save them to your account once you sign in.": {
@@ -194,12 +188,6 @@
     "note": "MCP page heading.",
     "refs": [
       "apps/web/src/features/connect/McpServer.tsx:98"
-    ]
-  },
-  "Add a color": {
-    "note": "Gradient generator page (/gradient-generator): one color more at the gradient's end.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:270"
     ]
   },
   "Add a display name to turn this on.": {
@@ -257,8 +245,8 @@
   "Add to selection": {
     "note": "Press (a plus) on a palette: adds it to the selection, the palettes gathered to export or save together. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:944",
-      "apps/web/src/features/editor/Editor.tsx:945",
+      "apps/web/src/features/editor/Editor.tsx:975",
+      "apps/web/src/features/editor/Editor.tsx:976",
       "packages/ui/src/PaletteCard.still.ts:42",
       "packages/ui/src/PaletteCard.tsx:408",
       "packages/ui/src/PaletteCard.tsx:409"
@@ -341,7 +329,7 @@
   "Allow an app to use your Grabient account.": {
     "note": "Connect page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:499"
+      "apps/web/src/lib/page-meta.ts:503"
     ]
   },
   "Always dark.": {
@@ -384,7 +372,7 @@
     "note": "Field: the gradient's angle in degrees.",
     "refs": [
       "apps/web/src/features/editor/GlassControls.tsx:212",
-      "packages/ui/src/Appearance.tsx:313",
+      "packages/ui/src/Appearance.tsx:331",
       "packages/ui/src/Curation.tsx:271"
     ]
   },
@@ -423,7 +411,7 @@
   "Anyone can see it there. You can change this below.": {
     "note": "Settings, Profile: the line under the question about showing the display name on palettes. The switch that changes it is below, in the same section.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:368"
+      "apps/web/src/features/account/settings/Profile.tsx:378"
     ]
   },
   "App icon": {
@@ -435,20 +423,20 @@
   "Appearance": {
     "note": "The appearance press (style, steps and angle): its tooltip, and the heading of its menu.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:374",
-      "packages/ui/src/Appearance.tsx:72"
+      "packages/ui/src/Appearance.tsx:389",
+      "packages/ui/src/Appearance.tsx:79"
     ]
   },
   "Appearance: {label}": {
     "note": "Screen reader name of the appearance press, with the style.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:91"
+      "packages/ui/src/Appearance.tsx:98"
     ]
   },
   "Appearance: {label}, {summary}": {
     "note": "Screen reader name of the appearance press, with the style, steps and angle.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:91"
+      "packages/ui/src/Appearance.tsx:98"
     ]
   },
   "Apply to all palettes": {
@@ -485,7 +473,7 @@
     "note": "Style choice: each palette in the style it was saved in.",
     "refs": [
       "packages/engine/src/view.ts:31",
-      "packages/ui/src/Appearance.tsx:53"
+      "packages/ui/src/Appearance.tsx:60"
     ]
   },
   "Aurora": {
@@ -500,8 +488,8 @@
       "apps/web/src/features/editor/GlassControls.tsx:176",
       "apps/web/src/features/editor/GlassControls.tsx:218",
       "apps/web/src/features/editor/GroundField.tsx:44",
-      "packages/ui/src/Appearance.tsx:307",
-      "packages/ui/src/Appearance.tsx:319",
+      "packages/ui/src/Appearance.tsx:325",
+      "packages/ui/src/Appearance.tsx:337",
       "packages/ui/src/ExportPanel.tsx:129",
       "packages/ui/src/ExportPanel.tsx:209",
       "packages/ui/src/SizeControl.tsx:204",
@@ -518,9 +506,9 @@
   "Back": {
     "note": "Press: back to the previous menu or page.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:265",
+      "apps/web/src/app/AccountMenu.tsx:267",
       "packages/ui/src/FormatStrip.tsx:221",
-      "packages/ui/src/Menu.tsx:431",
+      "packages/ui/src/Menu.tsx:443",
       "packages/ui/src/SizeControl.tsx:247"
     ]
   },
@@ -596,8 +584,8 @@
     "note": "Press or link: opens the palettes list.",
     "refs": [
       "apps/web/src/app/NotFound.tsx:37",
-      "apps/web/src/features/collections/CollectionPage.tsx:1020",
-      "apps/web/src/features/collections/CollectionsPage.tsx:563",
+      "apps/web/src/features/collections/CollectionPage.tsx:1021",
+      "apps/web/src/features/collections/CollectionsPage.tsx:565",
       "apps/web/src/features/connect/Connect.tsx:125"
     ]
   },
@@ -622,7 +610,7 @@
   "By continuing you agree to the <terms>Terms of Service</terms>. The <privacy>Privacy Policy</privacy> says how your information is used.": {
     "note": "Under the sign-in form: continuing agrees to the terms, and the policy says how information is used. <terms> and <privacy> are links to those pages.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:276"
+      "apps/web/src/features/account/LoginPage.tsx:279"
     ]
   },
   "C peak {value}": {
@@ -631,23 +619,10 @@
       "packages/ui/src/figure.ts:193"
     ]
   },
-  "CSS Gradient Generator & Maker": {
-    "note": "The gradient generator's page title in a search result, 60 characters at most: the words people search for such a tool by (generator, maker), whatever they are in your language.",
-    "refs": [
-      "apps/web/src/lib/page-meta.ts:423"
-    ]
-  },
-  "CSS gradient generator": {
-    "note": "The gradient generator's heading, and its name for a search engine. The home page's title says it the same way.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:97",
-      "apps/web/src/lib/page-meta.ts:1293"
-    ]
-  },
   "CSS gradient generator and color palette finder. Browse and edit gradient palettes, then export them as CSS, SVG, PNG or a shader.": {
     "note": "The app's description in structured data.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:730",
+      "apps/web/src/lib/page-meta.ts:734",
       "packages/email/src/partner.ts:137"
     ]
   },
@@ -663,7 +638,7 @@
       "apps/web/src/features/account/settings/NewsletterSends.tsx:302",
       "apps/web/src/features/account/settings/NewsletterSends.tsx:320",
       "apps/web/src/features/account/settings/NewsletterSends.tsx:337",
-      "apps/web/src/features/collections/Heading.tsx:261",
+      "apps/web/src/features/collections/Heading.tsx:263",
       "apps/web/src/features/connect/Connect.tsx:331",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/Curation.tsx:323"
@@ -678,7 +653,7 @@
   "Change avatar": {
     "note": "Press: picks a new avatar image.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:330"
+      "apps/web/src/features/account/settings/Profile.tsx:340"
     ]
   },
   "Change key": {
@@ -721,7 +696,7 @@
   "Check your email. The link expires in 5 minutes.": {
     "note": "Sign-in status after the link was emailed.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:157"
+      "apps/web/src/features/account/LoginPage.tsx:158"
     ]
   },
   "Checked {links} links and pictures. The email is {size} KB.": {
@@ -733,38 +708,20 @@
   "Checking…": {
     "note": "Settings: status while the username is checked.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:353",
-      "apps/web/src/features/account/settings/Profile.tsx:387"
-    ]
-  },
-  "Choose 2 to 8 colors and copy a smooth gradient as CSS, SVG or PNG. It's free, with no account.": {
-    "note": "Gradient generator page (/gradient-generator): the line under the heading. The tool stands right under it.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:100"
+      "apps/web/src/features/account/settings/Profile.tsx:363",
+      "apps/web/src/features/account/settings/Profile.tsx:397"
     ]
   },
   "Choose a JPG, PNG or WebP image.": {
     "note": "Settings error: the avatar file is of another kind.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:49"
+      "apps/web/src/features/account/settings/Profile.tsx:50"
     ]
   },
   "Choose an image up to 5MB.": {
     "note": "Settings error: the avatar file is too large.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:51"
-    ]
-  },
-  "Choose linear, radial or angular, then set the steps and the angle. Steps are how many colors the CSS lists, yours among them: more of them make a smoother blend.": {
-    "note": "Gradient generator page (/gradient-generator): the second step: the names of the style tiles, then the two fields under them.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:366"
-    ]
-  },
-  "Choose your colors: type a hex code, pick one, or take them from an image.": {
-    "note": "Gradient generator page (/gradient-generator): the first step.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:363"
+      "apps/web/src/features/account/settings/Profile.tsx:52"
     ]
   },
   "Chroma": {
@@ -790,7 +747,7 @@
   "Clear search": {
     "note": "Press in the search field: empties it.",
     "refs": [
-      "apps/web/src/features/search/SearchField.tsx:157"
+      "apps/web/src/features/search/SearchField.tsx:159"
     ]
   },
   "Client documents": {
@@ -804,7 +761,7 @@
     "refs": [
       "apps/web/src/mcp-view/PaletteView.tsx:426",
       "apps/web/src/mcp-view/PaletteView.tsx:427",
-      "packages/ui/src/Appearance.tsx:228",
+      "packages/ui/src/Appearance.tsx:234",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/ExportPanel.tsx:155"
     ]
@@ -812,8 +769,8 @@
   "Close selection": {
     "note": "Press and key list entry: closes the selection view.",
     "refs": [
-      "apps/web/src/app/navigation.ts:200",
-      "apps/web/src/features/editor/Editor.tsx:308",
+      "apps/web/src/app/navigation.ts:214",
+      "apps/web/src/features/editor/Editor.tsx:324",
       "apps/web/src/features/selection/SelectionScreen.tsx:246",
       "apps/web/src/features/selection/SelectionScreen.tsx:305",
       "packages/ui/src/ExportPanel.tsx:154"
@@ -822,7 +779,7 @@
   "Code": {
     "note": "Field: the 6-digit code from the email.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:346"
+      "apps/web/src/features/account/LoginPage.tsx:349"
     ]
   },
   "Collection not found": {
@@ -834,17 +791,17 @@
   "Collection not found. It may have been deleted.": {
     "note": "Error line: the collection is gone.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1007"
+      "apps/web/src/features/collections/CollectionPage.tsx:1008"
     ]
   },
   "Collections": {
     "note": "The collections list, its tab and links to it.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:118",
+      "apps/web/src/app/AccountMenu.tsx:120",
       "apps/web/src/features/collections/CollectionPage.tsx:713",
-      "apps/web/src/features/editor/StaticPalette.tsx:90",
-      "apps/web/src/lib/page-meta.ts:1121",
-      "apps/web/src/lib/page-meta.ts:954",
+      "apps/web/src/features/editor/StaticPalette.tsx:92",
+      "apps/web/src/lib/page-meta.ts:1125",
+      "apps/web/src/lib/page-meta.ts:958",
       "packages/ui/src/ListNav.tsx:13"
     ]
   },
@@ -868,37 +825,37 @@
   "Collections like {name}": {
     "note": "Title of a collections search by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:646"
+      "apps/web/src/lib/page-meta.ts:650"
     ]
   },
   "Collections of gradients and color palettes by color, theme and use, from people and Grabient agents. Open any palette to edit and export it.": {
     "note": "Collections list description in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1251"
+      "apps/web/src/lib/page-meta.ts:1255"
     ]
   },
   "Collections of gradients and color palettes for {query}, by people and Grabient agents.": {
     "note": "Description of a collections search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1239"
+      "apps/web/src/lib/page-meta.ts:1243"
     ]
   },
   "Collections of gradients and color palettes gaining likes now, from people and Grabient agents. Open any palette to edit and export it.": {
     "note": "Rising collections list description in search results. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1248"
+      "apps/web/src/lib/page-meta.ts:1252"
     ]
   },
   "Collections of gradients and color palettes like {name}, by people and Grabient agents.": {
     "note": "Description of a collections search by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1235"
+      "apps/web/src/lib/page-meta.ts:1239"
     ]
   },
   "Collections of gradients and color palettes on Grabient": {
     "note": "Alt text of the collections list's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1259"
+      "apps/web/src/lib/page-meta.ts:1263"
     ]
   },
   "Color format": {
@@ -923,7 +880,7 @@
   "Color palettes and CSS gradients like {name}. Edit any of them, then copy CSS or export SVG and PNG.": {
     "note": "Description of a search by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:803"
+      "apps/web/src/lib/page-meta.ts:807"
     ]
   },
   "Color picker": {
@@ -931,9 +888,9 @@
     "refs": [
       "packages/ui/src/ColorField.tsx:51",
       "packages/ui/src/ColorField.tsx:93",
-      "packages/ui/src/ColorPicker.tsx:395",
-      "packages/ui/src/HexField.tsx:37",
-      "packages/ui/src/HexField.tsx:81"
+      "packages/ui/src/ColorPicker.tsx:397",
+      "packages/ui/src/HexField.tsx:33",
+      "packages/ui/src/HexField.tsx:71"
     ]
   },
   "Color space": {
@@ -948,12 +905,6 @@
       "apps/web/src/features/examples/Swatches.tsx:307"
     ]
   },
-  "Color {number}": {
-    "note": "Gradient generator page (/gradient-generator): a color field's name for a screen reader; the gradient's colors are numbered from 1.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:245"
-    ]
-  },
   "Color {number}, {hex}": {
     "note": "Accessible name of one point on the reader's image, and of its chip, that picks a color: {number} is its position (1, 2, 3…), {hex} its hex code such as #a1b2c3.",
     "refs": [
@@ -963,9 +914,8 @@
   "Colors": {
     "note": "Code pane tab: the palette's colors, one per line.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:224",
-      "apps/web/src/features/editor/effect-sources.ts:414",
-      "apps/web/src/features/generator/GeneratorPage.tsx:226"
+      "apps/web/src/features/editor/code.ts:282",
+      "apps/web/src/features/editor/effect-sources.ts:414"
     ]
   },
   "Columns": {
@@ -1005,13 +955,13 @@
     "refs": [
       "apps/web/src/features/connect/Connect.tsx:111",
       "apps/web/src/features/connect/Connect.tsx:261",
-      "apps/web/src/lib/page-meta.ts:498"
+      "apps/web/src/lib/page-meta.ts:502"
     ]
   },
   "Connect an app to your account.": {
     "note": "Line under the sign-in title when an app is connecting.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:303"
+      "apps/web/src/features/account/LoginPage.tsx:306"
     ]
   },
   "Connected": {
@@ -1043,7 +993,7 @@
     "refs": [
       "apps/web/src/app/site.ts:38",
       "apps/web/src/features/contact/ContactPage.tsx:80",
-      "apps/web/src/lib/page-meta.ts:483"
+      "apps/web/src/lib/page-meta.ts:487"
     ]
   },
   "Contact is temporarily unavailable.": {
@@ -1065,10 +1015,8 @@
       "apps/web/src/features/collections/Colors.tsx:119",
       "apps/web/src/features/collections/strips.ts:73",
       "apps/web/src/features/collections/strips.ts:74",
-      "apps/web/src/features/editor/Editor.tsx:393",
+      "apps/web/src/features/editor/Editor.tsx:409",
       "apps/web/src/features/examples/Swatches.tsx:150",
-      "apps/web/src/features/generator/GeneratorPage.tsx:183",
-      "apps/web/src/features/generator/GeneratorPage.tsx:303",
       "packages/ui/src/ColorCodes.tsx:37",
       "packages/ui/src/ColorCodes.tsx:41",
       "packages/ui/src/ColorCodes.tsx:53",
@@ -1076,10 +1024,9 @@
       "packages/ui/src/CopyButton.tsx:37",
       "packages/ui/src/CopyButton.tsx:51",
       "packages/ui/src/FormatStrip.tsx:241",
-      "packages/ui/src/StopStrip.tsx:203",
-      "packages/ui/src/StopStrip.tsx:353",
-      "packages/ui/src/StopStrip.tsx:392",
-      "packages/ui/src/StopStrip.tsx:50"
+      "packages/ui/src/StopStrip.tsx:420",
+      "packages/ui/src/StopStrip.tsx:50",
+      "packages/ui/src/StopStrip.tsx:84"
     ]
   },
   "Copy": {
@@ -1090,8 +1037,8 @@
       "packages/ui/src/CopyButton.tsx:48",
       "packages/ui/src/ExportPanel.tsx:257",
       "packages/ui/src/FormatStrip.tsx:99",
-      "packages/ui/src/StopStrip.tsx:177",
-      "packages/ui/src/StopStrip.tsx:331"
+      "packages/ui/src/StopStrip.tsx:183",
+      "packages/ui/src/StopStrip.tsx:358"
     ]
   },
   "Copy URL": {
@@ -1112,7 +1059,7 @@
     "note": "Press over a code block: copies the code.",
     "refs": [
       "packages/ui/src/CodeTabs.tsx:102",
-      "packages/ui/src/PaletteCode.tsx:153"
+      "packages/ui/src/PaletteCode.tsx:114"
     ]
   },
   "Copy for {format}": {
@@ -1133,16 +1080,9 @@
       "packages/ui/src/FormatStrip.tsx:101"
     ]
   },
-  "Copy the CSS and paste it into your stylesheet, or save the gradient as an SVG or a PNG.": {
-    "note": "Gradient generator page (/gradient-generator): the third step.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:371"
-    ]
-  },
   "Copy {format}": {
     "note": "Tooltip on a format press (CSS, SVG, PNG...): copies it.",
     "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:303",
       "packages/ui/src/FormatStrip.tsx:104"
     ]
   },
@@ -1158,8 +1098,8 @@
       "apps/web/src/features/collections/strips.ts:21",
       "apps/web/src/features/examples/Swatches.tsx:357",
       "packages/ui/src/ColorCodes.tsx:58",
-      "packages/ui/src/StopStrip.tsx:193",
-      "packages/ui/src/StopStrip.tsx:342"
+      "packages/ui/src/StopStrip.tsx:202",
+      "packages/ui/src/StopStrip.tsx:370"
     ]
   },
   "Copying links. Switch to copy": {
@@ -1195,21 +1135,20 @@
   "Couldn't check the display name. Try again.": {
     "note": "Settings: line under the display name field when the check failed.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:172",
+      "apps/web/src/features/account/settings/Profile.tsx:182",
       "apps/web/src/server/account/credit.ts:21"
     ]
   },
   "Couldn't copy the palette.": {
     "note": "Error line after a failed copy of a palette.",
     "refs": [
+      "apps/web/src/features/editor/Editor.tsx:1139",
+      "apps/web/src/features/editor/Editor.tsx:1151",
       "apps/web/src/features/editor/Sheet.tsx:164",
-      "apps/web/src/features/editor/takes.ts:28",
-      "apps/web/src/features/editor/takes.ts:41",
       "apps/web/src/features/examples/Swatches.tsx:207",
       "apps/web/src/features/examples/Swatches.tsx:221",
       "apps/web/src/features/gallery/take.ts:161",
-      "apps/web/src/features/gallery/take.ts:183",
-      "apps/web/src/features/generator/GeneratorPage.tsx:82"
+      "apps/web/src/features/gallery/take.ts:183"
     ]
   },
   "Couldn't copy the selection.": {
@@ -1267,10 +1206,10 @@
     "refs": [
       "apps/web/src/features/collections/take.ts:50",
       "apps/web/src/features/collections/take.ts:85",
-      "apps/web/src/features/editor/Editor.tsx:1164",
+      "apps/web/src/features/editor/Editor.tsx:1159",
+      "apps/web/src/features/editor/Editor.tsx:1224",
       "apps/web/src/features/editor/Sheet.tsx:624",
       "apps/web/src/features/editor/Sheet.tsx:685",
-      "apps/web/src/features/editor/takes.ts:49",
       "apps/web/src/features/examples/Swatches.tsx:215",
       "apps/web/src/lib/files.ts:70"
     ]
@@ -1342,13 +1281,12 @@
   "Couldn't read this image.": {
     "note": "Settings error: the avatar file could not be read.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:188",
-      "apps/web/src/features/account/settings/Profile.tsx:60",
-      "apps/web/src/features/account/settings/Profile.tsx:75",
-      "apps/web/src/features/collections/CollectionsPage.tsx:340",
+      "apps/web/src/features/account/settings/Profile.tsx:198",
+      "apps/web/src/features/account/settings/Profile.tsx:61",
+      "apps/web/src/features/account/settings/Profile.tsx:77",
+      "apps/web/src/features/collections/CollectionsPage.tsx:342",
       "apps/web/src/features/gallery/Home.tsx:227",
-      "apps/web/src/features/gallery/Palettes.tsx:309",
-      "apps/web/src/features/generator/GeneratorPage.tsx:211"
+      "apps/web/src/features/gallery/Palettes.tsx:316"
     ]
   },
   "Couldn't read this palette JSON.": {
@@ -1392,7 +1330,7 @@
   "Couldn't save the palette.": {
     "note": "Error line after a failed like.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:441"
+      "apps/web/src/features/editor/Editor.tsx:457"
     ]
   },
   "Couldn't save your vote.": {
@@ -1411,8 +1349,8 @@
       "apps/web/src/features/account/settings/Admin.tsx:188",
       "apps/web/src/features/account/settings/Credit.tsx:55",
       "apps/web/src/features/account/settings/Newsletter.tsx:56",
-      "apps/web/src/features/account/settings/Profile.tsx:237",
-      "apps/web/src/features/account/settings/Profile.tsx:254",
+      "apps/web/src/features/account/settings/Profile.tsx:247",
+      "apps/web/src/features/account/settings/Profile.tsx:264",
       "apps/web/src/features/account/sync.ts:148",
       "apps/web/src/features/collections/CollectionPage.tsx:488",
       "apps/web/src/features/collections/CollectionPage.tsx:494",
@@ -1435,7 +1373,7 @@
   "Couldn't send the link. Try again.": {
     "note": "Sign-in error: the email with the link failed.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:156"
+      "apps/web/src/features/account/LoginPage.tsx:157"
     ]
   },
   "Couldn't send the message. Try again.": {
@@ -1463,7 +1401,7 @@
   "Couldn't sign out.": {
     "note": "Error after a failed sign-out.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:231",
+      "apps/web/src/app/AccountMenu.tsx:233",
       "apps/web/src/features/account/session.ts:292",
       "apps/web/src/features/account/settings/Account.tsx:37"
     ]
@@ -1477,8 +1415,8 @@
   "Couldn't upload the avatar.": {
     "note": "Settings error after a failed avatar upload.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:210",
-      "apps/web/src/server/account/profile.ts:155"
+      "apps/web/src/features/account/settings/Profile.tsx:220",
+      "apps/web/src/server/account/profile.ts:162"
     ]
   },
   "Couldn't verify this app. Connect again from your app.": {
@@ -1553,7 +1491,7 @@
   "Description": {
     "note": "Field: a collection's description.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:249"
+      "apps/web/src/features/collections/Heading.tsx:251"
     ]
   },
   "Descriptions are up to {max} characters.": {
@@ -1601,7 +1539,7 @@
   "Display name": {
     "note": "Field: the account's display name, the name readers see on the palettes it liked first and in its collections' addresses.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:338"
+      "apps/web/src/features/account/settings/Profile.tsx:348"
     ]
   },
   "Doesn't fit the collection": {
@@ -1626,9 +1564,8 @@
   "Download PNG": {
     "note": "Link: downloads the palette as a PNG.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:92",
-      "apps/web/src/features/examples/Wallpapers.tsx:243",
-      "apps/web/src/features/generator/GeneratorPage.tsx:306"
+      "apps/web/src/features/editor/StaticPalette.tsx:94",
+      "apps/web/src/features/examples/Wallpapers.tsx:243"
     ]
   },
   "Download PNG, {size}": {
@@ -1707,14 +1644,14 @@
     "note": "Press: on a palette card it opens the palette in the editor; beside a collection's title it edits the title and description. Also its tooltip.",
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:565",
-      "apps/web/src/features/collections/Heading.tsx:133",
+      "apps/web/src/features/collections/Heading.tsx:134",
       "packages/ui/src/PaletteCard.tsx:265"
     ]
   },
   "Edit {name}": {
     "note": "Read by screen readers: a palette card's Edit press, and the edit press on a collection's title. {name} is the palette's or the collection's name.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:132",
+      "apps/web/src/features/collections/Heading.tsx:133",
       "apps/web/src/features/reading/names.ts:31",
       "packages/ui/src/PaletteCard.still.ts:26",
       "packages/ui/src/PaletteCard.tsx:264",
@@ -1725,7 +1662,7 @@
     "note": "The editor: the side panel's screen reader name, and the heading of the editor's shortcuts.",
     "refs": [
       "apps/web/src/features/bindings/BindingsPage.tsx:30",
-      "apps/web/src/features/editor/Editor.tsx:855",
+      "apps/web/src/features/editor/Editor.tsx:886",
       "apps/web/src/features/examples/ExamplesPage.tsx:378",
       "packages/ui/src/KeyList.tsx:10"
     ]
@@ -1745,7 +1682,7 @@
   "Email": {
     "note": "Field or label: an email address.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:321",
+      "apps/web/src/features/account/LoginPage.tsx:324",
       "apps/web/src/features/account/PasswordPage.tsx:61",
       "apps/web/src/features/account/settings/Account.tsx:46"
     ]
@@ -1753,7 +1690,7 @@
   "Email sign-in is busy. Try again later or use Google.": {
     "note": "Sign-in error: the email limit was reached.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:25"
+      "apps/web/src/features/account/LoginPage.tsx:26"
     ]
   },
   "Email verification": {
@@ -1796,7 +1733,7 @@
   "Enter the 6-digit code from your email.": {
     "note": "Line under the code field.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:352"
+      "apps/web/src/features/account/LoginPage.tsx:355"
     ]
   },
   "Event card": {
@@ -1808,7 +1745,7 @@
   "Every keyboard shortcut in Grabient: theme, copy URL, undo and redo, random palette, invert, reverse, steps and more. Press one on the page to change it.": {
     "note": "Shortcuts page description in search results; the names are the shortcuts the page lists. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:446"
+      "apps/web/src/lib/page-meta.ts:450"
     ]
   },
   "Every other color is the effect's": {
@@ -1856,7 +1793,7 @@
   "Explore {subject} gradients and color palettes, matched by color and mood. Edit any of them, then copy CSS or export SVG and PNG.": {
     "note": "Description of a search; {subject} is the words, lowercase.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:807"
+      "apps/web/src/lib/page-meta.ts:811"
     ]
   },
   "Export": {
@@ -1926,9 +1863,9 @@
   "First page": {
     "note": "Press: back to the first page of the list.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:557",
-      "apps/web/src/features/gallery/Home.tsx:537",
-      "apps/web/src/features/gallery/Palettes.tsx:631"
+      "apps/web/src/features/collections/CollectionsPage.tsx:559",
+      "apps/web/src/features/gallery/Home.tsx:544",
+      "apps/web/src/features/gallery/Palettes.tsx:638"
     ]
   },
   "Fit": {
@@ -2051,7 +1988,7 @@
     "note": "Screen reader name of the code tabs (Seed, CSS, Colors, Shader...).",
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:472",
-      "packages/ui/src/PaletteCode.tsx:123"
+      "packages/ui/src/PaletteCode.tsx:85"
     ]
   },
   "From Grabient": {
@@ -2061,23 +1998,17 @@
       "apps/web/src/mcp-view/PaletteView.tsx:115"
     ]
   },
-  "From an image": {
-    "note": "Gradient generator page (/gradient-generator): a press beside Colors: reads the gradient's colors out of a picture the reader chooses.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:229"
-    ]
-  },
   "From your colors": {
     "note": "Heading over the palettes made from the hex colors the reader typed into the search field.",
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:353",
-      "apps/web/src/features/gallery/Palettes.tsx:459"
+      "apps/web/src/features/gallery/Palettes.tsx:466"
     ]
   },
   "From your image": {
     "note": "Heading over the palettes made from the colors picked out of the reader's image, shown beside the image.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:459"
+      "apps/web/src/features/gallery/Palettes.tsx:466"
     ]
   },
   "Frost": {
@@ -2131,12 +2062,6 @@
       "apps/web/src/features/examples/Cards.tsx:254"
     ]
   },
-  "Gold gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /gold-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:73"
-    ]
-  },
   "Good fit": {
     "note": "Thumbs-up press: this palette fits.",
     "refs": [
@@ -2158,13 +2083,13 @@
   "Google sign-in failed.": {
     "note": "Sign-in error after Google.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:29"
+      "apps/web/src/features/account/LoginPage.tsx:30"
     ]
   },
   "Grabient gradient palette generator": {
     "note": "Alt text of the site's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1145"
+      "apps/web/src/lib/page-meta.ts:1149"
     ]
   },
   "Grabient is a gradient generator built on OKLCH, a color space made to match how we see color. You choose 2 to 8 colors, it draws a smooth curve through them, and every color of the gradient comes from that curve.": {
@@ -2194,7 +2119,7 @@
   "Grabient's newsletter, about once a month: rising palettes, featured collections and new features. Read every issue here, or sign up to get it by email.": {
     "note": "Newsletter page description in search results. Every account gets the newsletter, so signing up is how to get it. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:463"
+      "apps/web/src/lib/page-meta.ts:467"
     ]
   },
   "Grabient, all palettes": {
@@ -2209,24 +2134,34 @@
       "packages/ui/src/Header.tsx:40"
     ]
   },
+  "Gradient Generator & Maker: CSS, SVG, PNG": {
+    "note": "The gradient generator's page title in a search result, 49 characters at most: the words people search for such a tool by (generator, maker), whatever they are in your language, then the three forms it gives, which stay as they are.",
+    "refs": [
+      "apps/web/src/lib/page-meta.ts:426"
+    ]
+  },
   "Gradient and color palette collections": {
     "note": "Title of the collections list.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:650"
+      "apps/web/src/lib/page-meta.ts:654"
     ]
   },
   "Gradient generator": {
-    "note": "A link to the gradient generator: in the footer of every page and as a press on the home. Short.",
+    "note": "The gradient generator: its page's heading and name, and a link to it in the footer of every page and on the home. Short.",
     "refs": [
       "apps/web/src/app/site.ts:80",
-      "apps/web/src/features/editor/StaticPalette.tsx:100",
-      "apps/web/src/features/gallery/Home.tsx:344"
+      "apps/web/src/features/editor/Editor.tsx:505",
+      "apps/web/src/features/editor/StaticPalette.tsx:103",
+      "apps/web/src/features/editor/page.ts:150",
+      "apps/web/src/features/gallery/Home.tsx:344",
+      "apps/web/src/lib/page-meta.ts:1297",
+      "apps/web/src/lib/page-meta.ts:432"
     ]
   },
   "Grain": {
     "note": "Editor and lists, the Appearance menu: a field from Off to 100 that lays film grain, fine black and white specks, over the picture. As photographers say grain.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:344"
+      "packages/ui/src/Appearance.tsx:362"
     ]
   },
   "Grain {value}": {
@@ -2234,8 +2169,8 @@
     "refs": [
       "apps/web/src/features/editor/Corner.tsx:193",
       "apps/web/src/features/examples/shared.ts:44",
-      "apps/web/src/features/list/ListAppearance.tsx:378",
-      "apps/web/src/features/list/ListAppearance.tsx:396"
+      "apps/web/src/features/list/ListAppearance.tsx:382",
+      "apps/web/src/features/list/ListAppearance.tsx:400"
     ]
   },
   "Gray or brown through the middle": {
@@ -2302,8 +2237,8 @@
   "Hex color": {
     "note": "Screen reader name of the hex field.",
     "refs": [
-      "packages/ui/src/ColorPicker.tsx:485",
-      "packages/ui/src/HexField.tsx:106"
+      "packages/ui/src/ColorPicker.tsx:487",
+      "packages/ui/src/HexField.tsx:92"
     ]
   },
   "Hide color space": {
@@ -2340,7 +2275,7 @@
   "Home": {
     "note": "Link to the home page.",
     "refs": [
-      "apps/web/src/app/Frames.tsx:77"
+      "apps/web/src/app/Frames.tsx:75"
     ]
   },
   "Hot palettes and collections": {
@@ -2352,26 +2287,25 @@
   "How Grabient makes smooth OKLCH gradients and color palettes": {
     "note": "About page title, in search results and on the browser's tab. About 60 characters. Keep Grabient and OKLCH, and say gradients and color palettes as your language searches for them.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:432"
+      "apps/web/src/lib/page-meta.ts:436"
     ]
   },
   "How Grabient makes smooth gradients": {
     "note": "About: the page's heading. A smooth gradient, as your language's designers say it.",
     "refs": [
-      "apps/web/src/features/about/AboutPage.tsx:425",
-      "apps/web/src/features/generator/GeneratorPage.tsx:414"
+      "apps/web/src/features/about/AboutPage.tsx:425"
     ]
   },
   "How Grabient's OKLCH gradient generator works: 2 to 8 color stops, smooth curves of lightness, chroma, and hue, hue shift past 360°, and colors out of gamut.": {
     "note": "About page description in search results. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:433"
+      "apps/web/src/lib/page-meta.ts:437"
     ]
   },
   "How it works": {
     "note": "Link to the About page.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:101"
+      "apps/web/src/features/editor/StaticPalette.tsx:105"
     ]
   },
   "How to connect": {
@@ -2380,18 +2314,12 @@
       "apps/web/src/features/connect/Connect.tsx:122"
     ]
   },
-  "How to make a gradient": {
-    "note": "Gradient generator page (/gradient-generator): heading over three steps.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:360"
-    ]
-  },
   "Hue": {
     "note": "Field and plot name: OKLCH hue, the color's angle on the color wheel.",
     "refs": [
       "apps/web/src/features/editor/Controls.tsx:150",
       "apps/web/src/features/editor/Controls.tsx:217",
-      "packages/ui/src/ColorPicker.tsx:451"
+      "packages/ui/src/ColorPicker.tsx:453"
     ]
   },
   "If it doesn't connect": {
@@ -2426,8 +2354,8 @@
   "Images can't be copied here.": {
     "note": "Error line: this browser, or the app the view is shown in, cannot put an image on the clipboard.",
     "refs": [
+      "apps/web/src/features/editor/Editor.tsx:1138",
       "apps/web/src/features/editor/Sheet.tsx:163",
-      "apps/web/src/features/editor/takes.ts:27",
       "apps/web/src/mcp-view/PaletteView.tsx:248",
       "apps/web/src/mcp-view/PaletteView.tsx:256",
       "packages/ui/src/SolidPane.tsx:80"
@@ -2456,7 +2384,7 @@
   "In these collections": {
     "note": "Heading and screen reader name of the links to collections that hold the palette.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:69",
+      "apps/web/src/features/editor/StaticPalette.tsx:71",
       "packages/ui/src/PaletteSheetParts.tsx:31"
     ]
   },
@@ -2469,7 +2397,7 @@
   "Invalid image.": {
     "note": "Error: the avatar image was refused.",
     "refs": [
-      "apps/web/src/server/account/profile.ts:162"
+      "apps/web/src/server/account/profile.ts:169"
     ]
   },
   "Invalid palette.": {
@@ -2533,8 +2461,8 @@
   "Invert": {
     "note": "Press: inverts the colors, as a photo negative: lightness flips and hue turns 180°. Also its tooltip, before its key.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:409",
-      "apps/web/src/features/editor/Controls.tsx:410",
+      "apps/web/src/features/editor/Controls.tsx:403",
+      "apps/web/src/features/editor/Controls.tsx:404",
       "packages/ui/src/keymap.ts:25"
     ]
   },
@@ -2572,7 +2500,7 @@
   "JPG, PNG or WebP, up to 5MB.": {
     "note": "Settings: line beside the avatar press.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:332"
+      "apps/web/src/features/account/settings/Profile.tsx:342"
     ]
   },
   "Joined": {
@@ -2584,13 +2512,13 @@
   "Keep current avatar": {
     "note": "Press after picking a new avatar: drops the new one before it is saved.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:330"
+      "apps/web/src/features/account/settings/Profile.tsx:340"
     ]
   },
   "Keyboard shortcuts": {
     "note": "Title of the shortcuts page in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:443"
+      "apps/web/src/lib/page-meta.ts:447"
     ]
   },
   "Keyframe count": {
@@ -2602,36 +2530,36 @@
   "Keyframe {number} · {hex}": {
     "note": "Tooltip on one keyframe: its place and its hex color.",
     "refs": [
-      "apps/web/src/features/editor/Side.tsx:92",
+      "apps/web/src/features/editor/Side.tsx:94",
       "packages/ui/src/Keyframes.tsx:164"
     ]
   },
   "Keyframe {number}, {hex}": {
     "note": "Screen reader name of one keyframe: its place and its hex color.",
     "refs": [
-      "apps/web/src/features/editor/Side.tsx:89",
+      "apps/web/src/features/editor/Side.tsx:91",
       "packages/ui/src/Keyframes.tsx:187"
     ]
   },
   "Keyframes": {
     "note": "Screen reader name of the row of the palette's keyframes, the colors a person sets. Also the code pane's JSON tab choice that holds the keyframes, beside Tokens.",
     "refs": [
-      "apps/web/src/features/editor/Side.tsx:78",
-      "apps/web/src/features/editor/code.ts:264",
+      "apps/web/src/features/editor/Side.tsx:80",
+      "apps/web/src/features/editor/code.ts:322",
       "packages/ui/src/Keyframes.tsx:156"
     ]
   },
   "Keyframes, spline and OKLCH to sRGB conversion.": {
     "note": "Code pane: what the shader holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:256"
+      "apps/web/src/features/editor/code.ts:314"
     ]
   },
   "Language": {
     "note": "The language menu and its heading.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:262",
-      "apps/web/src/app/AccountMenu.tsx:81",
+      "apps/web/src/app/AccountMenu.tsx:264",
+      "apps/web/src/app/AccountMenu.tsx:83",
       "apps/web/src/app/LanguageMenu.tsx:101"
     ]
   },
@@ -2711,7 +2639,7 @@
   "Letters, numbers, underscores and hyphens.": {
     "note": "Line under the username field: the characters allowed.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:99"
+      "apps/web/src/features/account/settings/Profile.tsx:109"
     ]
   },
   "Light": {
@@ -2756,7 +2684,7 @@
   "Lightness straightened.": {
     "note": "Status line after Straighten lightness.",
     "refs": [
-      "apps/web/src/features/editor/editor.ts:557"
+      "apps/web/src/features/editor/editor.ts:523"
     ]
   },
   "Lightness, chroma, and hue each follow a curve of their own: the three graphs in the figure above. Each curve passes through every keyframe and bends smoothly from one to the next, like the line in a Curves adjustment. Together, the three curves set the color at every point along the gradient.": {
@@ -2792,12 +2720,6 @@
       "packages/engine/src/view.ts:24"
     ]
   },
-  "Linear, radial or angular": {
-    "note": "Gradient generator page (/gradient-generator): heading. The style tiles' own names.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:378"
-    ]
-  },
   "Linked": {
     "note": "Tab name of a code block on the examples page, beside 'HTML': the same tags, linking Grabient's stylesheet instead of holding the picture inline. One short word.",
     "refs": [
@@ -2825,11 +2747,11 @@
   "Loading more…": {
     "note": "Status while more of a list loads.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:412",
+      "apps/web/src/features/collections/CollectionsPage.tsx:414",
       "apps/web/src/features/gallery/Home.tsx:265",
-      "apps/web/src/features/gallery/Palettes.tsx:363",
+      "apps/web/src/features/gallery/Palettes.tsx:370",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:75",
-      "apps/web/src/features/reading/Still.tsx:412"
+      "apps/web/src/features/reading/Still.tsx:421"
     ]
   },
   "Lock chroma": {
@@ -2884,7 +2806,7 @@
   "Make a CSS gradient from 2 to 8 colors: linear, radial or angular, at any angle. Copy the CSS or save an SVG or PNG. Free, with no account.": {
     "note": "The gradient generator's description in a search result, 160 characters at most.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:424"
+      "apps/web/src/lib/page-meta.ts:427"
     ]
   },
   "Make a palette from {first} and {second}, and save it.": {
@@ -2938,7 +2860,7 @@
   "Manage your Grabient account.": {
     "note": "Settings page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:513"
+      "apps/web/src/lib/page-meta.ts:517"
     ]
   },
   "Manual setup": {
@@ -2950,14 +2872,14 @@
   "Markdown": {
     "note": "Link: the palette as a Markdown file.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:98"
+      "apps/web/src/features/editor/StaticPalette.tsx:100"
     ]
   },
   "Matching collections": {
     "note": "Heading over collections that match a search.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:498",
-      "apps/web/src/features/gallery/Palettes.tsx:501"
+      "apps/web/src/features/gallery/Palettes.tsx:505",
+      "apps/web/src/features/gallery/Palettes.tsx:508"
     ]
   },
   "Member": {
@@ -2989,14 +2911,14 @@
   "More collections": {
     "note": "Press at the end of a list: loads more collections.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:575",
-      "apps/web/src/features/gallery/Home.tsx:550"
+      "apps/web/src/features/collections/CollectionsPage.tsx:577",
+      "apps/web/src/features/gallery/Home.tsx:557"
     ]
   },
   "More palettes": {
     "note": "Press at the end of a list: loads more palettes. Also a press that shows the next palettes.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:643",
+      "apps/web/src/features/gallery/Palettes.tsx:650",
       "apps/web/src/mcp-view/PaletteView.tsx:690"
     ]
   },
@@ -3067,7 +2989,7 @@
       "apps/web/src/features/account/settings/Newsletter.tsx:62",
       "apps/web/src/features/account/settings/flags.ts:72",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:142",
-      "apps/web/src/lib/page-meta.ts:462"
+      "apps/web/src/lib/page-meta.ts:466"
     ]
   },
   "Newsletter test": {
@@ -3095,12 +3017,6 @@
       "apps/web/src/features/examples/Cards.tsx:412"
     ]
   },
-  "Night sky gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /night-sky-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:81"
-    ]
-  },
   "No app is waiting. Connect again from your app.": {
     "note": "Connect page error.",
     "refs": [
@@ -3116,7 +3032,7 @@
   "No collections yet.": {
     "note": "Empty state: there are no collections to show.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:405",
+      "apps/web/src/features/collections/CollectionsPage.tsx:407",
       "apps/web/src/features/gallery/Home.tsx:273"
     ]
   },
@@ -3141,27 +3057,27 @@
   "No public collections yet.": {
     "note": "Empty state: no collection is public yet.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:406"
+      "apps/web/src/features/collections/CollectionsPage.tsx:408"
     ]
   },
   "No results.": {
     "note": "Empty state, also a heading: a search found nothing.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:403",
+      "apps/web/src/features/collections/CollectionsPage.tsx:405",
       "apps/web/src/features/gallery/Home.tsx:258",
       "apps/web/src/features/gallery/Home.tsx:275",
       "apps/web/src/features/gallery/Home.tsx:364",
-      "apps/web/src/features/gallery/Palettes.tsx:344",
-      "apps/web/src/features/gallery/Palettes.tsx:349",
+      "apps/web/src/features/gallery/Palettes.tsx:351",
       "apps/web/src/features/gallery/Palettes.tsx:356",
-      "apps/web/src/features/gallery/Palettes.tsx:489",
+      "apps/web/src/features/gallery/Palettes.tsx:363",
+      "apps/web/src/features/gallery/Palettes.tsx:496",
       "packages/ui/src/CollectList.tsx:343"
     ]
   },
   "No results. Try a color, mood or theme.": {
     "note": "Empty state of a search in Saved, with words to try.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:348"
+      "apps/web/src/features/gallery/Palettes.tsx:355"
     ]
   },
   "Not found": {
@@ -3192,7 +3108,7 @@
   "Not now": {
     "note": "Settings, Profile: declines the offer to show the username on palettes. It stays off.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:379"
+      "apps/web/src/features/account/settings/Profile.tsx:389"
     ]
   },
   "Not verified": {
@@ -3256,20 +3172,14 @@
       "apps/web/src/features/about/AboutPage.tsx:542"
     ]
   },
-  "Ocean gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /ocean-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:49"
-    ]
-  },
   "Off": {
     "note": "A switch that is off.",
     "refs": [
       "apps/web/src/features/account/settings/Appearance.tsx:43",
       "apps/web/src/features/editor/GlassControls.tsx:44",
       "apps/web/src/features/editor/effect-page.ts:29",
-      "packages/ui/src/Appearance.tsx:338",
-      "packages/ui/src/Appearance.tsx:350",
+      "packages/ui/src/Appearance.tsx:356",
+      "packages/ui/src/Appearance.tsx:368",
       "packages/ui/src/Switch.tsx:34"
     ]
   },
@@ -3300,8 +3210,8 @@
   "Offline": {
     "note": "There is no connection.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:107",
-      "apps/web/src/app/AccountMenu.tsx:156",
+      "apps/web/src/app/AccountMenu.tsx:109",
+      "apps/web/src/app/AccountMenu.tsx:158",
       "apps/web/src/app/Shell.tsx:59"
     ]
   },
@@ -3402,12 +3312,6 @@
       "apps/web/src/app/NotFound.tsx:40"
     ]
   },
-  "Open in the editor": {
-    "note": "Gradient generator page (/gradient-generator): a link over the picture: Grabient's editor, with this gradient in it.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:153"
-    ]
-  },
   "Open on Grabient": {
     "note": "Press: opens the palette on the site.",
     "refs": [
@@ -3480,15 +3384,15 @@
     "note": "Title of the page for an address the site does not know.",
     "refs": [
       "apps/web/src/app/NotFound.tsx:31",
-      "apps/web/src/lib/page-meta.ts:1272"
+      "apps/web/src/lib/page-meta.ts:1276"
     ]
   },
   "Page {page} doesn't exist.": {
     "note": "Line on a list page whose number is past the last page.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:401",
+      "apps/web/src/features/collections/CollectionsPage.tsx:403",
       "apps/web/src/features/gallery/Home.tsx:271",
-      "apps/web/src/features/gallery/Palettes.tsx:342"
+      "apps/web/src/features/gallery/Palettes.tsx:349"
     ]
   },
   "Pages past the ceiling": {
@@ -3507,35 +3411,35 @@
   "Palette JSON": {
     "note": "Link: the palette as JSON.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:95"
+      "apps/web/src/features/editor/StaticPalette.tsx:97"
     ]
   },
   "Palette actions": {
     "note": "Screen reader name of the group of presses over the editor's picture.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1347",
+      "apps/web/src/features/editor/Editor.tsx:1416",
       "packages/ui/src/PaletteSheet.tsx:98"
     ]
   },
   "Palette collection": {
     "note": "Title of a collection page before its title is known.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1028"
+      "apps/web/src/lib/page-meta.ts:1032"
     ]
   },
   "Palette colors": {
     "note": "Screen reader name of the row of the palette's colors.",
     "refs": [
       "apps/web/src/features/examples/Swatches.tsx:342",
-      "packages/ui/src/StopStrip.tsx:168",
-      "packages/ui/src/StopStrip.tsx:395"
+      "packages/ui/src/StopStrip.tsx:174",
+      "packages/ui/src/StopStrip.tsx:423"
     ]
   },
   "Palette deleted.": {
     "note": "Status after an admin deletes a palette.",
     "refs": [
       "apps/web/src/features/collections/CollectionPage.tsx:561",
-      "apps/web/src/features/collections/CollectionsPage.tsx:235",
+      "apps/web/src/features/collections/CollectionsPage.tsx:237",
       "apps/web/src/features/gallery/curate.tsx:70"
     ]
   },
@@ -3555,7 +3459,7 @@
   "Palette not found": {
     "note": "Title of the page for a palette or address that does not exist.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1272"
+      "apps/web/src/lib/page-meta.ts:1276"
     ]
   },
   "Palette put back.": {
@@ -3613,16 +3517,16 @@
   "Palettes like {name}": {
     "note": "Title of a search by a palette, and the screen reader name of the magnifier that opens it from a palette. {name} is the palette's name.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1333",
-      "apps/web/src/lib/page-meta.ts:618",
-      "apps/web/src/lib/page-meta.ts:631",
+      "apps/web/src/features/editor/Editor.tsx:1402",
+      "apps/web/src/lib/page-meta.ts:622",
+      "apps/web/src/lib/page-meta.ts:635",
       "packages/ui/src/PaletteCard.tsx:281"
     ]
   },
   "Palettes you like appear here.": {
     "note": "Empty state of the Saved list.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:346"
+      "apps/web/src/features/gallery/Palettes.tsx:353"
     ]
   },
   "Papercut": {
@@ -3654,18 +3558,6 @@
     "note": "Search error: JSON that is not a palette.",
     "refs": [
       "apps/web/src/features/gallery/field.ts:24"
-    ]
-  },
-  "Paste the CSS on any element and the gradient fills it at every size. For a slide, a wallpaper or a video call, download the PNG: it's 1920 by 1080 pixels.": {
-    "note": "Gradient generator page (/gradient-generator): what to take for each use. Download PNG is a press on the same page.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:421"
-    ]
-  },
-  "Pastel gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /pastel-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:57"
     ]
   },
   "Pastels: high lightness (0.87 and up) and low chroma (0.06 and below).": {
@@ -3781,21 +3673,21 @@
   "Pick color": {
     "note": "Press with an eyedropper icon in the color picker: picks a color from anywhere on the screen. Also its tooltip.",
     "refs": [
-      "packages/ui/src/ColorPicker.tsx:438",
-      "packages/ui/src/ColorPicker.tsx:439"
+      "packages/ui/src/ColorPicker.tsx:440",
+      "packages/ui/src/ColorPicker.tsx:441"
     ]
   },
   "Plus a Display P3 line.": {
     "note": "Code pane: the CSS also has a line for wide-gamut screens.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:32"
+      "apps/web/src/features/editor/code.ts:225"
     ]
   },
   "Popular": {
     "note": "Lead of the tags row: the popular tags.",
     "refs": [
-      "apps/web/src/features/collections/Find.tsx:44",
-      "apps/web/src/features/gallery/Find.tsx:74",
+      "apps/web/src/features/collections/Find.tsx:45",
+      "apps/web/src/features/gallery/Find.tsx:75",
       "apps/web/src/features/reading/typed.tsx:105"
     ]
   },
@@ -3949,13 +3841,13 @@
   "Privacy policy": {
     "note": "Title of the Privacy Policy page.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:469"
+      "apps/web/src/lib/page-meta.ts:473"
     ]
   },
   "Private": {
     "note": "Label on a private collection.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:152",
+      "apps/web/src/features/collections/Heading.tsx:153",
       "packages/ui/src/CollectionCard.tsx:98",
       "packages/ui/src/CollectionGroup.tsx:102"
     ]
@@ -3963,7 +3855,7 @@
   "Profile": {
     "note": "Settings section: username and avatar.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:274"
+      "apps/web/src/features/account/settings/Profile.tsx:284"
     ]
   },
   "Profile, account and privacy.": {
@@ -4021,12 +3913,6 @@
       "packages/engine/src/view.ts:28"
     ]
   },
-  "Rainbow gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /rainbow-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:65"
-    ]
-  },
   "Rainbow: two keyframes with the same lightness and chroma, and a hue that travels 360°.": {
     "note": "About: a recipe.",
     "refs": [
@@ -4036,8 +3922,8 @@
   "Random": {
     "note": "Press: makes a new random palette. Held keyframes keep what is locked; with none held, every keyframe does. Also its tooltip, before its key.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:352",
-      "apps/web/src/features/editor/Controls.tsx:354",
+      "apps/web/src/features/editor/Controls.tsx:347",
+      "apps/web/src/features/editor/Controls.tsx:349",
       "apps/web/src/features/examples/ExamplesPage.tsx:382"
     ]
   },
@@ -4076,7 +3962,6 @@
     "note": "Press: removes. In the export preview it takes a palette out of the selection; it is also its tooltip.",
     "refs": [
       "apps/web/src/features/collections/Notes.tsx:107",
-      "apps/web/src/features/generator/GeneratorPage.tsx:258",
       "packages/ui/src/ContrastGrid.tsx:456",
       "packages/ui/src/Curation.tsx:41",
       "packages/ui/src/RemovePress.tsx:102"
@@ -4095,12 +3980,6 @@
       "apps/web/src/features/collections/Actions.tsx:331"
     ]
   },
-  "Remove color {number}": {
-    "note": "Gradient generator page (/gradient-generator): the press at a color field's end, for a screen reader.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:257"
-    ]
-  },
   "Remove from collection": {
     "note": "Press: takes the palette out of this collection.",
     "refs": [
@@ -4112,8 +3991,8 @@
   "Remove from selection": {
     "note": "Press (a check) on a palette in the selection: takes it out. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:944",
-      "apps/web/src/features/editor/Editor.tsx:945",
+      "apps/web/src/features/editor/Editor.tsx:975",
+      "apps/web/src/features/editor/Editor.tsx:976",
       "packages/ui/src/ExportPreview.tsx:95",
       "packages/ui/src/PaletteCard.tsx:408",
       "packages/ui/src/PaletteCard.tsx:409"
@@ -4129,7 +4008,7 @@
     "note": "Press (a minus) beside the keyframe count: removes the last keyframe, or the held one. Also its tooltip.",
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:113",
-      "apps/web/src/features/editor/Side.tsx:253",
+      "apps/web/src/features/editor/Side.tsx:255",
       "packages/ui/src/Keyframes.tsx:146"
     ]
   },
@@ -4137,7 +4016,7 @@
     "note": "Press (a minus) beside the keyframe count while several keyframes are held: removes them. Also its tooltip.",
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:113",
-      "apps/web/src/features/editor/Side.tsx:253"
+      "apps/web/src/features/editor/Side.tsx:255"
     ]
   },
   "Remove {hex}": {
@@ -4193,7 +4072,7 @@
   "Requires JavaScript": {
     "note": "Structured data: the browser needs JavaScript.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:743"
+      "apps/web/src/lib/page-meta.ts:747"
     ]
   },
   "Reset": {
@@ -4205,8 +4084,8 @@
       "apps/web/src/features/collections/Actions.tsx:386",
       "apps/web/src/features/search/Sampler.tsx:265",
       "apps/web/src/mcp-view/PaletteView.tsx:847",
-      "packages/ui/src/Appearance.tsx:379",
-      "packages/ui/src/Appearance.tsx:73"
+      "packages/ui/src/Appearance.tsx:393",
+      "packages/ui/src/Appearance.tsx:80"
     ]
   },
   "Reset all": {
@@ -4218,7 +4097,7 @@
   "Reset appearance": {
     "note": "Screen reader name of the press joined to the appearance press: back to the default style, steps and angle.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:122"
+      "packages/ui/src/Appearance.tsx:129"
     ]
   },
   "Reset background": {
@@ -4244,16 +4123,16 @@
     "refs": [
       "apps/web/src/app/ErrorPage.tsx:40",
       "apps/web/src/features/account/settings/Admin.tsx:233",
-      "apps/web/src/features/collections/CollectionPage.tsx:1014",
-      "apps/web/src/features/collections/CollectionsPage.tsx:537",
-      "apps/web/src/features/collections/CollectionsPage.tsx:542",
+      "apps/web/src/features/collections/CollectionPage.tsx:1015",
+      "apps/web/src/features/collections/CollectionsPage.tsx:539",
+      "apps/web/src/features/collections/CollectionsPage.tsx:544",
       "apps/web/src/features/connect/ConnectedApps.tsx:94",
-      "apps/web/src/features/gallery/Home.tsx:520",
-      "apps/web/src/features/gallery/Home.tsx:528",
-      "apps/web/src/features/gallery/Palettes.tsx:616",
-      "apps/web/src/features/gallery/Palettes.tsx:621",
+      "apps/web/src/features/gallery/Home.tsx:527",
+      "apps/web/src/features/gallery/Home.tsx:535",
+      "apps/web/src/features/gallery/Palettes.tsx:623",
+      "apps/web/src/features/gallery/Palettes.tsx:628",
       "apps/web/src/features/newsletter/NewsletterPage.tsx:79",
-      "apps/web/src/features/reading/Still.tsx:417"
+      "apps/web/src/features/reading/Still.tsx:426"
     ]
   },
   "Return to <host>{host}</host>": {
@@ -4271,8 +4150,8 @@
   "Reverse": {
     "note": "Press: reverses the order of the palette's colors, or of the held keyframes. Also its tooltip, before its key.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:396",
-      "apps/web/src/features/editor/Controls.tsx:397",
+      "apps/web/src/features/editor/Controls.tsx:390",
+      "apps/web/src/features/editor/Controls.tsx:391",
       "packages/ui/src/keymap.ts:26"
     ]
   },
@@ -4285,7 +4164,7 @@
   "Rising gradient and color palette collections": {
     "note": "Title of the Rising collections list.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:649"
+      "apps/web/src/lib/page-meta.ts:653"
     ]
   },
   "Rising gradient palettes": {
@@ -4373,25 +4252,25 @@
   "Saturation and brightness": {
     "note": "Accessible name of the color picker's square: saturation runs across it and brightness up it, as in the HSB pickers of Figma and Photoshop. HSB's saturation and brightness, not the palette's chroma and lightness.",
     "refs": [
-      "packages/ui/src/ColorPicker.tsx:407"
+      "packages/ui/src/ColorPicker.tsx:409"
     ]
   },
   "Saturation {saturation}%, brightness {brightness}%": {
     "note": "What a screen reader says for the color picker's square: {saturation} and {brightness} are numbers from 0 to 100.",
     "refs": [
-      "packages/ui/src/ColorPicker.tsx:411"
+      "packages/ui/src/ColorPicker.tsx:413"
     ]
   },
   "Save": {
     "note": "Press: saves. Also the submit press of a form, and an admin's Save in the editor.",
     "refs": [
       "apps/web/src/features/account/settings/Account.tsx:126",
-      "apps/web/src/features/account/settings/Profile.tsx:356",
+      "apps/web/src/features/account/settings/Profile.tsx:366",
       "apps/web/src/features/collections/Actions.tsx:345",
       "apps/web/src/features/collections/Actions.tsx:346",
       "apps/web/src/features/collections/CollectionPage.tsx:736",
-      "apps/web/src/features/collections/Heading.tsx:264",
-      "apps/web/src/features/editor/Controls.tsx:466",
+      "apps/web/src/features/collections/Heading.tsx:266",
+      "apps/web/src/features/editor/Controls.tsx:461",
       "packages/ui/src/CollectList.tsx:164",
       "packages/ui/src/Curation.tsx:45",
       "packages/ui/src/ExportPanel.tsx:148",
@@ -4432,60 +4311,60 @@
   "Save your favorite palettes.": {
     "note": "Line under the sign-in title.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:303"
+      "apps/web/src/features/account/LoginPage.tsx:306"
     ]
   },
   "Saved": {
     "note": "Press or status after a save.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:466"
+      "apps/web/src/features/editor/Controls.tsx:461"
     ]
   },
   "Saved from <source>{title}</source>": {
     "note": "Line on a saved copy of a collection, naming the original; <source> links to it.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:171"
+      "apps/web/src/features/collections/Heading.tsx:172"
     ]
   },
   "Saved palettes": {
     "note": "The reader's saved (liked) palettes, and links to them.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:128",
-      "apps/web/src/app/Frames.tsx:76",
+      "apps/web/src/app/AccountMenu.tsx:130",
+      "apps/web/src/app/Frames.tsx:74",
       "apps/web/src/app/OfflineList.tsx:11",
       "apps/web/src/app/Shell.tsx:166",
-      "apps/web/src/features/account/settings/Profile.tsx:278",
-      "apps/web/src/lib/page-meta.ts:518",
-      "apps/web/src/lib/page-meta.ts:636",
+      "apps/web/src/features/account/settings/Profile.tsx:288",
+      "apps/web/src/lib/page-meta.ts:522",
+      "apps/web/src/lib/page-meta.ts:640",
       "apps/web/src/server/ceiling.ts:533"
     ]
   },
   "Saved palettes for {query}": {
     "note": "Title of a search in Saved.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:635"
+      "apps/web/src/lib/page-meta.ts:639"
     ]
   },
   "Saved palettes like {name}": {
     "note": "Title of a search in Saved by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:634"
+      "apps/web/src/lib/page-meta.ts:638"
     ]
   },
   "Saved.": {
     "note": "Status after a save.",
     "refs": [
       "apps/web/src/features/account/settings/Account.tsx:105",
-      "apps/web/src/features/account/settings/Profile.tsx:232",
+      "apps/web/src/features/account/settings/Profile.tsx:242",
       "apps/web/src/features/collections/Actions.tsx:94",
-      "apps/web/src/features/collections/Heading.tsx:106",
-      "apps/web/src/features/collections/Heading.tsx:88"
+      "apps/web/src/features/collections/Heading.tsx:107",
+      "apps/web/src/features/collections/Heading.tsx:89"
     ]
   },
   "Saved. Your display name was taken off palettes until the new one is checked. Turn it on again below.": {
     "note": "Settings, Profile: status after a new display name was saved but could not be checked, so it is no longer shown on palettes until the person turns it on again.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:229"
+      "apps/web/src/features/account/settings/Profile.tsx:239"
     ]
   },
   "Saving": {
@@ -4499,11 +4378,11 @@
     "refs": [
       "apps/web/src/features/account/settings/Account.tsx:126",
       "apps/web/src/features/account/settings/Account.tsx:98",
-      "apps/web/src/features/account/settings/Profile.tsx:197",
-      "apps/web/src/features/account/settings/Profile.tsx:356",
+      "apps/web/src/features/account/settings/Profile.tsx:207",
+      "apps/web/src/features/account/settings/Profile.tsx:366",
       "apps/web/src/features/collections/Actions.tsx:345",
-      "apps/web/src/features/collections/Heading.tsx:264",
-      "apps/web/src/features/editor/Controls.tsx:466",
+      "apps/web/src/features/collections/Heading.tsx:266",
+      "apps/web/src/features/editor/Controls.tsx:461",
       "packages/ui/src/Curation.tsx:45"
     ]
   },
@@ -4522,9 +4401,9 @@
   "Search by image": {
     "note": "Press: an image icon inside the search field; opens a file chooser to search palettes by an image's colors. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/search/SearchField.tsx:139",
-      "apps/web/src/features/search/SearchField.tsx:142",
-      "apps/web/src/features/search/SearchField.tsx:143"
+      "apps/web/src/features/search/SearchField.tsx:141",
+      "apps/web/src/features/search/SearchField.tsx:144",
+      "apps/web/src/features/search/SearchField.tsx:145"
     ]
   },
   "Search by meaning": {
@@ -4536,7 +4415,7 @@
   "Search collections": {
     "note": "Search field over a list of collections, and its placeholder.",
     "refs": [
-      "apps/web/src/features/collections/Find.tsx:175",
+      "apps/web/src/features/collections/Find.tsx:179",
       "packages/ui/src/CollectList.tsx:288",
       "packages/ui/src/CollectList.tsx:289"
     ]
@@ -4557,8 +4436,8 @@
   "Search palettes": {
     "note": "Search field and its placeholder.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:427",
-      "apps/web/src/features/search/SearchField.tsx:78"
+      "apps/web/src/features/gallery/Palettes.tsx:434",
+      "apps/web/src/features/search/SearchField.tsx:79"
     ]
   },
   "Search palettes and collections": {
@@ -4590,7 +4469,7 @@
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:260",
       "apps/web/src/features/gallery/account.ts:29",
-      "apps/web/src/features/reading/Still.tsx:169"
+      "apps/web/src/features/reading/Still.tsx:178"
     ]
   },
   "Seat saved": {
@@ -4602,7 +4481,7 @@
   "Seed": {
     "note": "Code pane tab: the palette's seed, the short code in its address.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:181"
+      "apps/web/src/features/editor/code.ts:188"
     ]
   },
   "Seeding agents read these notes before they write again.": {
@@ -4624,7 +4503,7 @@
   "Selection": {
     "note": "The selection, the palettes gathered to export or save together: a press with its count, and a tab in the export panel.",
     "refs": [
-      "apps/web/src/app/navigation.ts:217",
+      "apps/web/src/app/navigation.ts:231",
       "apps/web/src/features/selection/ExportScreen.tsx:164",
       "apps/web/src/features/selection/SelectionScreen.tsx:320",
       "apps/web/src/features/selection/export.ts:166",
@@ -4653,13 +4532,13 @@
   "Send code": {
     "note": "Sign-in press when connecting an app: emails a code.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:268"
+      "apps/web/src/features/account/LoginPage.tsx:271"
     ]
   },
   "Send link": {
     "note": "Sign-in press: emails a link that signs in.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:268"
+      "apps/web/src/features/account/LoginPage.tsx:271"
     ]
   },
   "Send me the proof": {
@@ -4690,8 +4569,8 @@
   "Sending…": {
     "note": "A send press or status while it works.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:148",
-      "apps/web/src/features/account/LoginPage.tsx:265",
+      "apps/web/src/features/account/LoginPage.tsx:149",
+      "apps/web/src/features/account/LoginPage.tsx:268",
       "apps/web/src/features/account/settings/Admin.tsx:111",
       "apps/web/src/features/contact/ContactPage.tsx:118",
       "apps/web/src/features/contact/ContactPage.tsx:120"
@@ -4720,18 +4599,18 @@
   "Settings": {
     "note": "The Settings page, its title and links to it.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:119",
-      "apps/web/src/app/AccountMenu.tsx:130",
+      "apps/web/src/app/AccountMenu.tsx:121",
+      "apps/web/src/app/AccountMenu.tsx:132",
       "apps/web/src/app/site.ts:33",
       "apps/web/src/features/account/SettingsPage.tsx:45",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:80",
-      "apps/web/src/lib/page-meta.ts:510"
+      "apps/web/src/lib/page-meta.ts:514"
     ]
   },
   "Shader": {
     "note": "Code pane tab: the palette as shader code.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:242",
+      "apps/web/src/features/editor/code.ts:300",
       "apps/web/src/features/editor/effect-sources.ts:349"
     ]
   },
@@ -4794,7 +4673,7 @@
   "Show my display name": {
     "note": "Settings, Profile: accepts the offer to show the display name on the palettes the account liked first.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:387"
+      "apps/web/src/features/account/settings/Profile.tsx:397"
     ]
   },
   "Show or hide panel": {
@@ -4813,7 +4692,7 @@
     "note": "Press: shows the editor's side panel. Also its tooltip, before its key.",
     "refs": [
       "apps/web/src/features/editor/Corner.tsx:391",
-      "apps/web/src/features/editor/Editor.tsx:297"
+      "apps/web/src/features/editor/Editor.tsx:313"
     ]
   },
   "Show shortcuts": {
@@ -4832,7 +4711,7 @@
   "Show your display name on the palettes you liked first?": {
     "note": "Settings, Profile: question offered after a display name is saved. Anyone can see the display name on those palettes.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:363"
+      "apps/web/src/features/account/settings/Profile.tsx:373"
     ]
   },
   "Shows your display name on the palettes you liked first. Anyone can see it.": {
@@ -4844,20 +4723,20 @@
   "Sign in": {
     "note": "Press or link: opens the sign-in page.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:117",
-      "apps/web/src/app/AccountMenu.tsx:236",
-      "apps/web/src/app/AccountMenu.tsx:248",
-      "apps/web/src/features/account/LoginPage.tsx:299",
-      "apps/web/src/features/account/LoginPage.tsx:361",
+      "apps/web/src/app/AccountMenu.tsx:119",
+      "apps/web/src/app/AccountMenu.tsx:238",
+      "apps/web/src/app/AccountMenu.tsx:250",
+      "apps/web/src/features/account/LoginPage.tsx:302",
+      "apps/web/src/features/account/LoginPage.tsx:364",
       "apps/web/src/features/account/PasswordPage.tsx:59",
       "apps/web/src/features/account/PasswordPage.tsx:70",
-      "apps/web/src/features/account/settings/Profile.tsx:298",
-      "apps/web/src/features/collections/CollectionsPage.tsx:488",
+      "apps/web/src/features/account/settings/Profile.tsx:308",
+      "apps/web/src/features/collections/CollectionsPage.tsx:490",
       "apps/web/src/features/connect/McpServer.tsx:133",
       "apps/web/src/features/gallery/Home.tsx:304",
-      "apps/web/src/features/gallery/Palettes.tsx:410",
-      "apps/web/src/features/gallery/Palettes.tsx:626",
-      "apps/web/src/lib/page-meta.ts:492",
+      "apps/web/src/features/gallery/Palettes.tsx:417",
+      "apps/web/src/features/gallery/Palettes.tsx:633",
+      "apps/web/src/lib/page-meta.ts:496",
       "packages/email/src/letters.ts:44",
       "packages/email/src/letters.ts:58",
       "packages/ui/src/SaveToCollection.tsx:38"
@@ -4878,7 +4757,7 @@
   "Sign in to change your profile.": {
     "note": "Settings: line under Profile when signed out.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:287"
+      "apps/web/src/features/account/settings/Profile.tsx:297"
     ]
   },
   "Sign in to confirm. This link expires in 24 hours.": {
@@ -4920,45 +4799,45 @@
   "Sign in to save your favorite color palettes.": {
     "note": "Sign-in page description in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:493"
+      "apps/web/src/lib/page-meta.ts:497"
     ]
   },
   "Sign in to search with all your words.": {
     "note": "Line beside a Sign in press: signed out, a search matched only some of the words.",
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:267",
-      "apps/web/src/features/gallery/Palettes.tsx:365"
+      "apps/web/src/features/gallery/Palettes.tsx:372"
     ]
   },
   "Sign in to see your collections.": {
     "note": "Heading on Your collections when signed out, over a Sign in press; also an error line.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:480"
+      "apps/web/src/features/collections/CollectionsPage.tsx:482"
     ]
   },
   "Sign in to see your saved palettes.": {
     "note": "Heading on Saved when signed out, over a Sign in press; also an error line.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:481",
+      "apps/web/src/features/gallery/Palettes.tsx:488",
       "apps/web/src/features/gallery/queries.ts:234"
     ]
   },
   "Sign in to sync your changes": {
     "note": "Account menu: changes made signed out wait for sign-in.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:100"
+      "apps/web/src/app/AccountMenu.tsx:102"
     ]
   },
   "Sign in with Google": {
     "note": "Press: signs in with Google.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:312"
+      "apps/web/src/features/account/LoginPage.tsx:315"
     ]
   },
   "Sign out": {
     "note": "Press: signs out.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:134",
+      "apps/web/src/app/AccountMenu.tsx:136",
       "apps/web/src/features/account/settings/Account.tsx:41"
     ]
   },
@@ -4983,9 +4862,9 @@
   "Similar palettes": {
     "note": "Heading and link: palettes like the one shown. Also the tooltip of the magnifier beside a palette's Edit and at the editor picture's corner, which opens them.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1336",
+      "apps/web/src/features/editor/Editor.tsx:1405",
       "apps/web/src/features/editor/Sheet.tsx:755",
-      "apps/web/src/features/editor/StaticPalette.tsx:88",
+      "apps/web/src/features/editor/StaticPalette.tsx:90",
       "packages/ui/src/PaletteCard.tsx:282"
     ]
   },
@@ -5042,7 +4921,7 @@
   "Soft": {
     "note": "Editor and lists, the Appearance menu: a field from Off to 100 that blurs the palette's colors along the style's line, so bands melt into each other and a gradient's turns round off. Like a photo editor's softness.",
     "refs": [
-      "packages/ui/src/Appearance.tsx:332"
+      "packages/ui/src/Appearance.tsx:350"
     ]
   },
   "Soft {value}": {
@@ -5050,8 +4929,8 @@
     "refs": [
       "apps/web/src/features/editor/Corner.tsx:192",
       "apps/web/src/features/examples/shared.ts:43",
-      "apps/web/src/features/list/ListAppearance.tsx:377",
-      "apps/web/src/features/list/ListAppearance.tsx:395"
+      "apps/web/src/features/list/ListAppearance.tsx:381",
+      "apps/web/src/features/list/ListAppearance.tsx:399"
     ]
   },
   "Some features are limited here.": {
@@ -5071,7 +4950,7 @@
     "note": "Generic error line, and the title of the page shown after an error.",
     "refs": [
       "apps/web/src/app/ErrorPage.tsx:32",
-      "apps/web/src/features/account/LoginPage.tsx:26",
+      "apps/web/src/features/account/LoginPage.tsx:27",
       "apps/web/src/features/account/PasswordPage.tsx:14",
       "apps/web/src/features/account/session.ts:385",
       "apps/web/src/features/account/settings/Admin.tsx:194",
@@ -5084,7 +4963,7 @@
       "apps/web/src/features/newsletter/Picker.tsx:124",
       "apps/web/src/features/newsletter/Picker.tsx:151",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:25",
-      "apps/web/src/features/reading/Still.tsx:151",
+      "apps/web/src/features/reading/Still.tsx:160",
       "apps/web/src/lib/query.ts:141",
       "apps/web/src/server/editor/facts.ts:135",
       "apps/web/src/server/gallery/credit.ts:120",
@@ -5140,18 +5019,6 @@
       "apps/web/src/server/newsletter/sends.ts:365"
     ]
   },
-  "Start from a gradient": {
-    "note": "Gradient generator page (/gradient-generator): heading over ready gradients, each of which a press puts in the tool.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:320"
-    ]
-  },
-  "Start from {title}": {
-    "note": "Gradient generator page (/gradient-generator): a ready gradient's press, for a screen reader. title is a collection's title: Sunset gradients.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:329"
-    ]
-  },
   "Start time": {
     "note": "Admin Settings, the newsletter's send: label of the date and time a send starts.",
     "refs": [
@@ -5169,7 +5036,7 @@
     "refs": [
       "apps/web/src/features/about/AboutPage.tsx:145",
       "apps/web/src/features/editor/GlassControls.tsx:111",
-      "packages/ui/src/Appearance.tsx:300",
+      "packages/ui/src/Appearance.tsx:319",
       "packages/ui/src/Curation.tsx:262"
     ]
   },
@@ -5182,7 +5049,7 @@
   "Stop the Grabient newsletter.": {
     "note": "Unsubscribe page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:505"
+      "apps/web/src/lib/page-meta.ts:509"
     ]
   },
   "Stop the newsletter for this email.": {
@@ -5200,8 +5067,8 @@
   "Straighten lightness": {
     "note": "Press: puts the lightness of the keyframes between the ends on a straight line. Also its tooltip.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:375",
-      "apps/web/src/features/editor/Controls.tsx:376"
+      "apps/web/src/features/editor/Controls.tsx:370",
+      "apps/web/src/features/editor/Controls.tsx:371"
     ]
   },
   "Strings": {
@@ -5228,12 +5095,6 @@
       "apps/web/src/features/examples/Cards.tsx:503"
     ]
   },
-  "Sunset gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /sunset-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:41"
-    ]
-  },
   "Sunset: lightness falls from 0.86 to 0.32, chroma peaks at 0.19, and hue turns from yellow to crimson.": {
     "note": "About: a recipe.",
     "refs": [
@@ -5256,7 +5117,7 @@
   "Syntax": {
     "note": "Screen reader name of the tabs for one format's variants (hex or oklch, GLSL or WGSL).",
     "refs": [
-      "packages/ui/src/PaletteCode.tsx:89"
+      "packages/ui/src/PaletteCode.tsx:124"
     ]
   },
   "System": {
@@ -5281,7 +5142,7 @@
   "Tell Grabient what's broken or what you need. Send a message with the contact form, and leave your email only if you want a reply.": {
     "note": "Contact page description in search results. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:486"
+      "apps/web/src/lib/page-meta.ts:490"
     ]
   },
   "Tell us what's broken or what you need.": {
@@ -5299,7 +5160,7 @@
   "Terms of service": {
     "note": "Title of the Terms of Service page.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:476"
+      "apps/web/src/lib/page-meta.ts:480"
     ]
   },
   "Text contrast": {
@@ -5333,7 +5194,7 @@
   "That display name is taken.": {
     "note": "Settings: line under the display name field.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:167",
+      "apps/web/src/features/account/settings/Profile.tsx:177",
       "apps/web/src/server/account/profile.ts:105"
     ]
   },
@@ -5409,7 +5270,7 @@
   "The colors as design tokens.": {
     "note": "Code pane: what the JSON tab holds when it is set to design tokens.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:272"
+      "apps/web/src/features/editor/code.ts:330"
     ]
   },
   "The dots are the keyframes. The three graphs show lightness, chroma, and hue along the gradient. Drag a dot to change a keyframe.": {
@@ -5451,8 +5312,7 @@
   "The gradient": {
     "note": "Screen reader name of the editor's large picture of the palette.",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1050",
-      "apps/web/src/features/generator/GeneratorPage.tsx:150"
+      "apps/web/src/features/editor/Editor.tsx:1081"
     ]
   },
   "The ground about the hollow, then the discs over each pixel in their stack's order, in one pass.": {
@@ -5488,7 +5348,7 @@
   "The keyframes as JSON.": {
     "note": "Code pane: what the JSON tab holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:272"
+      "apps/web/src/features/editor/code.ts:330"
     ]
   },
   "The most liked CSS gradients and color palettes on Grabient. Edit colors, steps, angle and style, then copy CSS or export SVG and PNG.": {
@@ -5518,13 +5378,13 @@
   "The palette as Markdown: colors, names and CSS.": {
     "note": "Code pane: what the MD tab holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:284"
+      "apps/web/src/features/editor/code.ts:342"
     ]
   },
   "The palette as Markdown: colors, names and the tags that play it.": {
     "note": "Editor's code pane, Markdown tab while an effect plays: the palette as a Markdown file, with its colors, their names and the HTML tags that play the effect.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:198"
+      "apps/web/src/features/editor/code.ts:205"
     ]
   },
   "The palette in the color space": {
@@ -5554,7 +5414,7 @@
   "The picture as an SVG file.": {
     "note": "Code pane: what the SVG tab holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:282",
+      "apps/web/src/features/editor/code.ts:340",
       "apps/web/src/features/editor/effect-sources.ts:449"
     ]
   },
@@ -5603,7 +5463,7 @@
   "The stops blurred along the line, at their places, blended in sRGB.": {
     "note": "Editor's code pane, Shader tab for a soft palette: what its shader draws: the palette's stops blurred along the gradient's line by the soft, each at its place, blended in sRGB, as the CSS draws them (in place of the plain shader's keyframes and spline).",
     "refs": [
-      "apps/web/src/features/editor/code.ts:255"
+      "apps/web/src/features/editor/code.ts:313"
     ]
   },
   "The stylesheet that paints its first frame behind the page.": {
@@ -5621,7 +5481,7 @@
   "The terms for using Grabient: your account, the palettes you make and export, what you post, acceptable use, the source code and names, and liability.": {
     "note": "Terms page description in search results; the list is the page's sections. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:477"
+      "apps/web/src/lib/page-meta.ts:481"
     ]
   },
   "The tokens' code": {
@@ -5665,7 +5525,7 @@
   "Then its grain, a speck a CSS pixel.": {
     "note": "Editor's code pane, Shader tab, after the sentence saying what the shader draws, where the picture has grain: the shader then lays the grain over it, one black or white speck per CSS pixel (the page's own pixel, two device pixels across on a dense screen), as the site's picture does. Keep \"CSS pixel\" as web developers say it.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:257",
+      "apps/web/src/features/editor/code.ts:315",
       "apps/web/src/features/editor/effect-sources.ts:366"
     ]
   },
@@ -5709,7 +5569,7 @@
   "This browser can't make videos.": {
     "note": "Error line after Download MP4 in a browser that cannot run the code that makes the video file itself (no WebAssembly SIMD or no module workers).",
     "refs": [
-      "apps/web/src/features/editor/Editor.tsx:1163"
+      "apps/web/src/features/editor/Editor.tsx:1223"
     ]
   },
   "This code expires in 5 minutes. If you didn't ask for it, ignore this email.": {
@@ -5727,7 +5587,7 @@
   "This collection is empty.": {
     "note": "Empty state of a collection.",
     "refs": [
-      "apps/web/src/features/collections/CollectionPage.tsx:1009"
+      "apps/web/src/features/collections/CollectionPage.tsx:1010"
     ]
   },
   "This collection is private.": {
@@ -5781,13 +5641,13 @@
   "This page as Markdown": {
     "note": "Title of the link in the page's head to its Markdown version.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1421"
+      "apps/web/src/lib/page-meta.ts:1425"
     ]
   },
   "This page doesn't exist. Browse Grabient for color palettes.": {
     "note": "Not found page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1273"
+      "apps/web/src/lib/page-meta.ts:1277"
     ]
   },
   "This page is in English only.": {
@@ -5837,12 +5697,6 @@
       "packages/ui/src/sizes.ts:166"
     ]
   },
-  "Three color gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /three-color-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:33"
-    ]
-  },
   "Ticket": {
     "note": "Read by screen readers: the name of one tile, an admission ticket with a tear-off stub.",
     "refs": [
@@ -5858,7 +5712,7 @@
   "Title": {
     "note": "Field: a collection's title.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:236",
+      "apps/web/src/features/collections/Heading.tsx:238",
       "packages/ui/src/CollectList.tsx:224",
       "packages/ui/src/CollectList.tsx:225"
     ]
@@ -5950,7 +5804,7 @@
     "note": "Line under No results, signed out: the words to try, or sign in to search in any language.",
     "refs": [
       "apps/web/src/features/gallery/Home.tsx:366",
-      "apps/web/src/features/gallery/Palettes.tsx:491"
+      "apps/web/src/features/gallery/Palettes.tsx:498"
     ]
   },
   "Try asking": {
@@ -5984,12 +5838,6 @@
     "note": "Admin Settings: who turned a site feature off.",
     "refs": [
       "apps/web/src/features/account/settings/Admin.tsx:204"
-    ]
-  },
-  "Two color gradients": {
-    "note": "Gradient generator page (/gradient-generator): the title of Grabient's collection at /two-color-gradients, which it links to. Say it as the collection's own page does in your language.",
-    "refs": [
-      "apps/web/src/features/generator/starts.ts:25"
     ]
   },
   "Two keyframes make a seed of 11 characters, and eight make one of 37. Each palette has exactly one seed.": {
@@ -6072,7 +5920,7 @@
     "refs": [
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:115",
       "apps/web/src/features/newsletter/UnsubscribePage.tsx:54",
-      "apps/web/src/lib/page-meta.ts:504",
+      "apps/web/src/lib/page-meta.ts:508",
       "apps/web/src/server/newsletter/list.ts:135"
     ]
   },
@@ -6091,7 +5939,7 @@
   "Update your display name and avatar.": {
     "note": "Settings: line under Profile.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:284"
+      "apps/web/src/features/account/settings/Profile.tsx:294"
     ]
   },
   "Updated": {
@@ -6103,17 +5951,17 @@
   "Updated {date}": {
     "note": "Tooltip: when the collection last changed.",
     "refs": [
-      "apps/web/src/features/collections/Heading.tsx:110"
+      "apps/web/src/features/collections/Heading.tsx:111"
     ]
   },
   "Updating…": {
     "note": "Status while something updates: a list refreshing, or the Update press while it works.",
     "refs": [
       "apps/web/src/features/collections/Actions.tsx:277",
-      "apps/web/src/features/collections/CollectionsPage.tsx:412",
+      "apps/web/src/features/collections/CollectionsPage.tsx:414",
       "apps/web/src/features/gallery/Home.tsx:260",
-      "apps/web/src/features/gallery/Palettes.tsx:359",
-      "apps/web/src/features/reading/Still.tsx:169"
+      "apps/web/src/features/gallery/Palettes.tsx:366",
+      "apps/web/src/features/reading/Still.tsx:178"
     ]
   },
   "Use a valid email, or leave it empty.": {
@@ -6127,12 +5975,6 @@
     "refs": [
       "apps/web/src/features/account/username.ts:45",
       "apps/web/src/features/account/username.ts:47"
-    ]
-  },
-  "Use it as a background": {
-    "note": "Gradient generator page (/gradient-generator): heading: the gradient as a page's or a screen's background.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:419"
     ]
   },
   "Use letters, numbers, underscores and hyphens.": {
@@ -6250,7 +6092,7 @@
   "What Grabient collects when you browse, sign in and save palettes, who can see it, who it's shared with, how long it's kept and how to delete it.": {
     "note": "Privacy page description in search results; the list is the page's sections. At most 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:470"
+      "apps/web/src/lib/page-meta.ts:474"
     ]
   },
   "What an app can do": {
@@ -6269,12 +6111,6 @@
     "note": "Admin label over the reasons.",
     "refs": [
       "packages/ui/src/Curation.tsx:294"
-    ]
-  },
-  "When CSS blends colors in RGB, opposite colors like blue and orange go dull halfway. Grabient blends them in OKLCH, a color space made to match how we see color. These are your colors, both ways:": {
-    "note": "Gradient generator page (/gradient-generator): two gradients of the reader's own colors stand under it, the first blended in RGB and the second in OKLCH.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:390"
     ]
   },
   "When off, every feature below is off.": {
@@ -6299,12 +6135,6 @@
     "note": "Admin Settings, the newsletter's send: label of the choice of group. It is the issue.",
     "refs": [
       "apps/web/src/features/account/settings/NewsletterSends.tsx:212"
-    ]
-  },
-  "Why the middle stays bright": {
-    "note": "Gradient generator page (/gradient-generator): heading: colors blended by Grabient do not go gray between the two ends.",
-    "refs": [
-      "apps/web/src/features/generator/GeneratorPage.tsx:388"
     ]
   },
   "Why, optional": {
@@ -6371,7 +6201,7 @@
   "Wrong or expired code.": {
     "note": "Sign-in error: the code from the email was refused.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:28"
+      "apps/web/src/features/account/LoginPage.tsx:29"
     ]
   },
   "Wrong style, steps or angle": {
@@ -6415,7 +6245,7 @@
     "refs": [
       "apps/web/src/app/ErrorPage.tsx:32",
       "apps/web/src/app/OfflineList.tsx:38",
-      "apps/web/src/features/account/settings/Profile.tsx:352",
+      "apps/web/src/features/account/settings/Profile.tsx:362",
       "apps/web/src/features/collections/CollectionPage.tsx:745"
     ]
   },
@@ -6434,7 +6264,7 @@
   "Your Grabient collections.": {
     "note": "Your collections page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1265"
+      "apps/web/src/lib/page-meta.ts:1269"
     ]
   },
   "Your Grabient sign-in code": {
@@ -6446,7 +6276,7 @@
   "Your account": {
     "note": "Screen reader name of the account menu press.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:248"
+      "apps/web/src/app/AccountMenu.tsx:250"
     ]
   },
   "Your app's MCP settings": {
@@ -6458,22 +6288,22 @@
   "Your collections": {
     "note": "The reader's own collections, and links to them.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:129",
+      "apps/web/src/app/AccountMenu.tsx:131",
       "apps/web/src/app/OfflineList.tsx:12",
-      "apps/web/src/lib/page-meta.ts:1264",
-      "apps/web/src/lib/page-meta.ts:642"
+      "apps/web/src/lib/page-meta.ts:1268",
+      "apps/web/src/lib/page-meta.ts:646"
     ]
   },
   "Your collections for {query}": {
     "note": "Title of a search in Your collections.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:641"
+      "apps/web/src/lib/page-meta.ts:645"
     ]
   },
   "Your collections like {name}": {
     "note": "Title of a search in Your collections by a palette.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:640"
+      "apps/web/src/lib/page-meta.ts:644"
     ]
   },
   "Your copy would hold more than {max} palettes. Remove some first.": {
@@ -6485,7 +6315,7 @@
   "Your display name now shows on the palettes you liked first.": {
     "note": "Settings, Profile: status after the display name was turned on for palettes.",
     "refs": [
-      "apps/web/src/features/account/settings/Profile.tsx:252"
+      "apps/web/src/features/account/settings/Profile.tsx:262"
     ]
   },
   "Your display name on palettes": {
@@ -6497,15 +6327,15 @@
   "Your image": {
     "note": "Heading over the reader's own image after a search by image, with points on it that pick its colors. Also the image's accessible name.",
     "refs": [
-      "apps/web/src/features/collections/CollectionsPage.tsx:467",
-      "apps/web/src/features/collections/CollectionsPage.tsx:468",
+      "apps/web/src/features/collections/CollectionsPage.tsx:469",
+      "apps/web/src/features/collections/CollectionsPage.tsx:470",
       "apps/web/src/features/search/PictureSampler.tsx:27"
     ]
   },
   "Your saved Grabient palettes.": {
     "note": "Saved page description.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:519"
+      "apps/web/src/lib/page-meta.ts:523"
     ]
   },
   "Zoom": {
@@ -6591,7 +6421,7 @@
   "bronze": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:977"
+      "apps/web/src/lib/page-meta.ts:981"
     ]
   },
   "brown": {
@@ -6603,7 +6433,7 @@
   "burgundy": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:978"
+      "apps/web/src/lib/page-meta.ts:982"
     ]
   },
   "burnt orange": {
@@ -6645,19 +6475,19 @@
   "copper": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:979"
+      "apps/web/src/lib/page-meta.ts:983"
     ]
   },
   "coral": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:980"
+      "apps/web/src/lib/page-meta.ts:984"
     ]
   },
   "cream": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:981"
+      "apps/web/src/lib/page-meta.ts:985"
     ]
   },
   "cyan": {
@@ -6723,21 +6553,21 @@
   "edit\u0004Redo": {
     "note": "Press: redoes the edit Undo took back. Also its tooltip, before its key.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:442",
-      "apps/web/src/features/editor/Controls.tsx:443"
+      "apps/web/src/features/editor/Controls.tsx:436",
+      "apps/web/src/features/editor/Controls.tsx:437"
     ]
   },
   "edit\u0004Undo": {
     "note": "Press: undoes the editor's last edit. Also its tooltip, before its key.",
     "refs": [
-      "apps/web/src/features/editor/Controls.tsx:427",
-      "apps/web/src/features/editor/Controls.tsx:428"
+      "apps/web/src/features/editor/Controls.tsx:421",
+      "apps/web/src/features/editor/Controls.tsx:422"
     ]
   },
   "emerald": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:982"
+      "apps/web/src/lib/page-meta.ts:986"
     ]
   },
   "examples\u0004Code": {
@@ -6788,7 +6618,7 @@
   "gold": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:983"
+      "apps/web/src/lib/page-meta.ts:987"
     ]
   },
   "gradient": {
@@ -6843,7 +6673,7 @@
   "indigo": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:984"
+      "apps/web/src/lib/page-meta.ts:988"
     ]
   },
   "inside the {space} solid": {
@@ -6855,7 +6685,7 @@
   "jade": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:985"
+      "apps/web/src/lib/page-meta.ts:989"
     ]
   },
   "key\u0004Alt": {
@@ -6981,7 +6811,7 @@
   "mint": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:986"
+      "apps/web/src/lib/page-meta.ts:990"
     ]
   },
   "monochrome {colors}": {
@@ -7005,7 +6835,7 @@
   "name@example.com": {
     "note": "Placeholder of an email field.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:326",
+      "apps/web/src/features/account/LoginPage.tsx:329",
       "apps/web/src/features/contact/ContactPage.tsx:91"
     ]
   },
@@ -7036,7 +6866,7 @@
   "or continue with email": {
     "note": "Words between the Google press and the email field.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:317"
+      "apps/web/src/features/account/LoginPage.tsx:320"
     ]
   },
   "orange": {
@@ -7054,7 +6884,7 @@
   "orchid": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:987"
+      "apps/web/src/lib/page-meta.ts:991"
     ]
   },
   "order\u0004Popular": {
@@ -7062,7 +6892,7 @@
     "refs": [
       "apps/web/src/features/collections/CollectionPage.tsx:114",
       "apps/web/src/features/editor/Sheet.tsx:723",
-      "apps/web/src/features/gallery/Palettes.tsx:337",
+      "apps/web/src/features/gallery/Palettes.tsx:344",
       "packages/ui/src/ListNav.tsx:16"
     ]
   },
@@ -7071,14 +6901,14 @@
     "refs": [
       "apps/web/src/features/collections/CollectionPage.tsx:115",
       "apps/web/src/features/editor/Sheet.tsx:312",
-      "apps/web/src/features/gallery/Palettes.tsx:336",
+      "apps/web/src/features/gallery/Palettes.tsx:343",
       "packages/ui/src/ListNav.tsx:17"
     ]
   },
   "order\u0004Saved": {
     "note": "List order and its tab: the reader's own saved (liked) palettes.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:334",
+      "apps/web/src/features/gallery/Palettes.tsx:341",
       "packages/ui/src/ListNav.tsx:18"
     ]
   },
@@ -7159,7 +6989,7 @@
   "rose gold": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:988"
+      "apps/web/src/lib/page-meta.ts:992"
     ]
   },
   "rosette": {
@@ -7171,7 +7001,7 @@
   "sage": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:989"
+      "apps/web/src/lib/page-meta.ts:993"
     ]
   },
   "salmon": {
@@ -7208,7 +7038,7 @@
   "silver": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:990"
+      "apps/web/src/lib/page-meta.ts:994"
     ]
   },
   "source\u0004Direct": {
@@ -7274,7 +7104,7 @@
   "terracotta": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:991"
+      "apps/web/src/lib/page-meta.ts:995"
     ]
   },
   "the palette inside the {space} solid": {
@@ -7298,7 +7128,7 @@
   "turquoise": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:992"
+      "apps/web/src/lib/page-meta.ts:996"
     ]
   },
   "version": {
@@ -7310,7 +7140,7 @@
   "violet": {
     "note": "Color name, as the title of a page about the color says it after the word for color: \"Color dorado (#ffd700)\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:993"
+      "apps/web/src/lib/page-meta.ts:997"
     ]
   },
   "vivid {colors}": {
@@ -7353,25 +7183,25 @@
   "{count, plural, one {# band} other {# bands}}, one per line.": {
     "note": "Code pane: what the Colors tab holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:237"
+      "apps/web/src/features/editor/code.ts:295"
     ]
   },
   "{count, plural, one {# change not saved} other {# changes not saved}}": {
     "note": "Account menu: changes the server refused.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:93"
+      "apps/web/src/app/AccountMenu.tsx:95"
     ]
   },
   "{count, plural, one {# change to sync} other {# changes to sync}}": {
     "note": "Account menu: changes not synced yet.",
     "refs": [
-      "apps/web/src/app/AccountMenu.tsx:104"
+      "apps/web/src/app/AccountMenu.tsx:106"
     ]
   },
   "{count, plural, one {# character} other {# characters}}. The whole palette.": {
     "note": "Code pane: the seed's length; it holds the whole palette.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:184"
+      "apps/web/src/features/editor/code.ts:191"
     ]
   },
   "{count, plural, one {# color} other {# colors}}": {
@@ -7383,7 +7213,7 @@
   "{count, plural, one {# color} other {# colors}}, one per line.": {
     "note": "Code pane: what the Colors tab holds.",
     "refs": [
-      "apps/web/src/features/editor/code.ts:238",
+      "apps/web/src/features/editor/code.ts:296",
       "apps/web/src/features/editor/effect-sources.ts:419"
     ]
   },
@@ -7396,7 +7226,7 @@
   "{count, plural, one {# hard band} other {# hard bands}} as oklch().": {
     "note": "Code pane: what the CSS holds.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:43"
+      "apps/web/src/features/editor/code.ts:244"
     ]
   },
   "{count, plural, one {# hour} other {# hours}}": {
@@ -7444,25 +7274,25 @@
   "{count, plural, one {# sRGB hard band} other {# sRGB hard bands}} as hex.": {
     "note": "Code pane: what the CSS holds.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:50"
+      "apps/web/src/features/editor/code.ts:251"
     ]
   },
   "{count, plural, one {# sRGB hard band} other {# sRGB hard bands}} as {fn}.": {
     "note": "Code pane: what the CSS holds. fn is the CSS color function the bands are written in, rgb() or hsl(), shown as code.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:55"
+      "apps/web/src/features/editor/code.ts:256"
     ]
   },
   "{count, plural, one {# sRGB stop} other {# sRGB stops}} as hex.": {
     "note": "Code pane: what the CSS holds.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:53"
+      "apps/web/src/features/editor/code.ts:254"
     ]
   },
   "{count, plural, one {# sRGB stop} other {# sRGB stops}} as {fn}.": {
     "note": "Code pane: what the CSS holds. fn is the CSS color function the stops are written in, rgb() or hsl(), shown as code.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:59"
+      "apps/web/src/features/editor/code.ts:260"
     ]
   },
   "{count, plural, one {# session} other {# sessions}}": {
@@ -7485,7 +7315,7 @@
       "apps/web/src/features/examples/Chart.tsx:171",
       "apps/web/src/features/examples/shared.ts:146",
       "apps/web/src/features/examples/shared.ts:59",
-      "apps/web/src/features/list/ListAppearance.tsx:393",
+      "apps/web/src/features/list/ListAppearance.tsx:397",
       "apps/web/src/mcp-view/PaletteView.tsx:96",
       "packages/ui/src/figure.ts:121"
     ]
@@ -7493,13 +7323,13 @@
   "{count, plural, one {# stop, blended in OKLCH} other {# stops, blended in OKLCH}} as oklch().": {
     "note": "Code pane: what the CSS holds.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:44"
+      "apps/web/src/features/editor/code.ts:245"
     ]
   },
   "{count, plural, one {# stop, blurred along the line} other {# stops, blurred along the line}}.": {
     "note": "Editor, the code pane's CSS tab while the picture is soft: how many color stops the CSS gradient holds, each placed along the gradient's line to draw the blur.",
     "refs": [
-      "apps/web/src/features/editor/css-source.ts:35"
+      "apps/web/src/features/editor/code.ts:236"
     ]
   },
   "{count, plural, one {<n>#</n> <w>palette</w>} other {<n>#</n> <w>palettes</w>}}": {
@@ -7517,7 +7347,7 @@
   "{count, plural, one {All #} other {All #}}": {
     "note": "Press: shows all of them, with the count.",
     "refs": [
-      "apps/web/src/features/gallery/Palettes.tsx:513"
+      "apps/web/src/features/gallery/Palettes.tsx:520"
     ]
   },
   "{count, plural, one {Like, #} other {Like, #}}": {
@@ -7555,7 +7385,7 @@
   "{description} Page {page}.": {
     "note": "A list's description in search results on its second page and later: the list's own description, then the page number.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1313"
+      "apps/web/src/lib/page-meta.ts:1317"
     ]
   },
   "{device} cover": {
@@ -7603,7 +7433,7 @@
   "{keyframes, plural, one {# editable OKLCH keyframe} other {# editable OKLCH keyframes}}.": {
     "note": "Line on a palette page without scripts, after the line that says how it is drawn: how many keyframes the palette has, each editable in OKLCH.",
     "refs": [
-      "apps/web/src/features/editor/StaticPalette.tsx:49"
+      "apps/web/src/features/editor/StaticPalette.tsx:51"
     ]
   },
   "{key} is already on this row.": {
@@ -7622,14 +7452,14 @@
     "note": "Screen reader name of a color field, with its label.",
     "refs": [
       "packages/ui/src/ColorField.tsx:116",
-      "packages/ui/src/HexField.tsx:106"
+      "packages/ui/src/HexField.tsx:92"
     ]
   },
   "{label}, as text": {
     "note": "Screen reader name of the code shown for a tab, or of a field holding text to copy by hand.",
     "refs": [
       "apps/web/src/mcp-view/PaletteView.tsx:419",
-      "packages/ui/src/PaletteCode.tsx:163"
+      "packages/ui/src/PaletteCode.tsx:154"
     ]
   },
   "{min} to {max}": {
@@ -7647,32 +7477,32 @@
   "{name} color ({hex}): shades and {count, plural, one {# gradient} other {# gradients}}": {
     "note": "Browser title of a collection of one color's gradients, led by the words people search a color with: \"Color dorado (#ffd700): tonos y 11 degradados\". {name} is the color's name; the page lists the color's shades. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1004"
+      "apps/web/src/lib/page-meta.ts:1008"
     ]
   },
   "{name} color ({hex}): shades and {count, plural, one {# palette} other {# palettes}}": {
     "note": "Browser title of a collection of one color's palettes, led by the words people search a color with: \"Color dorado (#ffd700): tonos y 8 paletas\". {name} is the color's name; the page lists the color's shades. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1011"
+      "apps/web/src/lib/page-meta.ts:1015"
     ]
   },
   "{name} color ({hex}): {count, plural, one {# gradient} other {# gradients}}": {
     "note": "Browser title of a collection of one color's gradients where its name is too long for the shades as well: \"Color verde azulado (#008080): 14 degradados\". {name} is the color's name. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1008"
+      "apps/web/src/lib/page-meta.ts:1012"
     ]
   },
   "{name} color ({hex}): {count, plural, one {# palette} other {# palettes}}": {
     "note": "Browser title of a collection of one color's palettes where its name is too long for the shades as well: \"Color verde azulado (#008080): 19 paletas\". {name} is the color's name. Shown only in languages whose searches ask for a color this way (Spanish so far).",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1015"
+      "apps/web/src/lib/page-meta.ts:1019"
     ]
   },
   "{name} color palette": {
     "note": "Alt text of a palette's share image.",
     "refs": [
       "apps/web/src/lib/page-meta.ts:283",
-      "apps/web/src/lib/page-meta.ts:909"
+      "apps/web/src/lib/page-meta.ts:913"
     ]
   },
   "{name} examples": {
@@ -7698,9 +7528,9 @@
   "{name} on Grabient": {
     "note": "Alt text of a list's share image.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1184",
-      "apps/web/src/lib/page-meta.ts:1198",
-      "apps/web/src/lib/page-meta.ts:1290"
+      "apps/web/src/lib/page-meta.ts:1188",
+      "apps/web/src/lib/page-meta.ts:1202",
+      "apps/web/src/lib/page-meta.ts:1294"
     ]
   },
   "{name} palette": {
@@ -7716,7 +7546,7 @@
   "{name} palette with {steps, plural, one {# color} other {# colors}}.": {
     "note": "Start of a palette's description in search results when it has no written words: its name, made from its colors, and how many colors it shows.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:832"
+      "apps/web/src/lib/page-meta.ts:836"
     ]
   },
   "{name} palette, removed": {
@@ -7737,14 +7567,14 @@
     "note": "A palette's title: its name, then its style's title words (\"gradient\", \"color palette\", \"radial gradient\") or the words of the effect it plays (\"rosette\", \"fluted glass gradient\").",
     "refs": [
       "apps/web/src/lib/page-meta.ts:365",
-      "apps/web/src/lib/page-meta.ts:921",
+      "apps/web/src/lib/page-meta.ts:925",
       "packages/engine/src/name.ts:919"
     ]
   },
   "{name} {style} with {steps, plural, one {# color} other {# colors}}: {hexes}. Edit it and copy or download CSS, SVG, PNG or shader code.": {
     "note": "A palette's description in search results: its name, its style words or an effect's (\"linear gradient\", \"rosette\"), how many colors it shows and its colors as hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:933",
+      "apps/web/src/lib/page-meta.ts:937",
       "packages/engine/src/name.ts:941"
     ]
   },
@@ -7754,12 +7584,6 @@
       "apps/web/src/features/editor/Sheet.tsx:506",
       "apps/web/src/features/list/card-effect.tsx:95",
       "apps/web/src/features/selection/ExportScreen.tsx:47"
-    ]
-  },
-  "{name}: color picker": {
-    "note": "A swatch that opens the color picker, for a screen reader. name is the field's own name: Color 2.",
-    "refs": [
-      "packages/ui/src/HexField.tsx:81"
     ]
   },
   "{number} · {title}": {
@@ -7777,7 +7601,7 @@
   "{seconds, plural, one {Resend in #s} other {Resend in #s}}": {
     "note": "The send press while it waits before another email can go.",
     "refs": [
-      "apps/web/src/features/account/LoginPage.tsx:267"
+      "apps/web/src/features/account/LoginPage.tsx:270"
     ]
   },
   "{sent} sent, {skipped} skipped, {failed} failed, {left} to go.": {
@@ -7813,32 +7637,32 @@
   "{style}, {steps, plural, one {# color} other {# colors}} at {angle}: {hexes}. Edit and export CSS, SVG, PNG or a shader.": {
     "note": "Line under a palette's name on its page, for its readers and for search engines: its style (\"linear gradient\", \"angular swatches\") or the effect it plays (\"fluted glass\", \"rosette\"), how many colors it shows, the angle it turns to ({angle}, with its sign: \"45°\"), its colors from first to last as hex codes, then what the editor exports. {style} comes in lower case; the line's first letter is capitalized.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:872"
+      "apps/web/src/lib/page-meta.ts:876"
     ]
   },
   "{style}, {steps, plural, one {# color} other {# colors}}: {hexes}. Edit and export CSS, SVG, PNG or a shader.": {
     "note": "The same line for a radial palette or a blob, which turn to no angle: its style (\"radial gradient\", \"radial swatches\") or \"blob\", how many colors it shows, its colors from first to last as hex codes, then what the editor exports.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:868"
+      "apps/web/src/lib/page-meta.ts:872"
     ]
   },
   "{subject} gradient and color palette collections": {
     "note": "Title of a collections search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:647"
+      "apps/web/src/lib/page-meta.ts:651"
     ]
   },
   "{subject} gradients and color palettes": {
     "note": "Title of a palettes search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1209",
-      "apps/web/src/lib/page-meta.ts:631"
+      "apps/web/src/lib/page-meta.ts:1213",
+      "apps/web/src/lib/page-meta.ts:635"
     ]
   },
   "{subject} palettes and collections": {
     "note": "Title of a home page search.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:619"
+      "apps/web/src/lib/page-meta.ts:623"
     ]
   },
   "{text} on {ground}: {ratio}, enough for text": {
@@ -7876,13 +7700,13 @@
   "{title} with hex codes": {
     "note": "Browser title of a public collection whose title says palette, where the longer form with the count has no room: \"Mid century modern color palette with hex codes\".",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1064"
+      "apps/web/src/lib/page-meta.ts:1068"
     ]
   },
   "{title}, page {page}": {
     "note": "A list title from its second page.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:554"
+      "apps/web/src/lib/page-meta.ts:558"
     ]
   },
   "{title}: <subject>{subject}</subject>": {
@@ -7895,31 +7719,31 @@
     "note": "Alt text of a collection's share image.",
     "refs": [
       "apps/web/src/features/collections/Foot.tsx:47",
-      "apps/web/src/lib/page-meta.ts:1115"
+      "apps/web/src/lib/page-meta.ts:1119"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}}": {
     "note": "A collection's title in search results.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1038"
+      "apps/web/src/lib/page-meta.ts:1042"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}} and CSS gradients on Grabient. Open any palette to edit it, then copy CSS or export SVG and PNG.": {
     "note": "A collection's description in search results when it has no words of its own: its title and how many palettes it holds.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1108"
+      "apps/web/src/lib/page-meta.ts:1112"
     ]
   },
   "{title}: {count, plural, one {# color palette} other {# color palettes}} with hex codes": {
     "note": "Browser title of a public collection (\"Ocean gradients: 16 color palettes with hex codes\"): its page lists every palette's hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1052"
+      "apps/web/src/lib/page-meta.ts:1056"
     ]
   },
   "{title}: {count, plural, one {# palette} other {# palettes}} with hex codes": {
     "note": "Browser title of a public collection whose own title already says palette (\"Soft summer color palette: 18 palettes with hex codes\"): its page lists every palette's hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1058"
+      "apps/web/src/lib/page-meta.ts:1062"
     ]
   },
   "{url} answered {status}.": {
@@ -7949,37 +7773,37 @@
   "{words} {count, plural, one {# color palette} other {# color palettes}} and CSS gradients.": {
     "note": "A collection's description in search results: its own words (as written, in English), then how many palettes it holds. Used when the longer form would pass 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1100"
+      "apps/web/src/lib/page-meta.ts:1104"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} and CSS gradients. Open any palette to edit and export it.": {
     "note": "A collection's description in search results: its own words (as written, in English), then how many palettes it holds.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1095"
+      "apps/web/src/lib/page-meta.ts:1099"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} with hex codes and CSS gradients.": {
     "note": "A collection's description in search results: {words} is its own description, then what its page holds. Used where the fuller form, which goes on to \"Open any palette to edit and export it.\", has no room.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1088"
+      "apps/web/src/lib/page-meta.ts:1092"
     ]
   },
   "{words} {count, plural, one {# color palette} other {# color palettes}} with hex codes and CSS gradients. Open any palette to edit and export it.": {
     "note": "A collection's description in search results, the fullest form: {words} is its own description, then what its page holds and what a reader can do there.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:1083"
+      "apps/web/src/lib/page-meta.ts:1087"
     ]
   },
   "{words} {hexes}.": {
     "note": "A palette's description in search results: its words (written ones, or its name and how many colors it shows), then some of its colors as hex codes. Used when the longer form would pass 160 characters.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:845"
+      "apps/web/src/lib/page-meta.ts:849"
     ]
   },
   "{words} {hexes}. Edit and export CSS, SVG, PNG or a shader.": {
     "note": "A palette's description in search results: its words (written ones, or its name and how many colors it shows), then its colors as hex codes.",
     "refs": [
-      "apps/web/src/lib/page-meta.ts:839"
+      "apps/web/src/lib/page-meta.ts:843"
     ]
   },
   "× each later keyframe": {
