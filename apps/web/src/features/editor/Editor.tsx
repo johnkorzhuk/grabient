@@ -900,9 +900,9 @@ function RailDock(props: PageProps & { out: boolean; ref: (el: HTMLElement) => v
 
 /** The palette's own presses: the heart, the way into the selection once it holds something, and the check that puts
     the palette in it, with Add to collection under the check once it is in. Over the picture they are glass, and on a
-    touch screen the heart and the plus wait for a tap on it; Selection, and the check that says the palette is in it,
-    stay, as a card keeps its check. In the sheet's head they are the page's own, without the way into the selection,
-    which its list's row has. */
+    touch screen the heart and the plus wait for a tap on it, while the check that says the palette is in the selection
+    stays, as a card keeps its own; the way into the selection stands at the picture's foot there (Stage). In the
+    sheet's head they are the page's own, without the way into the selection, which its list's row has. */
 function Tools(props: {
   editor: PaletteEditor;
   heart: Heart;
@@ -932,7 +932,7 @@ function Tools(props: {
           disabled={signInUnavailable()}
         />
       </span>
-      {props.chosen?.press()}
+      <span class={styles.beside}>{props.chosen?.press()}</span>
       <span
         class={[styles.stack, { [styles.waits]: !props.paper && !chosen() }]}
         data-flat={props.paper ? "" : undefined}
@@ -1316,10 +1316,19 @@ function Stage(
           </Show>
         )}
       </Show>
-      {/* the name at the picture's foot, on a phone, where the sheet's name row is under the first screen */}
-      <p class={styles.caption} dir="auto" aria-hidden="true">
-        <Name either={props.either}>{props.name()}</Name>
-      </p>
+      {/* The picture's foot while its presses wait: the name, on a phone, where the sheet's name row is under the first
+          screen, and on any touch screen the way into the selection, in the corner it floats over once the page has
+          moved. A tap's presses come to the same foot, and it goes up a row for them. */}
+      <div class={styles.resting}>
+        <p class={styles.caption} dir="auto" aria-hidden="true">
+          <span class={styles.captionLines}>
+            <Name either={props.either}>{props.name()}</Name>
+          </span>
+        </p>
+        <span class={styles.way} data-away={props.moved ? "" : undefined}>
+          {props.chosen.press()}
+        </span>
+      </div>
       {/* the palettes like this one, where a card has its Edit; it goes with the presses beside it */}
       <div class={styles.topStart} data-away={props.raised ? "" : undefined}>
         <span class={styles.waits}>
@@ -1348,38 +1357,41 @@ function Stage(
       >
         <Tools editor={e} heart={props.heart} chosen={props.chosen} />
       </div>
-      <div class={styles.bottomStart} data-away={props.moved ? "" : undefined}>
-        <span class={styles.waits}>
-          <SizeControl
-            value={e.size()}
-            auto={props.stage}
-            onChange={size => {
-              setSizePeek(undefined);
-              e.setSize(size);
-            }}
-            onPeek={setSizePeek}
-          />
-        </span>
-      </div>
-      <div
-        class={styles.bottomEnd}
-        data-away={props.moved ? "" : undefined}
-        data-choice={e.effects.known() || props.data.page.styled ? undefined : ""}
-      >
-        <span class={styles.waits}>
-          <FormatStrip
-            size="lg"
-            variant="art"
-            copy={e.effect() ? effectCopyFormats(e.effect()!) : STRIP_COPY}
-            download={e.effect() ? stageFileFormats(e.effect()!.kind) : STRIP_FILES}
-            swatches={SWATCH_CHIPS}
-            link={e.effect() ? stageLinkFormats(e.effect()!.kind) : STRIP_FILES}
-            onCopy={copy}
-            onDownload={f => (f === "mp4" ? downloadClip() : void download(f))}
-            making={making()}
-            onLink={link}
-          />
-        </span>
+      {/* and the presses there: the copies at its end and the size at its start, over them where a phone has no room beside */}
+      <div class={styles.foot}>
+        <div class={styles.bottomStart} data-away={props.moved ? "" : undefined}>
+          <span class={styles.waits}>
+            <SizeControl
+              value={e.size()}
+              auto={props.stage}
+              onChange={size => {
+                setSizePeek(undefined);
+                e.setSize(size);
+              }}
+              onPeek={setSizePeek}
+            />
+          </span>
+        </div>
+        <div
+          class={styles.bottomEnd}
+          data-away={props.moved ? "" : undefined}
+          data-choice={e.effects.known() || props.data.page.styled ? undefined : ""}
+        >
+          <span class={styles.waits}>
+            <FormatStrip
+              size="lg"
+              variant="art"
+              copy={e.effect() ? effectCopyFormats(e.effect()!) : STRIP_COPY}
+              download={e.effect() ? stageFileFormats(e.effect()!.kind) : STRIP_FILES}
+              swatches={SWATCH_CHIPS}
+              link={e.effect() ? stageLinkFormats(e.effect()!.kind) : STRIP_FILES}
+              onCopy={copy}
+              onDownload={f => (f === "mp4" ? downloadClip() : void download(f))}
+              making={making()}
+              onLink={link}
+            />
+          </span>
+        </div>
       </div>
     </div>
   );

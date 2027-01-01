@@ -821,6 +821,46 @@ test.describe("on a phone", () => {
       .getByRole("button", { name: tile, exact: true, includeHidden: true })
       .locator("> span:first-child > *");
 
+  for (const [how, turned] of [
+    ["upright", false],
+    ["on its side", true]
+  ] as const)
+    test(`a style picked in the Appearance menu of a phone ${how} puts the menu away over the cards it changed`, async ({
+      page
+    }) => {
+      if (turned) await page.setViewportSize({ width: viewport.height, height: viewport.width });
+      await page.goto("/palettes");
+      await live(page);
+      const appearance = page.getByRole("button", { name: /^Appearance/ });
+      const menu = page.locator("#appearance-menu");
+      await appearance.tap();
+      await expect(menu).toBeVisible();
+      await menu.getByRole("button", { name: "Radial bands", exact: true }).tap();
+      await expect(menu).toBeHidden();
+      await expect(appearance).toHaveAccessibleName("Appearance: Radial bands");
+      await expect.poll(() => new URL(page.url()).searchParams.get("style")).toBe("radialSwatches");
+      // and the style chosen is let go the same way
+      await appearance.tap();
+      await menu.getByRole("button", { name: "Radial bands", exact: true }).tap();
+      await expect(menu).toBeHidden();
+      await expect(appearance).toHaveAccessibleName("Appearance: As saved");
+    });
+
+  test("on a tablet the Appearance menu stands beside the cards and stays for the next style", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/palettes");
+    await live(page);
+    const appearance = page.getByRole("button", { name: /^Appearance/ });
+    const menu = page.locator("#appearance-menu");
+    await appearance.tap();
+    await menu.getByRole("button", { name: "Radial", exact: true }).tap();
+    await expect(appearance).toHaveAccessibleName("Appearance: Radial");
+    await expect.poll(() => new URL(page.url()).searchParams.get("style")).toBe("radialGradient");
+    await expect(menu).toBeVisible();
+  });
+
   for (const [at, plays, code] of [
     ["/palettes", false, /ListEffects|ListFields|EffectArt|\/(Glass|Blob|Fx)Art/],
     ["/palettes?style=silk", true, /ListFields|\/engine\/src\/(blob|glass)\.ts/]
@@ -891,6 +931,8 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/palettes\?style=silk&grain=30$/);
     await expect(button).toHaveAccessibleName(/^Appearance: Silk/);
     await expect(first.locator("[data-fx-still]")).toBeAttached();
+    // the pick put the menu away
+    await button.tap();
     await page.getByRole("button", { name: "Radial", exact: true }).tap();
     await expect(page).toHaveURL(/\/palettes\?style=radialGradient&grain=30$/);
     await expect(first).toHaveCSS("background-image", /^radial-gradient/);

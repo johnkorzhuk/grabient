@@ -573,7 +573,7 @@ test.describe("on a phone", () => {
     const drawn = await page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
     expect(drawn).toHaveLength(1);
     expect(drawn[0]).toMatch(/^radial-gradient/);
-    await page.getByRole("button", { name: "Close", exact: true }).tap();
+    // and the menu is out of the cards' way by itself
     await expect(tile).toHaveCount(0);
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });

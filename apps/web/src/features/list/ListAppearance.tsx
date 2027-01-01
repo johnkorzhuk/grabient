@@ -396,9 +396,11 @@ export function ListAppearance() {
     if (v.grain) parts.push(t("Grain {value}", { value: v.grain }));
     return parts.join(" · ");
   };
+  /* a field's value is the route's as the menu goes; a choice on its way there goes in its own turn, which the menu's
+     going does not wait for */
   const close = () => {
     peekStyle(null);
-    settle();
+    if (!callOff) settle();
     setOpen(false);
   };
   /* the menu's settings as one object whose parts are read as the menu reads them: one written in place is made anew

@@ -200,7 +200,8 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     also: ["src/features/editor/Editor.tsx"],
     /* the generator's page is worded where a palette's is (lib/page-meta.ts), and what a strip's presses do is a module
        both pages load (features/editor/takes.ts): from 280.2 to 281.6 */
-    budget: 281.9
+    /* the picture's foot on a touch screen, with the way into the selection in it (1 Jan 2027), took it to 282.0 */
+    budget: 282.4
   },
   /* and once it stands, each in its turn: the side's rows and the rail, the sheet, and what makes the copies and the
      files, which was counted with the page while it started with all of them. The editor and its sheet alone took
@@ -350,8 +351,9 @@ const BUDGETS = {
   // (list/AdScene.module.css), a finger's screen with nothing blurred (ui/base.css) and a palette's first screen as the
   // server draws it (editor/Editor.module.css), to 38.3 on 30 Dec 2026; a plot's dots on a touch screen, and how far
   // around it a finger reaches them (ui/Plot.module.css), a tenth further on 31 Dec 2026
-  // the gradient generator's page (features/generator/Generator.module.css), from 38.6 to 39.5 the same day
-  stylesheet: 39.7,
+  // the gradient generator's page (features/generator/Generator.module.css), from 38.6 to 39.5 the same day; the foot of
+  // a palette's picture on a touch screen (editor/Editor.module.css) to 39.9 on 1 Jan 2027
+  stylesheet: 40.2,
   // the glass's Shadertoy text took the largest from 11.4 KB to 13.6 on 1 Nov 2026, until the Shadertoy spelling went
   // (3 Nov 2026); its GLSL and WebGL page and its WGSL and WebGPU page load apart, 4.0 and 6.7 KB, beside the pages'
   // design, 5.7. The aurora (11 Nov 2026): its model and its SVG writer (engine/aurora.ts, aurora-svg.ts), which
