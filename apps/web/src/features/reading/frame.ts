@@ -101,6 +101,8 @@ export function rowOfLists(host: HTMLElement, router: AnyRouter, view: () => Lis
 const note = (on: string, typed?: Typed) => {
   pressed = { on, at: performance.now(), typed };
 };
+/** Whether a finger leads, whose keyboard stands over half the page while a field has the focus. */
+export const byFinger = () => matchMedia("(pointer: coarse)").matches;
 /** The words an address searches. */
 export const wordsOf = (href: string) =>
   new URL(href, globalThis.location.href).searchParams.get("q") ?? "";
@@ -124,12 +126,15 @@ export function noteSearched(field: HTMLInputElement, asked: string, href: strin
   });
   note(FIELD, typed);
 }
-/** What the reader used on the page before takes the focus in this one, unless they have it elsewhere. */
+/** What the reader used on the page before takes the focus in this one, unless they have it elsewhere. A search made on
+    a touch screen is over as it is sent, and its answers would be under the keyboard: only a reader who has typed on
+    since goes on in the field. */
 export function focusPressed(page: ParentNode): void {
   const was = pressed;
   pressed = null;
   if (!was || performance.now() - was.at > PRESSED_MS) return;
   if (was.typed && was.typed.words !== wordsOf(globalThis.location.href)) return;
+  if (was.typed && !was.typed.since && byFinger()) return;
   const held = document.activeElement;
   if (held && held !== document.body && held.id !== "main") return;
   const next = page.querySelector<HTMLElement>(was.on);

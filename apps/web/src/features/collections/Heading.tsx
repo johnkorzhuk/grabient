@@ -7,6 +7,7 @@ import { ColorCodes } from "@grabient/ui/ColorCodes.tsx";
 import { Field } from "@grabient/ui/Field.tsx";
 import { Icon } from "@grabient/ui/Icon.tsx";
 import { Label } from "@grabient/ui/Label.tsx";
+import { phrased } from "@grabient/ui/phrases.tsx";
 import { Text } from "@grabient/ui/Text.tsx";
 import { Textarea } from "@grabient/ui/Textarea.tsx";
 import { tooltip } from "@grabient/ui/Tooltip.tsx";
@@ -121,7 +122,7 @@ export function Heading(props: {
             ref={titleTip}
             tabindex={props.doc.description && !editing() ? 0 : undefined}
           >
-            {props.doc.title}
+            {phrased(props.doc.title)}
           </span>
         </Text>
         <Show when={props.editable}>
@@ -224,6 +225,7 @@ export function Heading(props: {
         <form
           ref={form}
           class={styles.editor}
+          data-form=""
           onSubmit={e => {
             e.preventDefault();
             void save();

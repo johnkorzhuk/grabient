@@ -63,8 +63,10 @@
     }
   }
   .paint {
-    /* a palette's colors are the content: forced colors leave them as they are */
+    /* a palette's colors are the content: forced colors leave them as they are, and paper has them */
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: absolute;
     inset: 0;
     border-radius: var(--radius-surface);

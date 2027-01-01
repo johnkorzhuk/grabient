@@ -43,7 +43,8 @@ const AVATAR_SIDE = 256;
 const AVATAR_FILE_MAX = 5 * 1024 * 1024;
 const CHECK_AFTER_MS = 500;
 
-/** A chosen picture as the server keeps it: its middle square, 256 by 256, as WebP. */
+/** A chosen picture as the server keeps it: its middle square, 256 by 256, as WebP, or as JPEG from a browser that
+    writes none. */
 async function avatarBlob(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error(t("Choose a JPG, PNG or WebP image."));
@@ -70,13 +71,22 @@ async function avatarBlob(file: File): Promise<Blob> {
       AVATAR_SIDE,
       AVATAR_SIDE
     );
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        blob => (blob ? resolve(blob) : reject(new Error(t("Couldn't read this image.")))),
-        "image/webp",
-        0.9
-      )
-    );
+    const written = (type: string) =>
+      new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          blob => (blob ? resolve(blob) : reject(new Error(t("Couldn't read this image.")))),
+          type,
+          0.9
+        )
+      );
+    const webp = await written("image/webp");
+    if (webp.type === "image/webp") return webp;
+    /* Safari, and so every browser on an iPhone, writes no WebP and hands back a PNG. A JPEG is a tenth of it, and
+       holds no clear pixels: what was clear is white */
+    context.globalCompositeOperation = "destination-over";
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, AVATAR_SIDE, AVATAR_SIDE);
+    return await written("image/jpeg");
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -201,7 +211,7 @@ export function Profile(props: {
         const response = await fetch("/api/settings/avatar", {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "image/webp" },
+          headers: { "Content-Type": held.blob.type },
           body: held.blob
         });
         if (!response.ok) {

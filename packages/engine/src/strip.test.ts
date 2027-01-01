@@ -35,8 +35,13 @@ test("a single row laid out at the width it scrolls past sizes its labels for it
       hex
     })
   );
-  // a phone's row of 52px has no room for these hexes; the 72px row of a figure stands them upright
-  expect(layoutStops(stops, 308, true)).toMatchObject({ two: false, size: 7, show: false });
+  // a phone's row of 52px stands these hexes upright at the least size, and the 72px row of a figure larger
+  expect(layoutStops(stops, 308, true)).toMatchObject({
+    two: false,
+    vertical: true,
+    size: 10,
+    show: true
+  });
   expect(layoutStops(stops, 308, true, false)).toMatchObject({
     two: false,
     vertical: true,
@@ -77,13 +82,33 @@ test("the plots' data is as before, worked out once per palette", () => {
   expect([yL(0.25, 100), yC(0.1, 0.2, 100), yH(180, 120, 240, 100)]).toEqual([75, 50, 50]);
 });
 
-test("seven colors on a phone 360 pixels wide show their codes, at the least size, and on a narrower one none", () => {
+test("seven colors on a phone 360 pixels wide show their codes across their chips, at the least size, and on a narrower one upright", () => {
   const seven = Array.from({ length: 7 }, (_, i) => ({ hex: `#0${i}0${i}0${i}` }));
-  expect(layoutStops(seven, 360, false, true)).toMatchObject({ size: 10, show: true });
-  expect(layoutStops(seven, 358.2, false, true)).toMatchObject({ size: 10, show: true });
-  expect(layoutStops(seven, 358, false, true)).toMatchObject({ show: false });
+  const across = { size: 10, show: true, vertical: false };
+  expect(layoutStops(seven, 360, false, true)).toMatchObject(across);
+  expect(layoutStops(seven, 358.2, false, true)).toMatchObject(across);
+  expect(layoutStops(seven, 358, false, true)).toMatchObject({ ...across, vertical: true });
   // where it had room it stands as it did, and a desk's row keeps to its own rule
   expect(layoutStops(seven, 393, false, true)).toMatchObject({ size: 10, show: true });
   expect(layoutStops(seven, 412, false, true)).toMatchObject({ size: 11, show: true });
   expect(layoutStops(seven, 360).vertical).toBe(true);
+});
+
+test("a palette of eight colors or more shows every code on a phone, upright, down to the narrowest chip a finger has", () => {
+  for (const [count, width] of [
+    [8, 390],
+    [8, 320],
+    [12, 412],
+    // sixteen at 24px each, a strip that scrolls
+    [16, 384]
+  ] as const) {
+    const stops = Array.from({ length: count }, (_, i) => ({
+      hex: `#${(i * 1118481).toString(16).padStart(6, "0")}`
+    }));
+    expect(layoutStops(stops, width, false, true)).toMatchObject({
+      vertical: true,
+      size: 10,
+      show: true
+    });
+  }
 });

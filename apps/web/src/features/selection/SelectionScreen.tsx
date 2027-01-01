@@ -317,7 +317,7 @@ export function createSelectionScreen(page: {
       >
         <Button variant="primary" size="lg" onClick={show}>
           <Icon name="grid" size={14} />
-          <span>{t("Selection")}</span>{" "}
+          <span data-word="">{t("Selection")}</span>{" "}
           <Text variant="num" as="span">
             {selection().length}
           </Text>

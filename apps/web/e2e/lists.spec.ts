@@ -806,6 +806,118 @@ test("the editor's Reset gives the lists back the effect the tab had as the pale
   );
 });
 
+test("a browser that keeps nothing of a site opens every list, and takes a palette into the selection", async ({
+  page
+}) => {
+  const reports = reported(page);
+  // what a page that reads its storage is told where a reader has blocked its cookies
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        }
+      });
+  });
+  await page.goto("/palettes");
+  await live(page);
+  await page.getByRole("link", { name: "Rising", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/palettes\/rising$/);
+  await expect(page.getByRole("heading", { name: "Rising", level: 2 })).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  const card = page.locator("main article").first();
+  await card.hover();
+  await card.getByRole("button", { name: "Add to selection" }).click();
+  await expect(card.getByRole("button", { name: "Remove from selection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Selection 1" }).first()).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/palettes$/);
+  await expect(page.locator("main article").first()).toBeVisible();
+  expect(reports).toEqual([]);
+});
+
+test("a list whose connection broke as it was opened has the searches under its field again on Retry", async ({
+  page
+}) => {
+  await page.goto("/palettes");
+  await live(page);
+  let cut = true;
+  await page.route(
+    url => url.pathname.startsWith("/api/") || url.pathname.startsWith("/palettes"),
+    route => (cut ? route.abort("connectionreset") : route.fallback())
+  );
+  await page.getByRole("link", { name: "Rising", exact: true }).first().click();
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  const tags = page.locator("main").getByRole("link", { name: "sunset", exact: true });
+  await expect(tags).toHaveCount(0);
+  // nor does their heading stand over nothing
+  await expect(page.locator("main").getByText("Popular", { exact: true })).toHaveCount(1);
+  cut = false;
+  await retry.click();
+  await expect(page.locator("main article").first()).toBeVisible();
+  await expect(tags).toHaveCount(1);
+});
+
+test("a list's tab has its place from the press on, while the list is still on its way, and keeps no mark of it after", async ({
+  page
+}) => {
+  await page.goto("/palettes");
+  await live(page);
+  const tab = (name: string) => page.locator("main nav").getByRole("link", { name, exact: true });
+  const ink = (name: string) => tab(name).evaluate(el => getComputedStyle(el).backgroundColor);
+  const clear = "rgba(0, 0, 0, 0)";
+  await expect.poll(() => ink("Rising")).toBe(clear);
+  let letGo = () => {};
+  const held = new Promise<void>(resolve => {
+    letGo = resolve;
+  });
+  await page.route(
+    url => url.pathname === "/palettes/rising" || url.pathname === "/api/palettes",
+    async route => {
+      await held;
+      await route.fallback();
+    }
+  );
+  await tab("Rising").click();
+  await expect.poll(() => ink("Rising")).not.toBe(clear);
+  await expect.poll(() => ink("Popular")).toBe(clear);
+  await expect(tab("Popular")).toHaveAttribute("aria-current", "page");
+  letGo();
+  await expect(tab("Rising")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("[data-going]")).toHaveCount(0);
+  // the page that was left is as it was before the press
+  await page.mouse.move(2, 2);
+  await page.goBack();
+  await expect(tab("Popular")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("[data-going]")).toHaveCount(0);
+  await expect.poll(() => ink("Popular")).not.toBe(clear);
+  await expect.poll(() => ink("Rising")).toBe(clear);
+});
+
+test("Back with one of the header's menus open puts it away with the page", async ({ page }) => {
+  await page.goto("/collections");
+  await live(page);
+  await page.getByRole("link", { name: "Palettes", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/palettes$/);
+  const corner = page.locator("header").first();
+  const expanded = corner.locator('[aria-expanded="true"]');
+  await corner.getByRole("button", { name: /^Appearance/ }).click();
+  await expect(page.locator("#appearance-menu")).toBeVisible();
+  await expect(expanded).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(expanded).toHaveCount(0);
+  await expect(page.locator("#appearance-menu")).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/palettes/);
+  await corner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(expanded).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/collections$/);
+  await expect(expanded).toHaveCount(0);
+});
+
 test.describe("on a phone", () => {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices["Pixel 7"];
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
@@ -820,6 +932,32 @@ test.describe("on a phone", () => {
     page
       .getByRole("button", { name: tile, exact: true, includeHidden: true })
       .locator("> span:first-child > *");
+
+  for (const [at, words, answers] of [
+    ["/palettes", "sunset", /\/palettes\?q=sunset/],
+    ["/", "sunset", /\?q=sunset/],
+    ["/collections", "gradients", /\/collections\?q=gradients/],
+    ["/palettes?q=blue", "sunset", /\/palettes\?q=sunset/]
+  ] as const)
+    test(`a search sent from a phone's keyboard at ${at} lets the keyboard go, which stands over the answers`, async ({
+      page
+    }) => {
+      await page.goto(at);
+      await live(page);
+      const field = page.locator('main search input[type="search"]');
+      await field.tap();
+      await expect(field).toBeFocused();
+      await field.fill(words);
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(answers);
+      // and the page the answers come on leaves it down
+      await page.waitForTimeout(800);
+      expect(await page.evaluate(() => document.activeElement?.localName)).not.toBe("input");
+      await expect(field).toHaveValue(words);
+      // taken up again it is the reader's to type on in
+      await field.tap();
+      await expect(field).toBeFocused();
+    });
 
   for (const [how, turned] of [
     ["upright", false],
@@ -844,6 +982,73 @@ test.describe("on a phone", () => {
       await menu.getByRole("button", { name: "Radial bands", exact: true }).tap();
       await expect(menu).toBeHidden();
       await expect(appearance).toHaveAccessibleName("Appearance: As saved");
+    });
+
+  test("a style's tile tapped twice picks the style and presses nothing that lay under the menu", async ({
+    page
+  }) => {
+    await page.goto("/palettes");
+    await live(page);
+    const appearance = page.getByRole("button", { name: /^Appearance/ });
+    const menu = page.locator("#appearance-menu");
+    // each of the tiles over the page's tags and its rows of lists
+    for (const style of ["Radial", "Angular bands", "Linear bands"]) {
+      await appearance.tap();
+      await expect(menu).toBeVisible();
+      const tile = menu.getByRole("button", { name: style, exact: true });
+      const box = (await tile.boundingBox())!;
+      const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      await page.touchscreen.tap(...at);
+      await expect(menu).toBeHidden();
+      await page.touchscreen.tap(...at);
+      await expect(appearance).toHaveAccessibleName(`Appearance: ${style}`);
+      await page.waitForTimeout(600);
+      expect(new URL(page.url()).pathname).toBe("/palettes");
+      expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+      await expect(page.locator("[data-going]")).toHaveCount(0);
+    }
+  });
+
+  for (const how of ["loaded again", "let go by the phone and loaded again"] as const)
+    test(`a list ${how} forty palettes deep has its reader where they were`, async ({ page }) => {
+      await page.goto("/palettes");
+      await live(page);
+      const cards = page.locator("main article");
+      await expect
+        .poll(async () => {
+          await page.evaluate(() => scrollBy({ top: 2000, behavior: "instant" }));
+          return cards.count();
+        })
+        .toBeGreaterThan(44);
+      await cards
+        .nth(40)
+        .evaluate(card => card.scrollIntoView({ block: "center", behavior: "instant" }));
+      const eyes = () =>
+        page.evaluate(() => {
+          const card = document
+            .elementFromPoint(innerWidth / 2, innerHeight / 2)
+            ?.closest("article");
+          return {
+            palette: card?.querySelector("[data-own]")?.getAttribute("data-own") ?? "",
+            top: Math.round(card?.getBoundingClientRect().top ?? 0)
+          };
+        });
+      await page.waitForTimeout(300);
+      const was = await eyes();
+      expect(was.palette).not.toBe("");
+      // a tab let go is told only that it is hidden
+      if (how !== "loaded again")
+        await page.evaluate(() => {
+          Object.defineProperty(document, "visibilityState", { get: () => "hidden" });
+          document.dispatchEvent(new Event("visibilitychange"));
+          Storage.prototype.setItem = () => {};
+        });
+      await page.reload();
+      await expect.poll(eyes).toEqual(was);
+      await live(page);
+      await page.waitForTimeout(500);
+      expect(await eyes()).toEqual(was);
+      await expect(page.locator("[data-mark]")).not.toHaveAttribute("style", /height/);
     });
 
   test("on a tablet the Appearance menu stands beside the cards and stays for the next style", async ({

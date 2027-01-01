@@ -9,10 +9,11 @@ import {
   t
 } from "@grabient/i18n";
 import { Avatar } from "@grabient/ui/Avatar.tsx";
+import { backCloses } from "@grabient/ui/dismiss.ts";
 import { type MenuItem, MenuList } from "@grabient/ui/Menu.tsx";
 import { tooltip } from "@grabient/ui/Tooltip.tsx";
 import { useRouter } from "@tanstack/solid-router";
-import { createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import {
   account,
   checkAccount,
@@ -76,6 +77,7 @@ export function AccountMenu(props: {
       document.removeEventListener("keydown", onEscape, true);
     };
   });
+  createEffect(open, on => (on ? backCloses(() => setOpen(false)) : undefined));
   const language = (): MenuItem => ({
     value: "language",
     label: t("Language"),

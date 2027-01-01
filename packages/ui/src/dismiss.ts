@@ -31,6 +31,28 @@ export function holds(el: Node | null | undefined, node: Node): boolean {
 export const fromPanelOf = (root: Element, target: EventTarget | null): boolean =>
   target instanceof Node && !root.contains(target) && holds(root, target);
 
+/* how long a tap's place is still the panel's that has just gone from under it: a double tap's second is quicker */
+const SHIELD_MS = 400;
+/** A panel puts itself away as a tap in it is answered, and a second tap is its own yet, not the page's: a tile pressed
+    twice led to whatever link lay under the menu. Called as the panel goes. It is held at the window, before the page's
+    own listeners: a tab told of a press that leads nowhere would stand lit for it (app/navigation.ts). */
+export function shieldPlace(panel: Element): void {
+  const { left, right, top, bottom } = panel.getBoundingClientRect();
+  const over = new AbortController();
+  addEventListener(
+    "click",
+    e => {
+      if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) return;
+      // opened again by then, it has its presses
+      if (panel.contains(e.target as Node)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    { capture: true, signal: over.signal }
+  );
+  setTimeout(() => over.abort(), SHIELD_MS);
+}
+
 /** Calls `close` for a press outside every element `inside` names, until the returned function is called. */
 export function pressOutside(
   inside: () => readonly (Node | null | undefined)[],
@@ -43,6 +65,27 @@ export function pressOutside(
   };
   document.addEventListener("pointerdown", away, true);
   return () => document.removeEventListener("pointerdown", away, true);
+}
+
+/* Chromium's way to be told of a phone's Back, which no library of types has yet */
+interface Watcher {
+  onclose: (() => void) | null;
+  destroy: () => void;
+}
+/** A panel over the page goes as the browser's Back leads on from it, and is told so (`left`): one that stayed covered
+    the page landed on. Where a phone lets a page answer its Back (Android's), the panel is put away and the page
+    stays. Until the returned function is called. */
+export function backCloses(close: (left: boolean) => void): () => void {
+  const left = () => close(true);
+  addEventListener("popstate", left);
+  const { CloseWatcher } = globalThis as { CloseWatcher?: new () => Watcher };
+  const watcher =
+    CloseWatcher && matchMedia("(pointer: coarse)").matches ? new CloseWatcher() : null;
+  if (watcher) watcher.onclose = () => close(false);
+  return () => {
+    removeEventListener("popstate", left);
+    watcher?.destroy();
+  };
 }
 
 /** Whether a focus moving away lands outside every element `inside` names, and every panel a press in one opened. A

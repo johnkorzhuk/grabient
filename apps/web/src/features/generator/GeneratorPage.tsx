@@ -15,6 +15,7 @@ import { createLive, createMedia } from "@grabient/ui/live.ts";
 import { reducedMotion } from "@grabient/ui/motion.ts";
 import { PaletteCode } from "@grabient/ui/PaletteCode.tsx";
 import { Pane } from "@grabient/ui/Pane.tsx";
+import { phrased } from "@grabient/ui/phrases.tsx";
 import { Rule } from "@grabient/ui/Rule.tsx";
 import { PageStrip } from "@grabient/ui/StopStrip.tsx";
 import { Text } from "@grabient/ui/Text.tsx";
@@ -91,7 +92,7 @@ export function GeneratorPage() {
     <main id="main" class={styles.page}>
       <header class={styles.heading}>
         <Text variant="title" as="h1">
-          {t("CSS gradient generator")}
+          {phrased(t("CSS gradient generator"))}
         </Text>
         <Text variant="lede">
           {t(

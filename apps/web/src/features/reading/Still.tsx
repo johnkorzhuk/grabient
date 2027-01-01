@@ -97,6 +97,15 @@ import type { Stills } from "./stills.ts";
 
 /** How long a pointer rests on a link before the page it leads to is read: one on its way elsewhere crosses many. */
 const REST_MS = 100;
+/* whether this browser keeps a selection, read without the selection's code: one that keeps nothing (its cookies blocked)
+   has none, and answers the question with an error */
+const keepsSelection = (): boolean => {
+  try {
+    return !!localStorage.getItem("grabient-keyframe-exports");
+  } catch {
+    return false;
+  }
+};
 
 export function Still(props: {
   reading: Reading;
@@ -688,11 +697,7 @@ export function Still(props: {
         early.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       }
     }
-    if (
-      "selection" in untrack(location).search ||
-      localStorage.getItem("grabient-keyframe-exports")
-    )
-      loadSelection();
+    if ("selection" in untrack(location).search || keepsSelection()) loadSelection();
     return () => {
       stop.abort();
       leaveTop();

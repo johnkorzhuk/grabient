@@ -2,6 +2,7 @@ import { t } from "@grabient/i18n";
 import { BarRim } from "@grabient/ui/BarRim.tsx";
 import hidden from "@grabient/ui/hidden.module.css";
 import { Icon } from "@grabient/ui/Icon.tsx";
+import { dropKeyboard } from "@grabient/ui/pointer.ts";
 import { tooltip } from "@grabient/ui/Tooltip.tsx";
 import { createEffect, createUniqueId, Show, untrack } from "solid-js";
 import styles from "./SearchField.module.css";
@@ -84,6 +85,7 @@ export function SearchField(props: {
         onSubmit={e => {
           e.preventDefault();
           props.onSubmit?.(input.value.trim());
+          dropKeyboard();
         }}
       >
         <label for={id} class={hidden.text}>

@@ -10,6 +10,12 @@
     background-color: var(--color-paper-solid);
     overscroll-behavior: contain;
   }
+  /* neither gives way where the panel is taller than the window: Clear came up against Close, and the settings showed
+     through under the head as they scrolled */
+  .head,
+  .row {
+    flex-shrink: 0;
+  }
   .head {
     display: flex;
     align-items: center;

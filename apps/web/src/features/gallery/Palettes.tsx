@@ -10,6 +10,7 @@ import { PaletteFeed } from "@grabient/ui/PaletteFeed.tsx";
 import { PaletteGrid } from "@grabient/ui/PaletteGrid.tsx";
 import { PaletteGridPlaceholder } from "@grabient/ui/PalettePlaceholder.tsx";
 import { Status } from "@grabient/ui/Status.tsx";
+import { StillContext } from "@grabient/ui/still.ts";
 import { Text } from "@grabient/ui/Text.tsx";
 import { type UndefinedInitialDataOptions, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { useElementScrollRestoration, useNavigate, useRouter } from "@tanstack/solid-router";
@@ -46,6 +47,7 @@ import { collectionsQuery } from "../collections/queries.ts";
 import { AppearanceContext, AS_SAVED, effectsReady, inView } from "../list/appearance.ts";
 import { adLead } from "../list/ListAd.tsx";
 import { createGlassWake } from "../list/wake.ts";
+import { DEEP_SCRIPT } from "../reading/depth.ts";
 import { createSearchFit } from "../search/fit.ts";
 import { PictureSampler } from "../search/PictureSampler.tsx";
 import { createPicture } from "../search/picture.ts";
@@ -54,7 +56,7 @@ import { createAccountSearch } from "./account.ts";
 import { type GalleryPlace, listHref, listIdentity, listSearch, withView } from "./address.ts";
 import { createCuration } from "./curate.tsx";
 import { madeItems, minuteOf, paintOf, picturedAs, relativeAge } from "./drawing.ts";
-import { Find } from "./Find.tsx";
+import { Find, readTags } from "./Find.tsx";
 import { createFeed, FIRST_SCREEN, joinNext, preloadHref } from "./feed.ts";
 import { GalleryCard } from "./GalleryCard.tsx";
 import styles from "./gallery.module.css";
@@ -196,7 +198,12 @@ export function Palettes(props: { place: ListPlace }) {
     return last && last.owner === owner() && !signedOut() ? last : undefined;
   });
   const standing = () => stood()?.page;
-  const retry = () => (listed ? void listed.refetch() : readOwn(asked(), true));
+  const retry = () => {
+    // the tags' row went with the list
+    void readTags(client, words(), false);
+    if (listed) void listed.refetch();
+    else readOwn(asked(), true);
+  };
   /* a public list that could not be read with no connection says so in its place, and is read as the connection
      returns; Saved is the account's copy's to answer */
   const unread = createOfflineList({
@@ -644,6 +651,7 @@ export function Palettes(props: { place: ListPlace }) {
                   </Button>
                 </Show>
               </div>
+              {useContext(StillContext) ? <script innerHTML={DEEP_SCRIPT} /> : null}
             </Show>
           </div>
         </main>

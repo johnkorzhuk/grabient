@@ -1,4 +1,5 @@
 import { localHref, t } from "@grabient/i18n";
+import { dropKeyboard } from "@grabient/ui/pointer.ts";
 import { Tags } from "@grabient/ui/Tags.tsx";
 import { type QueryClient, useQuery } from "@tanstack/solid-query";
 import { useNavigate } from "@tanstack/solid-router";
@@ -105,7 +106,7 @@ export function Find(props: {
      connection, the ones that need the server disabled */
   const row = (shown: () => Suggested) => (
     <Tags
-      lead={restingLead(typed())}
+      lead={shown().length ? restingLead(typed()) : undefined}
       tags={marked(
         shown().map(tag => {
           const href = localHref(tag.query ? props.to(tag.query) : inView(tag.href, page.params()));
@@ -135,7 +136,10 @@ export function Find(props: {
     setTyped(text);
     page.refuse("");
     if (!text.trim() && page.words()) return go("");
-    if (arrivedWhole(text, before)) return void submit(text, false);
+    if (arrivedWhole(text, before)) {
+      dropKeyboard();
+      return void submit(text, false);
+    }
     ask(text);
   };
 

@@ -133,6 +133,8 @@
   }
   .cell {
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     display: grid;
     place-items: center;
     min-width: 0;

@@ -1,5 +1,6 @@
 import { dominantColors } from "@grabient/engine/dominant.ts";
 import { localHref, t } from "@grabient/i18n";
+import { dropKeyboard } from "@grabient/ui/pointer.ts";
 import { Tags } from "@grabient/ui/Tags.tsx";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { useNavigate } from "@tanstack/solid-router";
@@ -164,7 +165,10 @@ export function Find(props: {
     setTyped(text);
     props.onError("");
     if (!text.trim() && props.place.query) return void navigate({ href: props.to("") });
-    if (arrivedWhole(text, before)) return void submit(text, false);
+    if (arrivedWhole(text, before)) {
+      dropKeyboard();
+      return void submit(text, false);
+    }
     ask(text);
   };
 

@@ -11,6 +11,15 @@
       line-height: var(--font-lh-tight);
       letter-spacing: var(--font-ls-title);
       text-wrap: balance;
+      /* a reader names a collection, and one word of theirs may be longer than a phone is wide */
+      overflow-wrap: anywhere;
+      /* a Japanese title's lines end with its phrases (phrases.tsx), which Chromium finds by itself */
+      :lang(ja) & {
+        word-break: keep-all;
+        @supports (word-break: auto-phrase) {
+          word-break: auto-phrase;
+        }
+      }
     }
     &[data-variant="h2"] {
       color: var(--color-ink);

@@ -168,6 +168,27 @@ export function createStillFeed(o: {
   // a page kept from before may have been left in a window of another width
   layAnew(o.host);
 
+  /* A list loaded again where its reader was deep in it has had room made for their place before it was painted
+     (depth.ts): it gives way to the pages as they join, and goes with the last of them, or where none will come. */
+  const made = mark.style.height ? mark.getBoundingClientRect() : null;
+  /* no further than the window's foot where the reader is in it: Firefox runs the script before the cards have their
+     height, and makes more */
+  let till = made
+    ? scrollY + (made.top < innerHeight ? Math.min(made.bottom, innerHeight) : made.bottom)
+    : 0;
+  const fillRoom = (more = true) => {
+    if (!till) return;
+    /* read with the cards that joined laid out, before the room gives way: with both in one layout Safari's engine takes
+       the page for as short as it was without them, and brings the reader up to its end */
+    const stands = mark.getBoundingClientRect().top + scrollY;
+    const left = more ? till - stands : 0;
+    if (left > 0) mark.style.height = `${left}px`;
+    else {
+      mark.style.removeProperty("height");
+      till = 0;
+    }
+  };
+  fillRoom();
   let ended = false;
   /** The end of what this build can join: the link to the rest stays, and leads there. */
   const end = (n: number, next: string | null): Joined => {
@@ -296,8 +317,11 @@ export function createStillFeed(o: {
         o.host.dataset.joined = String(page.page - 1);
         o.host.dataset.next = page.next ?? "";
         if (!page.next) more?.remove();
-      } else if (page.next) more?.setAttribute("href", page.next);
-      else more?.remove();
+      } else {
+        if (page.next) more?.setAttribute("href", page.next);
+        else more?.remove();
+        fillRoom(!!page.next);
+      }
     }
     const joined = pages.slice(taken);
     taken = pages.length;
@@ -314,6 +338,7 @@ export function createStillFeed(o: {
       if (more) more.style.display = loading || reason ? "none" : "";
       // why no more came stands where the ones that did end, with the way to ask again
       if (reason && groups) keepRoom(false);
+      else if (reason) fillRoom(false);
     }
   );
   onSettled(() => keepPlace(o.host));

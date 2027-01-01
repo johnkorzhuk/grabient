@@ -35,6 +35,18 @@ export interface MenuItem {
   disabled?: boolean;
 }
 
+/* A menu with more rows than the screen has room for ends through the middle of one, so it shows that there is more:
+   ending between two it looked whole, and on a phone on its side hid the way to sign out. */
+const endOf = (el: HTMLElement, most: number, k: number): number => {
+  if (el.scrollHeight <= most) return most;
+  const top = el.getBoundingClientRect().top;
+  const middles = [...el.querySelectorAll('[role^="menuitem"]')].map(row => {
+    const box = row.getBoundingClientRect();
+    return (box.top + box.height / 2 - top) / k + el.scrollTop;
+  });
+  return middles.filter(at => at <= most).at(-1) ?? most;
+};
+
 /** Places an open menu. From the header it hangs --menu-gap under the header's edge; anywhere else it opens below its
     button (above with `up`) and turns over when it does not fit and the other side has more room. It stops --menu-edge
     short of the screen's edge, and of a header stuck to the top, and scrolls in itself past that. */
@@ -49,7 +61,7 @@ export function placeMenu(el: HTMLElement, up = false): void {
   if (header) {
     const top = header.getBoundingClientRect().bottom + gap * k;
     el.style.top = `${(top - (el.offsetParent?.getBoundingClientRect().top ?? 0)) / k}px`;
-    el.style.maxHeight = `${Math.max(0, (innerHeight - top) / k - edge)}px`;
+    el.style.maxHeight = `${endOf(el, Math.max(0, (innerHeight - top) / k - edge), k)}px`;
     return;
   }
   const box = host.getBoundingClientRect();
@@ -63,7 +75,7 @@ export function placeMenu(el: HTMLElement, up = false): void {
   const need = el.scrollHeight;
   const upward = up ? !(need > above && below > above) : need > below && above > below;
   el.toggleAttribute("data-up", upward);
-  el.style.maxHeight = `${Math.max(0, upward ? above : below)}px`;
+  el.style.maxHeight = `${endOf(el, Math.max(0, upward ? above : below), k)}px`;
 }
 
 /** A row's words: the name, a language's flag before it. A row with choices of its own keeps its name whole, and the

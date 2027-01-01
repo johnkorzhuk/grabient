@@ -866,7 +866,8 @@ export function CollectionPage(props: {
                             naming={
                               owned() &&
                               current().owner.kind === "user" &&
-                              ownsCollection(current().slug) &&
+                              // followed, as a collection renamed here has its new address in the copy a moment later
+                              accountView().collections.has(current().slug) &&
                               !gone()
                                 ? {
                                     max: ITEM_TITLE_MAX,

@@ -4,6 +4,7 @@ import { Field } from "@grabient/ui/Field.tsx";
 import link from "@grabient/ui/link.module.css";
 import { PageFrame } from "@grabient/ui/PageFrame.tsx";
 import { Pane } from "@grabient/ui/Pane.tsx";
+import { dropKeyboard } from "@grabient/ui/pointer.ts";
 import { Status } from "@grabient/ui/Status.tsx";
 import { Text } from "@grabient/ui/Text.tsx";
 import { useRouter } from "@tanstack/solid-router";
@@ -194,6 +195,8 @@ export function LoginPage(props: {
   const send = () => {
     const field = input("email");
     if (!field?.reportValidity() || sending() || wait()) return;
+    // the answer is said under the form
+    dropKeyboard();
     const email = field.value.trim();
     void (connecting() ? sendCode(email) : sendLink(email));
   };

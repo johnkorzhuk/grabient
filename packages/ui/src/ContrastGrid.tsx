@@ -22,7 +22,7 @@ import { tooltip } from "./Tooltip.tsx";
 import { space } from "./tokens.ts";
 
 /* Which text reads on a palette's colors, as samples and no words: the colors stand side by side as grounds, and each
-   row is one ink set as a sample (two letters of the reader's script, "Aa" in Latin) on every ground it reads on, at
+   row is one ink set as a sample ("Aa", or a letter of the reader's script) on every ground it reads on, at
    text size where it reaches 4.5 to 1, at large size where it reaches 3 to 1, and under that only in the cell the line
    says, at text size, so the reader sees how it would look. White and black always have rows; then each of the
    palette's colors that reads on another; then, a step apart, the reader's own (`inks`), read or not; no color is two

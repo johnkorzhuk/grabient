@@ -15,7 +15,10 @@
       z-index: 1;
       --rim-hover: 0.35;
     }
-    &:focus-within {
+    /* a field lights for whoever is in it; a press (`data-press`) for the keyboard alone, since one a finger or a mouse
+       has pressed keeps the focus, and would stay lit */
+    &:focus-within:not([data-press]),
+    &:has(:focus-visible) {
       z-index: 1;
       --rim-focus: 1;
     }

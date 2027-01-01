@@ -15,17 +15,25 @@
   }
 }
 /* on a phone the way into the selection floats at the line's end, above the home indicator and clear of a notch, on
-   the floor BackToTop stands on; the column covers it while open */
+   the floor BackToTop stands on; the column covers it while open. A page that asks for it on a wider screen too says so
+   (--float), and how wide what stands along the screen's edge there is (--corner-end) */
 .float {
   position: fixed;
-  inset-inline-end: max(var(--space-s4), env(safe-area-inset-right), env(safe-area-inset-left));
+  inset-inline-end: calc(
+    var(--corner-end, 0px) +
+    max(var(--space-s4), env(safe-area-inset-right), env(safe-area-inset-left))
+  );
   bottom: calc(var(--space-s4) + env(safe-area-inset-bottom, 0px));
   z-index: 30;
-  display: none;
+  display: var(--float, none);
   align-items: center;
   gap: var(--space-s4);
   @container page (max-width: 800px) {
     display: flex;
+  }
+  /* a form open in the page beside it ends in presses of its own, in this corner */
+  &:has(+ * [data-form]) {
+    display: none;
   }
 }
 /* the editor's measures: the image fitted to the stage with room around it, the column at the editor's panel width;

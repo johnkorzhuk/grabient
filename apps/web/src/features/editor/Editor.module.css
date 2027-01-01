@@ -8,6 +8,12 @@
     /* the press at the corner of what scrolls stands clear of the side, and in the name's row at rest */
     --corner-end: var(--size-editor-panel);
     --corner-rest: visible;
+    /* under a finger the way into the selection floats at that corner once the page has moved, on a tablet and a phone
+       on its side as on any phone */
+    @media (pointer: coarse) {
+      --float: flex;
+      --corner-lift: calc(var(--size-touch) + var(--space-s3));
+    }
     position: relative;
     flex-grow: 1;
     min-width: 0;
@@ -111,8 +117,10 @@
     }
   }
   .paint {
-    /* a palette's colors are the content: forced colors leave them as they are */
+    /* a palette's colors are the content: forced colors leave them as they are, and paper has them */
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: absolute;
     inset: 0;
     /* a soft picture's blur stays in the stage */
@@ -137,6 +145,8 @@
   /* a chosen size: that shape inside the stage, never larger than its pixels, clear of the presses over and under it */
   .fitted {
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     width: min(
       100cqw -
       2 *
@@ -321,6 +331,7 @@
   }
   /* in a box of its own, since a third line would show in the chip's padding */
   .captionLines {
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -350,11 +361,21 @@
       pointer-events: var(--rest-pe);
     }
   }
-  /* a mouse has it among the palette's own presses, which never wait */
+  /* a mouse has it among the palette's own presses, which never wait; where their row has no room for its word, a page
+     read at 400%, its glyph and its count are seen and the word is heard */
   .beside {
     display: contents;
     @media (pointer: coarse) {
       display: none;
+    }
+    @media (max-width: 480px) {
+      & [data-word] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
     }
   }
   /* a press that waits for the tap on a touch screen; a mouse always has it, and a keyboard and a reader reach it */
@@ -398,6 +419,10 @@
     top: var(--space-s4);
     inset-inline-end: max(var(--space-s4), env(safe-area-inset-right));
     align-items: flex-start;
+    /* a list opened from it stands over the copies, which a phone on its side has right under it */
+    &:has([aria-expanded="true"]) {
+      z-index: 4;
+    }
   }
   /* the copies at the foot's end and the size at its start: in one row, or the size in a row over them where a phone is
      too narrow for both. A picture too low for three rows keeps them in one, and the copies scroll under their end. Its
@@ -450,8 +475,9 @@
       flex-direction: row-reverse;
       align-items: flex-start;
     }
+    /* under a finger the way into the selection stands over the copies, so a picture needs room for four */
     @media (pointer: coarse) {
-      @container (max-height: 179px) {
+      @container (max-height: 231px) {
         flex-direction: row-reverse;
         align-items: flex-start;
       }
@@ -475,6 +501,22 @@
     z-index: 5;
     flex-shrink: 0;
     background-color: var(--color-paper-solid);
+    /* pinned, it is in sight already: without this each color the arrows reached there moved the page a little */
+    & button {
+      scroll-margin-top: calc(-1 * var(--space-s6));
+    }
+  }
+  /* what the keyboard reaches under the strip stays clear of it too, where the page's own room (base.css) is the
+     header's alone */
+  .bar ~ * :is(a, button, input, [tabindex]) {
+    scroll-margin-top: var(--dock-h);
+  }
+  /* the way into the selection floats at the page's corner under a finger, and the row of palettes like this one needs
+     none of its own there */
+  .bar ~ section [data-selection="open"] > button {
+    @media (pointer: coarse) {
+      display: none;
+    }
   }
 
   /* the keyframe rail, while the side is away; a handle's finger target runs past the ends, cut there */
@@ -613,6 +655,11 @@
     flex-direction: column;
     gap: var(--space-s4);
     padding: var(--space-s4);
+    /* a low window's side is set closer, which leaves its plots more of the height */
+    @media (min-width: 901px) and (max-height: 760px) {
+      gap: var(--space-s3);
+      padding-block: var(--space-s3);
+    }
     &[data-ruled] {
       background-image: var(--color-dash-rule);
       background-size: var(--size-dash-period) 1px;

@@ -13,8 +13,10 @@
     touch-action: pan-y pinch-zoom;
   }
   .chip {
-    /* a palette's colors are the content: forced colors leave them as they are */
+    /* a palette's colors are the content: forced colors leave them as they are, and paper has them */
     forced-color-adjust: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: relative;
     flex: 1 1 0;
     min-width: 0;

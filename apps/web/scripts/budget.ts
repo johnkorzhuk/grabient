@@ -81,7 +81,11 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      search/asked.ts), 0.4 KB, to 203.5 the same night */
   /* the gradient generator, 31 Dec 2026: its route, its link at the foot of every page and the names that lead to it are
      half a KB of the start every page shares, which took this one from 203.7 to 204.2 and each below by as much */
-  "/": { route: "src/routes/index.tsx", budget: 204.6 },
+  /* an audit on every kind of device (1 Jan 2027), 0.9 KB: a tab's answer to its press (app/navigation.ts), the depth of
+     a page noted as it is hidden, which a tab a phone let go comes back to (features/reading/depth.ts), and what a
+     panel over the page does with the tap that puts it away, with a second tap in its place and with Back
+     (ui/dismiss.ts). It took this one from 204.5 to 205.5, and a palette's, with what its own page mends, by 1.3 */
+  "/": { route: "src/routes/index.tsx", budget: 205.6 },
   /* the same took it from 288.9 to 290.7; soft and grain over the effects (their pictures blurred over the gradient,
      the menu's fields beside an effect's, the summary naming them) and the editor's glass after a move (e3636f12) to
      291.2 on 3 Nov 2026 */
@@ -104,7 +108,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      took it from 302.49 to 302.57 */
   /* its page as the server draws it, as "/", took it from 302.6 to 201.5 on 30 Dec 2026 */
   /* the same two, as "/", took it half a KB further on 30 Dec 2026 */
-  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 204.6 },
+  "/palettes": { route: "src/routes/palettes/{-$order}.{-$frame}.tsx", budget: 205.6 },
   /* the list window's answer to a first move and its reach (ui/window.ts), 0.3 KB on every list's start, took this one
      to 285.3 on 2 Nov 2026, with the glass and the blob already in it */
   /* the silk and the rosette as effects (their names and settings, as every page) took it from 285.4 to 286.0 on
@@ -138,7 +142,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      it from 297.51 to 299.74 */
   /* its page as the server draws it, as "/", took it from 299.8 to 201.5 on 30 Dec 2026 */
   /* the same two, as "/", took it half a KB further on 30 Dec 2026 */
-  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 204.6 },
+  "/collections": { route: "src/routes/collections/{-$order}.{-$frame}.tsx", budget: 205.6 },
   /* a collection's own code loads apart from its address's route, which a palette's page shares, and its document
      names it, so the browser has it before it hydrates: it is counted here (31 Oct 2026). Its cards playing the look
      each palette was saved in, an effect and its settings (features/list/appearance.ts's lookEffect and cardPlays,
@@ -175,7 +179,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
        brings them, and what draws a list anew loads once the page is idle (strips-draw.ts) */
     /* its page as the server draws it, as "/", took it from 296.8 to 202.0 on 30 Dec 2026: its own code is no more a
        part of its start, nor counted with it */
-    budget: 205.1
+    budget: 206.1
   },
   /* the editor's code is asked for as the page starts, while the static page holds its place, and its sheet's with it
      beside the page or once the first screen stands on a phone. The effects (the fluted glass and the blob as styles:
@@ -201,7 +205,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the generator's page is worded where a palette's is (lib/page-meta.ts), and what a strip's presses do is a module
        both pages load (features/editor/takes.ts): from 280.2 to 281.6 */
     /* the picture's foot on a touch screen, with the way into the selection in it (1 Jan 2027), took it to 282.0 */
-    budget: 282.4
+    budget: 283.8
   },
   /* and once it stands, each in its turn: the side's rows and the rail, the sheet, and what makes the copies and the
      files, which was counted with the page while it started with all of them. The editor and its sheet alone took
@@ -243,7 +247,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* the color field and the CSS of the code pane are the generator's too, each a file of its own, which is written less
        tightly alone (features/editor/css-source.ts, ui/HexField.tsx), and a color is taken as a stylesheet writes it, by
        name or in rgb() (ui/written.ts): to 362.5 */
-    budget: 362.9
+    budget: 364.7
   },
   /* a palette's examples (/{seed}/examples), a page of its own since 31 Oct 2026: six sections, its code split from
      the editor's, 282.3 KB as it starts; counted with the pages, its route no longer the largest chunk a press loads.
@@ -284,7 +288,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
     /* a color's exact codes, as "/", took it from 302.97 to 303.07 on 28 Dec 2026; what makes its copies and files comes
        once the page stands (features/editor/pressed.ts), which with the pages' lighter start took it to 296.5 on
        30 Dec 2026 */
-    budget: 298.9
+    budget: 300.1
   },
   /* the silk and the rosette as effects took it from 224.7 to 225.1 on 2 Nov 2026, as every page; soft and grain (the
      view's parts in every address, the header's swatch) from 225.2 to 226.6 */
@@ -306,7 +310,7 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
   /* what names a palette, the pages' heads and the lists' own code out of every page's start took it from 236.0 to
      206.4 on 30 Dec 2026 */
   /* the same two, as "/", took it half a KB further on 30 Dec 2026 */
-  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 209.5 },
+  "/newsletter": { route: "src/routes/newsletter.tsx", budget: 210.5 },
   /* soft and grain, as /newsletter, took it from 249.3 to 250.8 on 2 Nov 2026, and over the effects (as /palettes)
      to 251.0 on 3 Nov 2026 */
   /* the color reader, as "/", took it from 251.0 to 253.4 on 3 Nov 2026; 253.99 at 7f486b89, and on 4 Nov 2026 the
@@ -332,10 +336,10 @@ const PAGES: Record<string, { route: string; also?: string[]; budget: number }> 
      261.2 to 264.5 on 30 Dec 2026 */
   /* the same two, as "/", took it half a KB further on 30 Dec 2026 */
   /* its plots' dots under a finger, as "a palette, its parts in", took it to 267.4 on 31 Dec 2026 */
-  "/about": { route: "src/routes/about.tsx", budget: 268.7 },
+  "/about": { route: "src/routes/about.tsx", budget: 270 },
   /* the editor's state and actions over a gradient of the page's own, the color fields and their picker, the styles'
      tiles and the CSS pane, 31 Dec 2026 */
-  "/gradient-generator": { route: "src/routes/gradient-generator.tsx", budget: 254 }
+  "/gradient-generator": { route: "src/routes/gradient-generator.tsx", budget: 255.2 }
 };
 /** What every page asks for as it starts: the tab's icon, drawn again as the page first changes what it paints. */
 const EVERY_PAGE = ["src/app/tab-icon.ts"];
@@ -352,8 +356,9 @@ const BUDGETS = {
   // server draws it (editor/Editor.module.css), to 38.3 on 30 Dec 2026; a plot's dots on a touch screen, and how far
   // around it a finger reaches them (ui/Plot.module.css), a tenth further on 31 Dec 2026
   // the gradient generator's page (features/generator/Generator.module.css), from 38.6 to 39.5 the same day; the foot of
-  // a palette's picture on a touch screen (editor/Editor.module.css) to 39.9 on 1 Jan 2027
-  stylesheet: 40.2,
+  // a palette's picture on a touch screen (editor/Editor.module.css) to 39.9 on 1 Jan 2027, and what an audit on every
+  // kind of device mended the same day, in twenty components, to 40.9
+  stylesheet: 41.1,
   // the glass's Shadertoy text took the largest from 11.4 KB to 13.6 on 1 Nov 2026, until the Shadertoy spelling went
   // (3 Nov 2026); its GLSL and WebGL page and its WGSL and WebGPU page load apart, 4.0 and 6.7 KB, beside the pages'
   // design, 5.7. The aurora (11 Nov 2026): its model and its SVG writer (engine/aurora.ts, aurora-svg.ts), which
@@ -456,8 +461,9 @@ const BUDGETS = {
   // stands as far over the highest of them. The new versions of Solid, the router and Start, and the lists as documents
   // of their own, whose components the Worker still carries and draws them with (server/gallery/groups.tsx beside them),
   // left it where it stood on 30 Dec 2026: 1525.5
-  // the gradient generator and its words in 16 languages, from 1526.6 to 1537.6 on 31 Dec 2026
-  worker: 1539,
+  // the gradient generator and its words in 16 languages, from 1526.6 to 1537.6 on 31 Dec 2026, and the audit's mends to
+  // the components it draws pages with to 1540.1 on 1 Jan 2027
+  worker: 1541.5,
   // The worker a reader's first Download MP4 starts (features/editor/video-worker.ts): an asset of the download's
   // chunk, which the manifest names as no chunk of its own, so it is measured apart. It carries the engine's drawing of
   // every effect a clip is drawn of, their finish and the MP4 writer, 19.5 KB on 3 Nov 2026; the module it draws with
@@ -536,8 +542,8 @@ const BUDGETS = {
   // first page of theirs and no longer with the router (30 Dec 2026), took it to 164.4, and the routes' own way to ask
   // for code a deploy may have taken away (31 Dec 2026: app/needed.ts) to 165.0
   // the generator's route, and what its page says of itself to a search engine and to an agent, took it to 165.4 the
-  // same day
-  firstRequest: 165.8
+  // same day, and what every page's frame does since the audit (1 Jan 2027: app/navigation.ts) to 166.5
+  firstRequest: 166.9
 };
 
 const out = process.argv[2] ?? ".cloudflare/output";

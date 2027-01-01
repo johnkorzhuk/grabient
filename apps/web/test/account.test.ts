@@ -757,8 +757,12 @@ describe("the profile", () => {
         env
       );
     const webp = new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 test");
+    // what Safari, which writes no WebP, sends in its place
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new TextEncoder().encode("JFIF test")]);
     for (const [bytes, type] of [
       [webp, "image/png"],
+      [jpeg, "image/webp"],
+      [webp, "image/jpeg"],
       [new TextEncoder().encode("not a picture at all"), "image/webp"],
       [new Uint8Array(256 * 1024 + 1), "image/webp"]
     ] as const) {
@@ -768,7 +772,8 @@ describe("the profile", () => {
     const kept = await upload(webp);
     const { imageUrl } = await bodyOf<{ imageUrl: string }>(kept);
     expect(imageUrl).toMatch(new RegExp(`^https://uploads\\.test/avatars/${ada.id}/\\d+\\.webp$`));
-    const second = await bodyOf<{ imageUrl: string }>(await upload(webp));
+    const second = await bodyOf<{ imageUrl: string }>(await upload(jpeg, "image/jpeg"));
+    expect(second.imageUrl).toMatch(/\/\d+\.jpg$/);
     const listed = await env.UPLOADS!.list({ prefix: `avatars/${ada.id}/` });
     expect(listed.objects.map(object => `https://uploads.test/${object.key}`)).toEqual([
       second.imageUrl

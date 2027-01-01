@@ -32,7 +32,9 @@
     min-width: 0;
   }
   /* the actions: Random by name taking the room the glyphs leave, then the glyphs in groups; a row too narrow for
-     both gives Random a line of its own */
+     both gives Random a line of its own. Under a finger, whose presses are larger, an iPhone's row and an iPad's side
+     hold the name without its die, which with it touched both edges; where a language's name is too long even so, it
+     has the line. */
   .actions {
     container-type: inline-size;
     display: flex;
@@ -40,14 +42,38 @@
     align-items: center;
     column-gap: var(--space-s4);
     row-gap: var(--space-s2);
+    @media (pointer: coarse) {
+      column-gap: var(--space-s3);
+    }
   }
   .lead {
     display: flex;
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;
+    @media (pointer: coarse) {
+      flex: 999 1 auto;
+      @container (min-width: 341px) and (max-width: 379px) {
+        & > button {
+          padding-inline: var(--space-s2);
+        }
+        & svg {
+          display: none;
+        }
+      }
+    }
     @container (max-width: 340px) {
       flex-basis: 100%;
+    }
+  }
+  .glyphs {
+    display: contents;
+    /* on a line of their own the steps back and forward stand at its end */
+    @media (pointer: coarse) {
+      display: flex;
+      flex: 1 0 auto;
+      justify-content: space-between;
+      gap: var(--space-s3);
     }
   }
   .kind {

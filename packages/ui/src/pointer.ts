@@ -17,3 +17,9 @@ export function fingers(): boolean {
   }
   return coarse();
 }
+
+/** Lets go of the field a finger typed in, once what it asked for is on its way: a phone's keyboard stands over half
+    the page, the answer with it, for as long as a field has the focus. */
+export function dropKeyboard(): void {
+  if (fingers() && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
