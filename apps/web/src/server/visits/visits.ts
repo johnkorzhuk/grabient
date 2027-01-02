@@ -260,7 +260,12 @@ export const overQuic = (request: Request): boolean =>
     on a collection's page mostly, in every language, ran the page, and half scrolled it, which sent the collection's
     view. All 443 of its pages' checks came over HTTP/2. In the week of 12 to 18 Nov, 86 of Google Analytics' 5,364
     visitors were on a desktop Linux, 47 of whom used a palette or searched; those of the others on HTTP/2 throughout
-    are left out with it. Android and ChromeOS name themselves (`systemOf`). */
+    are left out with it. Android and ChromeOS name themselves (`systemOf`).
+
+    Its page loaded from within the site, or again, waits too where nothing was seen of its visitor before. In the two
+    weeks to 1 Jan 2027, 35 of the 218 visitors on a desktop Linux that Google Analytics received were one such page
+    alone: 28 were programs', a server's at the home page every 36 hours, another's every second day, and searches made
+    three at a time in the same minute, each through another address; up to seven were readers. */
 export const waitsWherever = (system: string): boolean => system === "Linux";
 
 /** A palette used, a collection's page used once the reader is present (features/palette-use/use.ts), or a search
@@ -414,7 +419,7 @@ export async function countVisit(
     const waits =
       (!goesOnceRan(visit, lags(browser, lead)) || (borrowed && visit.what === "landing")) &&
       !overQuic(request);
-    await sendOnceRan(env, origin, hit, now, waits);
+    await sendOnceRan(env, origin, hit, now, waits, borrowed && visit.what === "load");
   }
 }
 
@@ -449,7 +454,9 @@ const EUROPE = new Set(["GB", "CH", "NO", "IS", "LI"]);
    where the 195 visitors on the three newest versions made 16.
 
    A desktop Linux's landing waits so wherever it came from, and its collection's page seen sends nothing on by itself
-   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. */
+   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. Its page loaded from
+   within the site, or again, shows a person only where this data center keeps something of its visitor, whose first
+   page ran within the half hour; a page that says so and is the first waits as a landing does. */
 const WAITS_SECONDS = 600;
 const RAN_SECONDS = 1800;
 /** What is kept of a visitor whose browser ran a page, and of one that showed more than a program's does: a check
@@ -482,19 +489,22 @@ async function moreOf(cache: Cache, origin: string, visitor: string): Promise<bo
   return ran ? (await ran.text()) === MORE : null;
 }
 
-/** A page's hit: sent when its visitor's browser has run a page, or, where it `needsMore`, when its visitor has shown
-    more, else kept until then. */
+/** A page's hit: sent when its visitor's browser has run a page, or, where it `waits` for more, when its visitor has
+    shown more, else kept until then. One that is a visitor's `second` page by its own word waits for more where nothing
+    is kept of a first. */
 async function sendOnceRan(
   env: Sends,
   origin: string,
   hit: Ga4Hit,
   now: number,
-  needsMore: boolean
+  waits: boolean,
+  second: boolean
 ): Promise<void> {
   const cache = visitCache();
   if (!cache) return;
   try {
     const more = await moreOf(cache, origin, hit.visitor);
+    const needsMore = waits || (second && more === null);
     if (needsMore ? more : more !== null) {
       await sendHit(env, hit, now);
       return;

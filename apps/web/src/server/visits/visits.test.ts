@@ -829,15 +829,96 @@ describe("a visit sent on to Google Analytics", () => {
       NOON + 60_000
     );
     expect(names()).toEqual(["page_view", "use_palette", "use_palette"]);
-    // a page loaded from within the site goes once run, as any system's does
+    // a page loaded from within the site by one whose own page ran here before goes at once, as any system's does
+    await countVisit(env as never, from("203.0.113.42", linux), collection, NOON);
+    await checkedSession(env as never, checking("203.0.113.42", linux), NOON + 1_500);
+    expect(sent).toHaveLength(3);
     await countVisit(
       env as never,
       from("203.0.113.42", linux),
       { ...collection, what: "load" },
+      NOON + 60_000
+    );
+    expect(sent).toHaveLength(4);
+  });
+  test("a desktop Linux's page loaded from within the site, or again, waits where nothing was seen of its visitor: a program that says so of its only page goes nowhere", async () => {
+    stubFetch();
+    stubCache();
+    const CACHE = memoryKV();
+    const USAGE = usage();
+    await makeVisitKeys({ CACHE } as never, NOON);
+    await CACHE.put(leadName, JSON.stringify({ day: "2026-10-20", lead: 155 }));
+    const env = {
+      CACHE,
+      USAGE,
+      DEPLOYMENT: "production",
+      GA4_STREAM_SECRET: "the-secret",
+      GA4_STREAM_ID: "G-TEST"
+    };
+    const names = () => sent.map(hit => (hit.body.events as { name: string }[]).at(-1)?.name);
+    const on = (version: number, linux: boolean) => ({
+      "User-Agent": CHROME.replace("Chrome/155", `Chrome/${version}`).replace(
+        "Windows NT 10.0; Win64; x64",
+        linux ? "X11; Linux x86_64" : "Windows NT 10.0; Win64; x64"
+      ),
+      "Sec-CH-UA": `"Chromium";v="${version}", "Google Chrome";v="${version}"`,
+      "Sec-CH-UA-Platform": linux ? '"Linux"' : '"Windows"'
+    });
+    const firefox = {
+      "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:156.0) Gecko/20100101 Firefox/156.0",
+      "Sec-CH-UA": "",
+      "Sec-CH-UA-Platform": ""
+    };
+    const home = { what: "load", page: "home", language: "en", path: "/" } as const;
+    const run = async (address: string, headers: Record<string, string>) => {
+      await countVisit(env as never, from(address, headers), home, NOON);
+      await checkedSession(env as never, checking(address, headers), NOON + 1_500);
+    };
+    // the home page from a server, a search through one borrowed connection after another
+    await run("198.51.100.1", on(155, true));
+    await run("198.51.100.2", on(151, true));
+    await run("198.51.100.3", firefox);
+    expect(named(USAGE.points, "visit")).toHaveLength(3);
+    expect(sent).toEqual([]);
+    // the same from a system people sit at goes once run, its browser kept up or not, and so does a partner's frame
+    await run("203.0.113.1", on(155, false));
+    await run("203.0.113.2", on(151, false));
+    await countVisit(
+      env as never,
+      from("203.0.113.3", on(155, true)),
+      { ...home, what: "framed" },
       NOON
     );
-    await checkedSession(env as never, checking("203.0.113.42", linux), NOON + 1_500);
-    expect(sent).toHaveLength(4);
+    await checkedSession(env as never, checking("203.0.113.3", on(155, true)), NOON + 1_500);
+    expect(names()).toEqual(["page_view", "page_view", "page_view"]);
+    sent.length = 0;
+    // a reader on Linux who loads a page again after an hour, then copies a palette: the page first, then the use
+    await run("203.0.113.4", on(155, true));
+    expect(sent).toEqual([]);
+    const fetched = {
+      "Sec-Fetch-Mode": "cors",
+      "Sec-Fetch-Dest": "empty",
+      "Sec-Fetch-Site": "same-origin"
+    };
+    await countVisit(
+      env as never,
+      from("203.0.113.4", { ...on(155, true), ...fetched }),
+      { what: "use", page: "home", language: "en", path: "/" },
+      NOON + 9_000
+    );
+    expect(names()).toEqual(["page_view", "use_palette"]);
+    expect(sent[0]!.body.timestamp_micros).toBe(NOON * 1000);
+    sent.length = 0;
+    // and one on a connection of their own, over HTTP/3, by the page or by its check, goes once run
+    const quic = <T extends Request>(request: T) =>
+      Object.assign(request, { cf: { country: "US", asn: 7922, httpProtocol: "HTTP/3" } });
+    const own = on(155, true);
+    await countVisit(env as never, quic(from("203.0.113.5", own)), home, NOON);
+    await checkedSession(env as never, checking("203.0.113.5", own), NOON + 1_500);
+    expect(sent).toHaveLength(1);
+    await countVisit(env as never, from("203.0.113.6", own), home, NOON);
+    await checkedSession(env as never, quic(checking("203.0.113.6", own)), NOON + 1_500);
+    expect(sent).toHaveLength(2);
   });
   test("never goes where its page was asked for as from nowhere and from another site at once, though its browser ran it: a program with its cache off, which a reader's hard reload is not", async () => {
     stubFetch();
@@ -873,7 +954,9 @@ describe("a visit sent on to Google Analytics", () => {
     // the site's own counts keep each, and say what it is
     const points = named(USAGE.points, "visit");
     expect(points.map(point => point.blobs[9])).toEqual(Array(3).fill("from-differs"));
-    // a reader's hard reload of the page Google led to
+    // a reader's hard reload of the page Google led to, which ran here a moment before
+    await asked("203.0.113.9", linux);
+    expect(sent).toEqual([]);
     await asked("203.0.113.9", { ...linux, ...nothingKept });
     await asked("203.0.113.10", nothingKept);
     expect(sent).toHaveLength(2);
@@ -881,7 +964,7 @@ describe("a visit sent on to Google Analytics", () => {
       named(USAGE.points, "visit")
         .slice(3)
         .map(point => point.blobs[9])
-    ).toEqual(["", ""]);
+    ).toEqual(["", "", ""]);
   });
   test("sends nothing while Chrome's stable version is unknown, as programs on old versions would pass", async () => {
     stubFetch();
