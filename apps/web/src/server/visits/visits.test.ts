@@ -794,15 +794,82 @@ describe("a visit sent on to Google Analytics", () => {
       NOON + 60_000
     );
     expect(names()).toEqual(["page_view", "use_palette", "use_palette"]);
-    // a page loaded from within the site goes once run, as any system's does
+    // a page loaded from within the site by one whose own page ran here before goes at once, as any system's does
+    await countVisit(env as never, from("203.0.113.42", linux), collection, NOON);
+    await checkedSession(env as never, checking("203.0.113.42", linux), NOON + 1_500);
+    expect(sent).toHaveLength(3);
     await countVisit(
       env as never,
       from("203.0.113.42", linux),
       { ...collection, what: "load" },
-      NOON
+      NOON + 60_000
     );
-    await checkedSession(env as never, checking("203.0.113.42", linux), NOON + 1_500);
     expect(sent).toHaveLength(4);
+  });
+  test("a page loaded from within the site, or again, by the browsers programs drive waits where its visitor was not seen to arrive: one that comes so to the home page from a new address each time goes nowhere", async () => {
+    stubFetch();
+    stubCache();
+    const CACHE = memoryKV();
+    const USAGE = usage();
+    await makeVisitKeys({ CACHE } as never, NOON);
+    await CACHE.put(leadName, JSON.stringify({ day: "2026-10-20", lead: 155 }));
+    const env = {
+      CACHE,
+      USAGE,
+      DEPLOYMENT: "production",
+      GA4_STREAM_SECRET: "the-secret",
+      GA4_STREAM_ID: "G-TEST"
+    };
+    const on = (version: number, linux = false) => ({
+      "User-Agent": CHROME.replace("Chrome/155", `Chrome/${version}`).replace(
+        "Windows NT 10.0; Win64; x64",
+        linux ? "X11; Linux x86_64" : "Windows NT 10.0; Win64; x64"
+      ),
+      "Sec-CH-UA": `"Chromium";v="${version}", "Google Chrome";v="${version}"`,
+      ...(linux ? { "Sec-CH-UA-Platform": '"Linux"' } : {})
+    });
+    const home = { what: "load", page: "home", language: "en", path: "/" } as const;
+    const run = async (address: string, headers: Record<string, string>, at = NOON) => {
+      await countVisit(env as never, from(address, headers), home, at);
+      await checkedSession(env as never, checking(address, headers), at + 1_500);
+    };
+    // as on 2 Jan 2027: the home page through each borrowed connection, run and left; on Linux whatever its version,
+    // and elsewhere on a version four behind
+    for (const address of ["198.51.100.1", "198.51.100.2"]) await run(address, on(151, true));
+    await run("198.51.100.3", on(155, true));
+    await run("198.51.100.4", on(151));
+    expect(named(USAGE.points, "visit")).toHaveLength(4);
+    expect(sent).toEqual([]);
+    // one that keeps up with its updates, on a system people sit at, goes once run, as it did
+    await run("203.0.113.1", on(155));
+    await run("203.0.113.2", on(152));
+    expect(sent).toHaveLength(2);
+    sent.length = 0;
+    // a reader of the kinds that wait, who then copies a palette: the page first, then the use
+    await run("203.0.113.3", on(151, true));
+    expect(sent).toEqual([]);
+    await countVisit(
+      env as never,
+      from("203.0.113.3", {
+        ...on(151, true),
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Site": "same-origin"
+      }),
+      { what: "use", page: "home", language: "en", path: "/" },
+      NOON + 9_000
+    );
+    expect(sent.map(hit => (hit.body.events as { name: string }[]).at(-1)?.name)).toEqual([
+      "page_view",
+      "use_palette"
+    ]);
+    sent.length = 0;
+    // and one on a connection of their own, over HTTP/3, goes once run
+    const quic = <T extends Request>(request: T) =>
+      Object.assign(request, { cf: { country: "US", asn: 7922, httpProtocol: "HTTP/3" } });
+    await countVisit(env as never, quic(from("203.0.113.4", on(151, true))), home, NOON);
+    await checkedSession(env as never, quic(checking("203.0.113.4", on(151, true))), NOON + 1_500);
+    expect(sent).toHaveLength(1);
   });
   test("sends nothing while Chrome's stable version is unknown, as programs on old versions would pass", async () => {
     stubFetch();

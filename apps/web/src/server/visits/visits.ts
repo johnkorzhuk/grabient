@@ -247,6 +247,18 @@ export const overQuic = (request: Request): boolean =>
     are left out with it. Android and ChromeOS name themselves (`systemOf`). */
 export const waitsWherever = (system: string): boolean => system === "Linux";
 
+/** Whether a page loaded from within the site, or again, shows no person by that alone where its visitor was not seen
+    to arrive: one from the browsers programs drive, a desktop Linux's or a Chromium `lagging` behind its updates, over
+    HTTP/2. A browser run with its cache off asks for its first page as a reload does, and a Referer is as easily
+    written. On 2 Jan 2027, from 08:30 to 08:50 and 10:08 to 10:49 UTC, a program driving Chrome 156 on Linux, four
+    behind the stable version, came to the home page so about a hundred times, each from another home connection in the
+    United States, Britain and Canada, ran it and did no more; between them its Windows twin landed there from nowhere,
+    which waited and went nowhere. In the week before, 2 to 8 of Google Analytics' 670 to 980 visitors a day were such
+    a load with nothing before or after it. A reader seen to arrive, whose first page ran here within the half hour,
+    loads what they like. */
+const unseen = (visit: Visit, driven: boolean, request: Request): boolean =>
+  visit.what === "load" && driven && !overQuic(request);
+
 /** A palette used, a collection's page used once the reader is present (features/palette-use/use.ts), or a search
     made, as a visit to the page it was made on, or null for a program's. */
 export function actVisit(request: Request, what: "use" | "search", seen = false): Visit | null {
@@ -395,10 +407,11 @@ export async function countVisit(
     if (headers.get("Sec-Fetch-Site") === "same-origin") await ranPage(env, origin, visitor, true);
     await sendHit(env, hit, now);
   } else {
+    const lagging = lags(browser, lead);
     const waits =
-      (!goesOnceRan(visit, lags(browser, lead)) || (borrowed && visit.what === "landing")) &&
+      (!goesOnceRan(visit, lagging) || (borrowed && visit.what === "landing")) &&
       !overQuic(request);
-    await sendOnceRan(env, origin, hit, now, waits);
+    await sendOnceRan(env, origin, hit, now, waits, unseen(visit, lagging || borrowed, request));
   }
 }
 
@@ -433,7 +446,9 @@ const EUROPE = new Set(["GB", "CH", "NO", "IS", "LI"]);
    where the 195 visitors on the three newest versions made 16.
 
    A desktop Linux's landing waits so wherever it came from, and its collection's page seen sends nothing on by itself
-   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. */
+   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. And a page either of
+   those browsers loads from within the site, or again, waits so where its visitor was not seen to arrive (`unseen`):
+   the program of 2 Jan 2027 came so. */
 const WAITS_SECONDS = 600;
 const RAN_SECONDS = 1800;
 /** What is kept of a visitor whose browser ran a page, and of one that showed more than a program's does: a check
@@ -466,19 +481,21 @@ async function moreOf(cache: Cache, origin: string, visitor: string): Promise<bo
   return ran ? (await ran.text()) === MORE : null;
 }
 
-/** A page's hit: sent when its visitor's browser has run a page, or, where it `needsMore`, when its visitor has shown
-    more, else kept until then. */
+/** A page's hit: sent when its visitor's browser has run a page, or, where it `waits` for more or is `strange`
+    (`unseen`) from a visitor nothing is kept of, when its visitor has shown more, else kept until then. */
 async function sendOnceRan(
   env: Sends,
   origin: string,
   hit: Ga4Hit,
   now: number,
-  needsMore: boolean
+  waits: boolean,
+  strange: boolean
 ): Promise<void> {
   const cache = visitCache();
   if (!cache) return;
   try {
     const more = await moreOf(cache, origin, hit.visitor);
+    const needsMore = waits || (strange && more === null);
     if (needsMore ? more : more !== null) {
       await sendHit(env, hit, now);
       return;
