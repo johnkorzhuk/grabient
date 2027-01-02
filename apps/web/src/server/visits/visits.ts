@@ -60,6 +60,15 @@ const PROGRAM =
 const PREFETCH = /prefetch|prerender/i;
 /** A browser's reload, which asks again for what it holds. */
 const RELOAD = /max-age=0|no-cache/i;
+/** A page asked for with nothing kept of it: a reader's hard reload, which comes as from the page itself or from the
+    site that led to it, or a browser a program drives with its cache off. Sent to an address with a referrer of the
+    program's choosing, such a browser says that it came from nowhere and from that site at once. No reload says both,
+    hard or not (Chromium 156, Firefox 157 and Safari's engine 27.2, tried on 2 Jan 2027); a phone that opens a link out
+    of the Google app does, and keeps what it holds. Taken for a reload, it passed for a page loaded from within the site,
+    which shows a person: on 2 Jan 2027 a program driving Chrome 156 on Linux came so to the home page, as from Google,
+    through another home connection each time, and by noon about 180 of Google Analytics' visitors were its own. It is
+    the landing it says it is, and waits as a desktop Linux's does (`waitsWherever`). */
+const UNKEPT = /no-cache/i;
 /** Where a sign-in sends the reader back from. */
 const SIGN_IN = new Set(["accounts.google.com"]);
 
@@ -187,12 +196,14 @@ export function pageVisit(
   const at = { page, language: locale, path: url.pathname };
   if (request.headers.get("Sec-Fetch-Dest") === "iframe") return { what: "framed", ...at };
   const from = referrerOf(request.headers.get("Referer"));
+  const site = request.headers.get("Sec-Fetch-Site");
+  const cache = request.headers.get("Cache-Control") ?? "";
   /* a reload keeps the Referer of the page's arrival, and a sign-in returns with Google's: both are loads, never a
      second landing */
   const inside =
-    request.headers.get("Sec-Fetch-Site") === "same-origin" ||
+    site === "same-origin" ||
     from?.origin === url.origin ||
-    RELOAD.test(request.headers.get("Cache-Control") ?? "") ||
+    (RELOAD.test(cache) && !(site === "none" && from && UNKEPT.test(cache))) ||
     (!!from && SIGN_IN.has(from.hostname));
   if (inside) return { what: "load", ...at };
   const tags = new URLSearchParams(tracking);
@@ -246,18 +257,6 @@ export const overQuic = (request: Request): boolean =>
     visitors were on a desktop Linux, 47 of whom used a palette or searched; those of the others on HTTP/2 throughout
     are left out with it. Android and ChromeOS name themselves (`systemOf`). */
 export const waitsWherever = (system: string): boolean => system === "Linux";
-
-/** Whether a page loaded from within the site, or again, shows no person by that alone where its visitor was not seen
-    to arrive: one from the browsers programs drive, a desktop Linux's or a Chromium `lagging` behind its updates, over
-    HTTP/2. A browser run with its cache off asks for its first page as a reload does, and a Referer is as easily
-    written. On 2 Jan 2027, from 08:30 to 08:50 and 10:08 to 10:49 UTC, a program driving Chrome 156 on Linux, four
-    behind the stable version, came to the home page so about a hundred times, each from another home connection in the
-    United States, Britain and Canada, ran it and did no more; between them its Windows twin landed there from nowhere,
-    which waited and went nowhere. In the week before, 2 to 8 of Google Analytics' 670 to 980 visitors a day were such
-    a load with nothing before or after it. A reader seen to arrive, whose first page ran here within the half hour,
-    loads what they like. */
-const unseen = (visit: Visit, driven: boolean, request: Request): boolean =>
-  visit.what === "load" && driven && !overQuic(request);
 
 /** A palette used, a collection's page used once the reader is present (features/palette-use/use.ts), or a search
     made, as a visit to the page it was made on, or null for a program's. */
@@ -407,11 +406,10 @@ export async function countVisit(
     if (headers.get("Sec-Fetch-Site") === "same-origin") await ranPage(env, origin, visitor, true);
     await sendHit(env, hit, now);
   } else {
-    const lagging = lags(browser, lead);
     const waits =
-      (!goesOnceRan(visit, lagging) || (borrowed && visit.what === "landing")) &&
+      (!goesOnceRan(visit, lags(browser, lead)) || (borrowed && visit.what === "landing")) &&
       !overQuic(request);
-    await sendOnceRan(env, origin, hit, now, waits, unseen(visit, lagging || borrowed, request));
+    await sendOnceRan(env, origin, hit, now, waits);
   }
 }
 
@@ -446,9 +444,7 @@ const EUROPE = new Set(["GB", "CH", "NO", "IS", "LI"]);
    where the 195 visitors on the three newest versions made 16.
 
    A desktop Linux's landing waits so wherever it came from, and its collection's page seen sends nothing on by itself
-   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. And a page either of
-   those browsers loads from within the site, or again, waits so where its visitor was not seen to arrive (`unseen`):
-   the program of 2 Jan 2027 came so. */
+   (`waitsWherever`): the program of 22 Nov 2026 came with Google as its referrer and scrolled. */
 const WAITS_SECONDS = 600;
 const RAN_SECONDS = 1800;
 /** What is kept of a visitor whose browser ran a page, and of one that showed more than a program's does: a check
@@ -481,21 +477,19 @@ async function moreOf(cache: Cache, origin: string, visitor: string): Promise<bo
   return ran ? (await ran.text()) === MORE : null;
 }
 
-/** A page's hit: sent when its visitor's browser has run a page, or, where it `waits` for more or is `strange`
-    (`unseen`) from a visitor nothing is kept of, when its visitor has shown more, else kept until then. */
+/** A page's hit: sent when its visitor's browser has run a page, or, where it `needsMore`, when its visitor has shown
+    more, else kept until then. */
 async function sendOnceRan(
   env: Sends,
   origin: string,
   hit: Ga4Hit,
   now: number,
-  waits: boolean,
-  strange: boolean
+  needsMore: boolean
 ): Promise<void> {
   const cache = visitCache();
   if (!cache) return;
   try {
     const more = await moreOf(cache, origin, hit.visitor);
-    const needsMore = waits || (strange && more === null);
     if (needsMore ? more : more !== null) {
       await sendHit(env, hit, now);
       return;
