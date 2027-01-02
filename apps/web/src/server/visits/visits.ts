@@ -28,8 +28,9 @@ import { HOSTING, lags, tooOld } from "./rules.ts";
    the site answers with it: never a prefetch, a program that names itself, a crawler crawlers.ts lists or a bot
    Cloudflare verified. What else a request says of itself is kept as its signals, for the reader of the counts to
    weigh (mcp/admin/visits.ts): a browser that sends no language (no-language), a Chromium that sends no client hints
-   (no-hints), hints of another version than its user agent (hints-differ) or of another system (system-differs), or
-   one a program drives and says so (headless). */
+   (no-hints), hints of another version than its user agent (hints-differ) or of another system (system-differs), one
+   a program drives and says so (headless), or a page asked for as from nowhere and from another site at once
+   (from-differs). */
 
 export type VisitKind = "landing" | "load" | "framed" | "use" | "search";
 
@@ -60,15 +61,6 @@ const PROGRAM =
 const PREFETCH = /prefetch|prerender/i;
 /** A browser's reload, which asks again for what it holds. */
 const RELOAD = /max-age=0|no-cache/i;
-/** A page asked for with nothing kept of it: a reader's hard reload, which comes as from the page itself or from the
-    site that led to it, or a browser a program drives with its cache off. Sent to an address with a referrer of the
-    program's choosing, such a browser says that it came from nowhere and from that site at once. No reload says both,
-    hard or not (Chromium 156, Firefox 157 and Safari's engine 27.2, tried on 2 Jan 2027); a phone that opens a link out
-    of the Google app does, and keeps what it holds. Taken for a reload, it passed for a page loaded from within the site,
-    which shows a person: on 2 Jan 2027 a program driving Chrome 156 on Linux came so to the home page, as from Google,
-    through another home connection each time, and by noon about 180 of Google Analytics' visitors were its own. It is
-    the landing it says it is, and waits as a desktop Linux's does (`waitsWherever`). */
-const UNKEPT = /no-cache/i;
 /** Where a sign-in sends the reader back from. */
 const SIGN_IN = new Set(["accounts.google.com"]);
 
@@ -128,10 +120,11 @@ const hintedSystem = (hint: string): string => {
   return named;
 };
 
-/** What a browser's request says of itself that a person's browser would not. */
-export function signalsOf(headers: Headers, agent: string): string[] {
+/** What a browser's request to `origin` says of itself that a person's browser would not. */
+export function signalsOf(headers: Headers, agent: string, origin: string): string[] {
   const signals: string[] = [];
   if (!headers.get("Accept-Language")) signals.push("no-language");
+  if (fromDiffers(headers, origin)) signals.push("from-differs");
   // a Chromium, which has sent client hints since version 90 on every secure request; Android's WebView may not
   const chromium = /Chrome\/(\d+)/.exec(agent);
   if (!chromium || /; wv\)/.test(agent) || Number(chromium[1]) < 90) return signals;
@@ -162,6 +155,20 @@ const referrerOf = (value: string | null): URL | null => {
     return null;
   }
 };
+
+/** Whether a page is asked for as from nowhere, as a typed address or an app's link is, and from another site at once,
+    with nothing kept of it: what a browser says that a program drives, its cache off, to an address with a referrer of
+    the program's choosing. No reader's says all three. On 2 Jan 2027 a page another site had led to was loaded again,
+    hard too, in Chromium 156, Firefox 157 and Safari's engine 27.2, and its tab restored in the first two: each time it
+    came from a site, the other one or its own. A phone that opens a link out of the Google app says the first two, and
+    keeps what it holds. That day a program driving Chrome 156 on Linux came so to the home page, as from Google,
+    through another home connection each time; taken for a hard reload, a page loaded from within the site, which shows
+    a person, it made about 200 of Google Analytics' visitors by noon. */
+function fromDiffers(headers: Headers, origin: string): boolean {
+  if (headers.get("Sec-Fetch-Site") !== "none") return false;
+  const from = referrerOf(headers.get("Referer"));
+  return !!from && from.origin !== origin && /no-cache/i.test(headers.get("Cache-Control") ?? "");
+}
 
 /** A browser navigating to a page for a reader, not a prefetch or a program. */
 function navigated(request: Request): boolean {
@@ -196,14 +203,12 @@ export function pageVisit(
   const at = { page, language: locale, path: url.pathname };
   if (request.headers.get("Sec-Fetch-Dest") === "iframe") return { what: "framed", ...at };
   const from = referrerOf(request.headers.get("Referer"));
-  const site = request.headers.get("Sec-Fetch-Site");
-  const cache = request.headers.get("Cache-Control") ?? "";
   /* a reload keeps the Referer of the page's arrival, and a sign-in returns with Google's: both are loads, never a
      second landing */
   const inside =
-    site === "same-origin" ||
+    request.headers.get("Sec-Fetch-Site") === "same-origin" ||
     from?.origin === url.origin ||
-    (RELOAD.test(cache) && !(site === "none" && from && UNKEPT.test(cache))) ||
+    RELOAD.test(request.headers.get("Cache-Control") ?? "") ||
     (!!from && SIGN_IN.has(from.hostname));
   if (inside) return { what: "load", ...at };
   const tags = new URLSearchParams(tracking);
@@ -343,7 +348,8 @@ export async function countVisit(
   const browser = browserOf(agent);
   const system = systemOf(agent);
   const network = typeof cf?.asn === "number" ? String(cf.asn) : "";
-  const signals = signalsOf(headers, agent);
+  const origin = new URL(request.url).origin;
+  const signals = signalsOf(headers, agent, origin);
   countUsageUnder(
     env,
     visitor || "visit",
@@ -394,7 +400,6 @@ export async function countVisit(
     ...(visit.tag ? { tag: visit.tag } : {}),
     network
   };
-  const origin = new URL(request.url).origin;
   const borrowed = waitsWherever(system) && !overQuic(request);
   if (visit.what === "use" || visit.what === "search") {
     if (borrowed && visit.seen) {

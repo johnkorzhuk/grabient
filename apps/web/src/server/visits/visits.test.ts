@@ -97,7 +97,7 @@ describe("what a request says of itself", () => {
     const sent = new Headers();
     for (const [name, value] of Object.entries({ ...browser, ...headers }))
       if (value !== null) sent.set(name, value);
-    return signalsOf(sent, sent.get("User-Agent") ?? "");
+    return signalsOf(sent, sent.get("User-Agent") ?? "", "https://grabient.test");
   };
   test("a person's Chromium says nothing", () => {
     expect(said({})).toEqual([]);
@@ -113,6 +113,41 @@ describe("what a request says of itself", () => {
     expect(said({ "Sec-CH-UA": '"HeadlessChrome";v="155", "Chromium";v="155"' })).toEqual([
       "headless"
     ]);
+  });
+  test("a page asked for as from nowhere and from another site at once, with nothing kept, is a program's", () => {
+    const asked = (site: string | null, referrer: string | null, cache: string | null) =>
+      said({ "Sec-Fetch-Site": site, Referer: referrer, "Cache-Control": cache });
+    const google = "https://www.google.com/";
+    expect(asked("none", google, "no-cache")).toEqual(["from-differs"]);
+    expect(
+      said({
+        "User-Agent": IPHONE,
+        "Sec-CH-UA": null,
+        "Sec-CH-UA-Platform": null,
+        "Sec-Fetch-Site": "none",
+        "Cache-Control": "no-cache"
+      })
+    ).toEqual(["from-differs"]);
+    const readers: [site: string | null, referrer: string | null, cache: string | null][] = [
+      // a page Google led to, loaded again, and hard: Chromium and Firefox, then Safari
+      ["cross-site", google, "max-age=0"],
+      ["cross-site", google, "no-cache"],
+      ["same-origin", google, null],
+      ["same-origin", google, "no-cache"],
+      // a typed address, and its page loaded again, and hard
+      ["none", null, null],
+      ["none", null, "max-age=0"],
+      ["none", null, "no-cache"],
+      // a link out of the Google app, and its page loaded again
+      ["none", google, null],
+      ["none", google, "max-age=0"],
+      // back to a page of the site in Safari, its cache off
+      ["none", "https://grabient.test/palettes", "no-cache"],
+      // a browser before these words, and a referrer that is no address
+      [null, google, "no-cache"],
+      ["none", "google.com", "no-cache"]
+    ];
+    for (const reader of readers) expect([reader, asked(...reader)]).toEqual([reader, []]);
   });
   test("browsers without client hints are taken as they come", () => {
     expect(said({ "User-Agent": IPHONE, "Sec-CH-UA": null, "Sec-CH-UA-Platform": null })).toEqual(
@@ -199,30 +234,6 @@ describe("a page load", () => {
     ["a HEAD", arriving("/", {}, "HEAD")]
   ])("by %s is no visit", (_, request) => {
     expect(pageVisit(request, "/", "en", html(), "")).toBeNull();
-  });
-  test("that a reader loads again is a load however their browser says it, and one that says it came from nowhere and from another site, with nothing kept, is a program's landing", () => {
-    const of = (headers: Record<string, string>) =>
-      pageVisit(arriving("/", headers), "/", "en", html(), "");
-    const google = "https://www.google.com/";
-    // what Chromium, Firefox and Safari send: a reload of a page a search led to, and a hard one
-    for (const again of [
-      { "Sec-Fetch-Site": "cross-site", Referer: google, "Cache-Control": "max-age=0" },
-      { "Sec-Fetch-Site": "cross-site", Referer: google, "Cache-Control": "no-cache" },
-      { "Sec-Fetch-Site": "same-origin", Referer: google, "Cache-Control": "no-cache" },
-      // of a typed page, and of one a link in the Google app opened
-      { "Sec-Fetch-Site": "none", Referer: "", "Cache-Control": "max-age=0" },
-      { "Sec-Fetch-Site": "none", Referer: "", "Cache-Control": "no-cache" },
-      { "Sec-Fetch-Site": "none", Referer: google, "Cache-Control": "max-age=0" }
-    ])
-      expect([again, of(again)?.what]).toEqual([again, "load"]);
-    expect(
-      of({ "Sec-Fetch-Site": "none", Referer: google, "Cache-Control": "no-cache" })
-    ).toMatchObject({ what: "landing", page: "home", referrer: "www.google.com" });
-    // the link itself, out of the Google app
-    expect(of({ "Sec-Fetch-Site": "none", Referer: google })).toMatchObject({
-      what: "landing",
-      referrer: "www.google.com"
-    });
   });
   test("is a visit only when the site answers with the page", () => {
     const request = arriving("/");
@@ -827,6 +838,50 @@ describe("a visit sent on to Google Analytics", () => {
     );
     await checkedSession(env as never, checking("203.0.113.42", linux), NOON + 1_500);
     expect(sent).toHaveLength(4);
+  });
+  test("never goes where its page was asked for as from nowhere and from another site at once, though its browser ran it: a program with its cache off, which a reader's hard reload is not", async () => {
+    stubFetch();
+    stubCache();
+    const CACHE = memoryKV();
+    const USAGE = usage();
+    await makeVisitKeys({ CACHE } as never, NOON);
+    await CACHE.put(leadName, JSON.stringify({ day: "2026-10-20", lead: 155 }));
+    const env = {
+      CACHE,
+      USAGE,
+      DEPLOYMENT: "production",
+      GA4_STREAM_SECRET: "the-secret",
+      GA4_STREAM_ID: "G-TEST"
+    };
+    const linux = {
+      "User-Agent": CHROME.replace("Windows NT 10.0; Win64; x64", "X11; Linux x86_64"),
+      "Sec-CH-UA-Platform": '"Linux"'
+    };
+    /** A page as the site answers it: counted as what its request says, its session check after it. */
+    const asked = async (address: string, headers: Record<string, string>) => {
+      const request = from(address, headers);
+      await countVisit(env as never, request, pageVisit(request, "/", "en", html(), "")!, NOON);
+      await checkedSession(env as never, checking(address, headers), NOON + 1_500);
+    };
+    const nothingKept = { "Cache-Control": "no-cache", Pragma: "no-cache" };
+    // as on 2 Jan 2027: the home page through each home connection, as from Google
+    await asked("198.51.100.1", { ...linux, ...nothingKept, "Sec-Fetch-Site": "none" });
+    await asked("198.51.100.2", { ...linux, ...nothingKept, "Sec-Fetch-Site": "none" });
+    // and the same from a browser on Windows
+    await asked("198.51.100.3", { ...nothingKept, "Sec-Fetch-Site": "none" });
+    expect(sent).toEqual([]);
+    // the site's own counts keep each, and say what it is
+    const points = named(USAGE.points, "visit");
+    expect(points.map(point => point.blobs[9])).toEqual(Array(3).fill("from-differs"));
+    // a reader's hard reload of the page Google led to
+    await asked("203.0.113.9", { ...linux, ...nothingKept });
+    await asked("203.0.113.10", nothingKept);
+    expect(sent).toHaveLength(2);
+    expect(
+      named(USAGE.points, "visit")
+        .slice(3)
+        .map(point => point.blobs[9])
+    ).toEqual(["", ""]);
   });
   test("sends nothing while Chrome's stable version is unknown, as programs on old versions would pass", async () => {
     stubFetch();
