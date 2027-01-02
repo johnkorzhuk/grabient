@@ -674,6 +674,13 @@ rows.push({
   budget: BUDGETS.firstRequest,
   unit: KIB
 });
+/* A pattern that looks behind its match is an error to Safari before 16.4, which then reads nothing of the file that holds
+   it: a page that loads one is left without all its code. */
+const unreadable = readdirSync(join(assets, "assets")).filter(
+  file =>
+    file.endsWith(".js") && /\(\?<[!=]/.test(readFileSync(join(assets, "assets", file), "utf8"))
+);
+
 const over = rows.filter(row => row.size > row.budget * row.unit);
 const width = Math.max(...rows.map(row => row.name.length));
 for (const row of rows) {
@@ -690,5 +697,9 @@ if (over.length) {
   console.error(
     `${over.length} over budget: trim what grew, or raise its budget in scripts/budget.ts`
   );
-  process.exit(1);
 }
+if (unreadable.length)
+  console.error(
+    `Safari before 16.4 cannot read ${unreadable.join(", ")}: write its (?<= or (?<! another way`
+  );
+if (over.length || unreadable.length) process.exit(1);

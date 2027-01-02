@@ -80,7 +80,7 @@ function widthOf(text: string): number {
 
 /** A heading's words in pieces, each ending where the next row may start: after a space, an ideographic comma or a
     middle dot. */
-const piecesOf = (name: string): string[] => name.split(/(?<=[ 、·])/u).filter(Boolean);
+const piecesOf = (name: string): string[] => name.match(/[^ 、·]*[ 、·]|[^ 、·]+$/gu) ?? [];
 
 /** A heading's rows where none may be wider than `most` em: the pieces they start at, how many they are, and the widest
     one in em, padded for the size that fits it to its room. The fewest rows that keep under `most`, at most MOST_ROWS,

@@ -1159,6 +1159,13 @@ describe("the origin a page's addresses name", () => {
     vi.stubGlobal("document", {
       querySelector: () => (canonical ? { getAttribute: () => canonical } : null)
     });
+    // and on an iPhone from before iOS 17, which cannot be asked whether an address can be read
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static override canParse = undefined as never;
+      }
+    );
     try {
       // a page with no canonical yet names its own origin, and nothing is remembered
       expect(siteOrigin()).toBe("https://www.grabient.com");

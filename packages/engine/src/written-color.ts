@@ -175,7 +175,10 @@ function labHex(L: number, a: number, b: number): string {
    but color(), with a colon or a space before its first number; 0x and 6 or 8 digits (an Android or Flutter color,
    alpha first); or six hex digits alone, which below must hold a digit or spell no word. */
 const START =
-  /#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?<![\p{L}\p{N}_-])(?:(rgba?|hsla?|hwba?|hs[bv]a?|oklab|oklch|lab|lch)(?:\s*\(|(?:\s*:\s*|\s+)(?=[\d.+\-−n]))|(color)\s*\(|0x([0-9a-f]{8}|[0-9a-f]{6})(?![\p{L}\p{N}_])|([0-9a-f]{6})(?![\p{L}\p{N}_]))/giu;
+  /#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?:(rgba?|hsla?|hwba?|hs[bv]a?|oklab|oklch|lab|lch)(?:\s*\(|(?:\s*:\s*|\s+)(?=[\d.+\-−n]))|(color)\s*\(|0x([0-9a-f]{8}|[0-9a-f]{6})(?![\p{L}\p{N}_])|([0-9a-f]{6})(?![\p{L}\p{N}_]))/giu;
+/* what no color but one of # starts right after, so violet rgb is a color and hypergb none: asked of what stands before a
+   match, as Safari before 16.4 reads no file that holds a pattern that looks behind */
+const WITHIN = /[\p{L}\p{N}_-]$/u;
 /* a channel: what separates it from the one before (a comma, a slash before alpha, or space), its number, its unit */
 const CHANNEL =
   /\s*([,/]?)\s*(none|[+\-−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+\-−]?\d+)?)(%|deg|grad|rad|turn)?(?![\p{L}\p{N}.%])/iuy;
@@ -267,6 +270,10 @@ export function colorsIn(text: string): WrittenColor[] {
   START.lastIndex = 0;
   for (let m = START.exec(text); m; m = START.exec(text)) {
     const [head, hash, name, color, ox, bare] = m;
+    if (!hash && WITHIN.test(text.slice(Math.max(0, m.index - 2), m.index))) {
+      START.lastIndex = m.index + 1;
+      continue;
+    }
     const after = m.index + head.length;
     const digits =
       hash ??

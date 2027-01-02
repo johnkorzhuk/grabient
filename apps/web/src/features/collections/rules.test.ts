@@ -24,6 +24,27 @@ import {
 
 /* grabient4's own answers (fixtures/*.json), which addresses and validation must keep. */
 
+test("a tag keeps the marks and the joiners that belong to its letters, and drops what a reader never sees", () => {
+  const items = [{ seed: "kS7Q8Yy5S_SChv0", style: "linearGradient", steps: 6, angle: 90 }];
+  const tags = [
+    "\u0301dusk",
+    "warm\u200d hour",
+    "\u06a9\u0647\u200c\u0631\u0628\u0627",
+    "no\u200don",
+    "\u0e17\u0e38\u0e48\u0e07",
+    "7\u200dup"
+  ];
+  const read = validateCollection({ title: "x", tags, items });
+  expect(read.ok && read.input.tags).toEqual([
+    "dusk",
+    "warm hour",
+    "\u06a9\u0647\u200c\u0631\u0628\u0627",
+    "no\u200don",
+    "\u0e17\u0e38\u0e48\u0e07",
+    "7up"
+  ]);
+});
+
 describe("a link in a search field", () => {
   test("to a collections search is its words, and to a collection the words of its address", () => {
     expect(readField("https://grabient.com/collections/rising?q=Warm")).toMatchObject({

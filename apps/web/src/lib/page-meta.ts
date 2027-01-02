@@ -216,9 +216,14 @@ export function siteOrigin(): string {
   const { document, location } = globalThis as BrowserPage;
   if (!document || !location) return originSource();
   if (!pageOrigin) {
-    const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
-    if (!canonical || !URL.canParse(canonical)) return location.origin;
-    pageOrigin = new URL(canonical).origin;
+    // tried, not asked with URL.canParse, which came with Safari 17: without it a page moved to had no title of its own
+    try {
+      pageOrigin = new URL(
+        document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? ""
+      ).origin;
+    } catch {
+      return location.origin;
+    }
   }
   return pageOrigin;
 }

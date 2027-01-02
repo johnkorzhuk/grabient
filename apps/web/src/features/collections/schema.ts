@@ -215,8 +215,10 @@ export function withWords(
    letter before it, a joiner anywhere else, and the two marks that draw nothing. */
 const TAG_OTHER = /[^\p{L}\p{M}\p{N}\p{Join_Control}\s-]/gu;
 const TAG_UNSEEN = /[͏️]/g;
-const TAG_STRAY =
-  /(?<![\p{L}\p{M}\p{Join_Control}])[\p{M}\p{Join_Control}]+|\p{Join_Control}+(?![\p{L}\p{M}])/gu;
+/* in two steps, the character before a stray mark taken along and put back: Safari before 16.4 reads no file that looks
+   behind a match, and an account's collections, its saves among them, load this one */
+const TAG_STRAY = /(^|[^\p{L}\p{M}\p{Join_Control}])[\p{M}\p{Join_Control}]+/gu;
+const TAG_LOOSE_JOINER = /\p{Join_Control}+(?![\p{L}\p{M}])/gu;
 /* two characters a reader sees at least, or the one character that is a word in Chinese, Japanese and Korean */
 const TWO = /[\p{L}\p{N}].*[\p{L}\p{M}\p{N}]/u;
 const ONE_CHARACTER_WORD =
@@ -249,7 +251,8 @@ const Tag = v.message(
         .normalize("NFC")
         .replace(TAG_UNSEEN, "")
         .replace(TAG_OTHER, " ")
-        .replace(TAG_STRAY, "")
+        .replace(TAG_STRAY, "$1")
+        .replace(TAG_LOOSE_JOINER, "")
         .replace(/\s+/gu, " ")
         .trim()
     ),

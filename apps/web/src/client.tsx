@@ -10,6 +10,7 @@ import { forgetOldAnalytics } from "./app/forget-analytics.ts";
 import { framed } from "./app/framed.ts";
 import { guardNavigation } from "./app/navigation.ts";
 import { watchMoves } from "./app/needed.ts";
+import { fillSignals } from "./app/signals.ts";
 import { installSlowPress, pressesLive, pressesThrough } from "./app/slow-press.ts";
 import { loadAccount } from "./features/account/session.ts";
 import { afterBoot } from "./features/editor/boot.ts";
@@ -18,6 +19,8 @@ import { loadSoft } from "./lib/soft-load.ts";
 
 /* before anything can fail: an error while the page loads its language or hydrates is reported too */
 installErrorReports();
+/* before anything is read: an older browser has no way to give a read up, and would begin none */
+fillSignals();
 /* before the app starts: a press that waits on the start is the one a visit's count most needs */
 installSlowPress();
 /* before the router takes the history's methods, and before anything can stop the page */

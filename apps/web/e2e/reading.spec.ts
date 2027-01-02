@@ -375,6 +375,31 @@ test("a page whose document is refused is drawn from its own reads instead", asy
   await expect(page.locator("[data-count]").first()).toHaveAttribute("data-count", "24");
 });
 
+test("an iPhone that stays on iOS 15, which has no way of its own to give a read up, goes on with a list, in another order and with a search", async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    for (const way of ["timeout", "any"])
+      delete (AbortSignal as unknown as Record<string, unknown>)[way];
+  });
+  await page.goto("/palettes");
+  await hydrated(page);
+  await expect(async () => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    expect(await page.locator("main article").count()).toBeGreaterThan(24);
+  }).toPass();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('main nav a[href="/palettes/rising"]').click();
+  // the page itself, which comes a moment after its address: words typed before it would go with the page that leaves
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Rising/);
+  await expect(page.locator("main article").first()).toBeVisible();
+  const field = page.getByRole("searchbox").first();
+  await field.fill("blue");
+  await field.press("Enter");
+  await page.waitForURL(/q=blue/);
+  await expect(page.locator("main article").first()).toBeVisible();
+});
+
 test("a reader who scrolls before the app has started stays where they are", async ({ page }) => {
   await page.addInitScript(() => {
     new PerformanceObserver(() => scrollTo(0, 500)).observe({ type: "paint", buffered: true });
